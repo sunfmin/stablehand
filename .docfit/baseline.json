@@ -12,7 +12,6 @@
     ]
   },
   "docs/adr/0003-an-engine-s-command-is-stablehand-s.md": {
-    "local_refs": 1,
     "paragraph": 629
   },
   "rust-toolchain.toml": {
