@@ -297,11 +297,7 @@ fn barred(a: &Account, session: &Session) -> Result<Option<(Reason, String)>, St
                 "a copy of {of}, which is on here: sessions start on {of}; switch it off and this one is picked as any account"
             ),
         )),
-        _ if !login::logged_in(a)? => Some((
-            Reason::NotLoggedIn,
-            format!("not logged in: log it in with {}", login::login_line(a)),
-        )),
-        _ => None,
+        _ => login::not_logged_in(a)?.map(|why| (Reason::NotLoggedIn, why)),
     })
 }
 

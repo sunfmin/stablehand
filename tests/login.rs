@@ -84,10 +84,11 @@ fn a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it() {
     let bound = [("STABLEHAND_TOKEN_COMMAND_SECS", "1")];
     // Each case: the command, a part of its refusal.
     let cases = [
-        // What it prints, out or err, is "leaked", a word not in the command.
+        // What it prints on stdout is "leaked", a word not in the command;
+        // what it says on stderr is its refusal, said.
         (
-            "printf 'le%sked' a; printf 'le%sked' a >&2; exit 3",
-            "exited 3",
+            "printf 'le%sked' a; printf 'it %s no' says >&2; exit 3",
+            "its token command refused: it says no: account `c0`'s token command",
         ),
         (
             "printf '\\n\\nsecond'",
@@ -114,13 +115,77 @@ fn a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it() {
         assert!(fault.contains(&format!("stablehand account edit {name} --token-command")));
         let show = r.run_with(&["account", "show", &name], &bound, "");
         assert_eq!(show.json["logged_in"], false, "{cmd}");
-        // A reader given no token fails its try, naming the command too.
+        // A reader given no token fails its try, naming the command too;
+        // what it books keeps nothing of its stderr.
         let read = r.run_with(&["read", &name], &bound, "");
         assert_eq!(read.json["reads"][0]["outcome"], "failed", "{}", read.json);
         let error = read.json["reads"][0]["error"].as_str().unwrap();
-        assert!(error.contains(part) && !error.contains("leaked"), "{error}");
+        let booked = part.trim_start_matches("its token command refused: it says no: ");
+        assert!(
+            error.contains(booked) && !error.contains("leaked"),
+            "{error}"
+        );
+        assert!(!error.contains("it says no"), "{error}");
     }
     assert!(!r.stderr().contains("leaked"), "{}", r.stderr());
+}
+
+#[test]
+fn a_token_command_s_refusal_is_said_in_the_pick_run_and_credential() {
+    let r = Register::new("token-command-said");
+    // As optokens refuses a Secret limited to another Site: its fault as
+    // JSON on stderr, exit 2, a token-looking "leaked" on stdout.
+    let cmd = r#"printf 'le%sked' a; printf '{"error":[{"fault":"restricted to %s","fix":"run it on a host there"}]}\n' jp >&2; exit 2"#;
+    let add = ["account", "add", "claude-jp", "--engine", "claude-code"];
+    r.ok(&[&add[..], &["--token-command", cmd]].concat());
+    let said = "its token command refused: restricted to jp";
+
+    let pick = r.ok(&["pick", "--engine", "claude-code"]);
+    assert_eq!(pick["none"], true, "{pick}");
+    let why = &pick["why"][0];
+    assert_eq!(why["reason"], "not_logged_in", "{pick}");
+    assert!(why["why"].as_str().unwrap().contains(said), "{pick}");
+
+    let fault = r.refused(&["credential", "claude-jp"], 2);
+    assert!(fault.contains(said), "{fault}");
+
+    let path = r.session_path();
+    let (code, out) = r.raw(&["run", "claude"], &[("PATH", path.as_str())], "");
+    assert_ne!(code, 0, "{out}");
+    assert!(out.contains(said), "{out}");
+    assert_eq!(r.argv(), "", "no engine ran");
+
+    // Said in the answer only: a reader's failed try, booked, keeps the
+    // exit and never what stderr said.
+    let read = r.ok(&["read", "claude-jp", "--now"]);
+    let error = read["reads"][0]["error"].as_str().unwrap();
+    assert!(
+        error.contains("exited 2") && !error.contains("restricted to jp"),
+        "{error}"
+    );
+    let status = r.ok(&["status", "claude-jp"]);
+    assert!(!status.to_string().contains("restricted to jp"), "{status}");
+    assert!(r.holding("restricted to jp").is_empty());
+    for out in [pick.to_string(), fault, out] {
+        assert!(!out.contains("leaked"), "{out}");
+    }
+}
+
+#[test]
+fn a_token_command_that_succeeds_keeps_nothing_of_its_stderr() {
+    let r = Register::new("token-command-quiet");
+    let cmd = "printf 'restricted to %s\\n' jp >&2; echo sk-ant-oat01-fine";
+    let add = ["account", "add", "claude-jp", "--engine", "claude-code"];
+    r.ok(&[&add[..], &["--token-command", cmd]].concat());
+    let answer = r.ok(&["credential", "claude-jp", "--json"]);
+    assert_eq!(
+        answer["env"],
+        json!({"CLAUDE_CODE_OAUTH_TOKEN": "sk-ant-oat01-fine"})
+    );
+    let pick = r.ok(&["pick", "--engine", "claude-code"]);
+    assert_eq!(pick["account"], "claude-jp", "{pick}");
+    assert!(!pick.to_string().contains("restricted to"), "{pick}");
+    assert!(r.holding("restricted to jp").is_empty());
 }
 
 #[test]
