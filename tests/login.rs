@@ -101,6 +101,7 @@ fn a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it() {
             "ran past 1s and was stopped",
         ),
         ("no-such-program-here", "exited 127"),
+        ("kill -KILL $$", "was killed"),
     ];
     for (i, (cmd, part)) in cases.iter().enumerate() {
         let name = format!("c{i}");
@@ -128,6 +129,10 @@ fn a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it() {
         assert!(!error.contains("it says no"), "{error}");
     }
     assert!(!r.stderr().contains("leaked"), "{}", r.stderr());
+    // No `sh` to run it in: it could not start.
+    let none = [("PATH", "/no/such/dir")];
+    let fault = r.refused_with(&["credential", "c1"], &none, "", 2);
+    assert!(fault.contains("could not start"), "{fault}");
 }
 
 #[test]
