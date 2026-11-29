@@ -60,12 +60,21 @@
       "function": "this_machine (closure)",
       "hash": "c3aabcd4c30fd23a",
       "reason": "The hostname -s fallback of this_machine, the default machine name whenever $STABLEHAND_MACHINE is unset: what it decides is the real host program's answer, so only a test spawning the real hostname could assert it; tests set STABLEHAND_MACHINE to be host-independent."
+    },
+    {
+      "suite": "rust",
+      "file": "src/run.rs",
+      "start": 322,
+      "end": 331,
+      "function": "passed_on",
+      "hash": "e54af99de07184b6",
+      "reason": "The signal path of passed_on: it raises the child's ending signal on stablehand itself, so the process dies before coverage is written, and an in-process test would kill the test runner. The binary test a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs) asserts what it decides: stablehand ends by the child's SIGTERM."
     }
   ],
   "measured": {
     "rust": {
       "uncovered_lines": 104,
-      "test_seconds": 6.498
+      "test_seconds": 6.462
     }
   }
 }
