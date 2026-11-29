@@ -34,7 +34,7 @@ fn add_list_show_edit_and_rm() {
     ]);
     let mut want = account("claude-felix", "claude-code");
     want["expires"] = json!("2027-01-31");
-    assert_eq!(claude, json!({ "account": want }));
+    assert_eq!(claude, json!({ "account": want, "identity_unknown": null }));
 
     let codex = r.ok(&[
         "account",

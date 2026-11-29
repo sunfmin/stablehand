@@ -154,10 +154,11 @@ pub struct Account {
     /// (`optokens get …`): the token stays where the person keeps it, and
     /// stablehand keeps only how to read it (docs/adr/0001).
     pub token_command: Option<String>,
-    /// The hash of the identity its login holds, as `account scan` read it
-    /// (the identity itself is kept nowhere): scan tells by it which login
-    /// found later is this account's. A portable claude-code token's is
-    /// its organization's.
+    /// The hash of the identity its login holds (the identity itself is
+    /// kept nowhere): a bound login's as `account scan` read it in its
+    /// home, which tells by it which login found later is this account's;
+    /// a portable claude-code token's its organization's, asked by
+    /// `account add` or `account edit` of the token.
     pub identity: Option<String>,
     /// A bound claude-code login's organization, beside its identity: the
     /// hash of its `organizationUuid`, which a token of it names

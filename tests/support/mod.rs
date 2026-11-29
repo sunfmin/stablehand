@@ -1,5 +1,5 @@
 //! A register of a test's own, run through the binary: its config dir, and a
-//! PATH whose `optokens` and engines are the stand-ins (tests/contract,
+//! PATH whose `optokens`, `curl` and engines are the stand-ins (tests/contract,
 //! tests/engines), each appending its argv to `argv.log`; stablehand's
 //! stderr is kept in `stderr.log`.
 #![allow(dead_code)]
@@ -30,6 +30,9 @@ impl Register {
         let link =
             |to: &str, name: &str| std::os::unix::fs::symlink(tests.join(to), bin.join(name));
         link("contract/fake-optokens", "optokens").unwrap();
+        // A portable claude-code token is asked its organization as it is
+        // added: the stand-in answers it, never the real endpoint.
+        link("contract/fake-curl", "curl").unwrap();
         for engine in ["claude", "codex"] {
             link("engines/fake-engine", engine).unwrap();
         }

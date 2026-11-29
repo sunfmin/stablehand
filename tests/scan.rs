@@ -1,5 +1,6 @@
-//! `account scan`, through the binary, over a fixture home tree and the
-//! stand-ins of optokens and curl.
+//! `account scan`, through the binary, over a fixture home tree, with
+//! optokens' stand-in on PATH, which it never runs; and a portable token's
+//! organization, asked by `account add` of curl's stand-in.
 mod support;
 
 use serde_json::{Value, json};
@@ -23,12 +24,9 @@ const SECRETS: &[&str] = &[
 ];
 const TOKEN: &str = "sk-ant-oat01-portable-SECRET";
 
-/// A register whose PATH has curl's stand-in (tests/contract/fake-curl) too.
+/// A register (its PATH has curl's stand-in, tests/contract/fake-curl).
 fn register(name: &str) -> Register {
-    let r = Register::new(name);
-    let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract/fake-curl");
-    std::os::unix::fs::symlink(fake, r.path("bin/curl")).unwrap();
-    r
+    Register::new(name)
 }
 
 /// `rel` under `dir` holding `text`, written at `at` seconds since 1970.
@@ -46,7 +44,8 @@ fn file(dir: &str, rel: &str, text: &str, at: Option<u64>) {
 /// A home tree: several engines; one Claude subscription in ~/.claude and
 /// in a home given by --path; pi and codex on one ChatGPT account; kimi in a
 /// format stablehand does not know; factorium's and Guild's homes, which
-/// scan does not look in.
+/// scan does not look in; and a portable token in optokens, which scan
+/// never reads.
 fn tree(r: &Register) -> (String, String) {
     let home = r.path("home");
     let claude = r.path("work-claude");
@@ -80,25 +79,17 @@ fn tree(r: &Register) -> (String, String) {
             ("CLAUDE_CODE_OAUTH_TOKEN", TOKEN),
         ],
     );
-    r.optokens_entry(
-        "agent-account-codex",
-        &[("HARNESS", "codex"), ("MACHINE", "mini")],
-    );
-    r.optokens_entry("huggingface", &[("HF_TOKEN", "hf-not-an-account")]);
     (home, claude)
 }
 
-/// Each login as `(engine, home, status, account)`, and each token as
-/// `(entry, status, account)`.
-fn said(out: &Value) -> (Vec<Value>, Vec<Value>) {
-    let logins = out["logins"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|l| json!([l["engine"], l["home"], l["status"], l["account"]]));
-    let tokens = out["tokens"].as_array().unwrap().iter();
-    let tokens = tokens.map(|t| json!([t["entry"], t["status"], t["account"]]));
-    (logins.collect(), tokens.collect())
+/// Each login as `(engine, home, status, account)`, after checking the
+/// answer says nothing of tokens or optokens.
+fn said(out: &Value) -> Vec<Value> {
+    let keys: Vec<_> = out.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["add", "logins", "machine"], "{out}");
+    let logins = out["logins"].as_array().unwrap().iter();
+    let logins = logins.map(|l| json!([l["engine"], l["home"], l["status"], l["account"]]));
+    logins.collect()
 }
 
 #[test]
@@ -128,7 +119,7 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
         "a scan without --add wrote"
     );
     let at = |p: &str| format!("{home}/{p}");
-    let (logins, tokens) = said(&dry);
+    let logins = said(&dry);
     assert_eq!(
         logins,
         [
@@ -140,18 +131,6 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
             json!(["claude-code", claude, "new", "claude-code"]),
         ]
     );
-    let felix = "optokens get agent-account-claude-felix --field CLAUDE_CODE_OAUTH_TOKEN";
-    assert_eq!(
-        tokens,
-        [
-            json!(["agent-account-claude-felix/default", "new", "claude-felix"]),
-            json!(["agent-account-codex/default", "skipped", null]),
-        ]
-    );
-    let felix_token = &dry["tokens"][0];
-    assert_eq!(felix_token["token_command"], felix);
-    assert_eq!(felix_token["same_as_a_login"], "unknown");
-    assert!(dry["tokens"][1]["why"].as_str().unwrap().contains("bound"));
     let l = &dry["logins"];
     assert!(
         l[0]["warning"]
@@ -170,22 +149,13 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
             .contains("no JWT")
     );
     assert_eq!(l[1]["logged_in_at"], "1970-01-01T00:50:00Z");
-    assert_eq!(dry["optokens_unread"], Value::Null);
 
     let added = scan(&["--add"]);
-    let (logins, tokens) = said(&added);
+    let logins = said(&added);
     let statuses: Vec<_> = logins.iter().map(|l| l[2].clone()).collect();
     assert_eq!(
         statuses,
         ["copy", "added", "copy", "added", "added", "added"]
-    );
-    assert_eq!(
-        tokens[0],
-        json!([
-            "agent-account-claude-felix/default",
-            "added",
-            "claude-felix"
-        ])
     );
     let codex = r.ok(&["account", "show", "codex"]);
     assert_eq!(codex["account"]["login"], "bound");
@@ -195,11 +165,11 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
     assert_eq!(codex["logged_in"], true);
     let work = r.ok(&["account", "show", "claude-code"]);
     assert_eq!(work["account"]["home"], claude);
-    // (listed, not shown: show runs its token command)
+    // The token optokens keeps is no account: scan found only homes.
     let accounts = r.ok(&["account", "list"]);
-    let portable = accounts["accounts"].as_array().unwrap().iter();
-    let portable: Vec<_> = portable.filter(|a| a["name"] == "claude-felix").collect();
-    assert_eq!(portable[0]["token_command"], felix);
+    let names = accounts["accounts"].as_array().unwrap().iter();
+    let names: Vec<_> = names.map(|a| a["name"].clone()).collect();
+    assert_eq!(names, ["claude-code", "codex", "grok", "grok-2", "kimi"]);
     assert_eq!(
         r.ok(&["account", "show", "grok"])["account"]["home"],
         "/elsewhere"
@@ -209,7 +179,7 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
     let list = r.ok(&["account", "list"]);
     let again = scan(&["--add"]);
     assert_eq!(r.ok(&["account", "list"]), list);
-    let (logins, tokens) = said(&again);
+    let logins = said(&again);
     let statuses: Vec<_> = logins.iter().map(|l| l[2].clone()).collect();
     assert_eq!(
         statuses,
@@ -222,14 +192,10 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
             "registered"
         ]
     );
-    assert_eq!(tokens[0][1], "registered");
 
-    // scan read no secret but the token, to ask its organization: optokens
-    // was listed and asked that token alone; no identity or token was said
-    // or kept.
-    for call in r.argv().lines() {
-        assert!(call == "optokens list" || call == felix, "{call}");
-    }
+    // scan read no secret: it ran no optokens (its stand-in logs every
+    // call); no identity or token was said or kept.
+    assert_eq!(r.argv(), "", "scan ran a stand-in");
     let register = std::fs::read(r.dir.join("stablehand.db")).unwrap();
     let shown = format!("{dry}{added}{again}{}", r.stderr());
     for secret in SECRETS {
@@ -245,29 +211,35 @@ fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
         let pick = r.ok(&["pick", "--engine", engine]);
         assert!(pick["account"].is_string(), "{engine}: {pick}");
     }
-    // The portable one's token command prints its token.
-    let credential = r.ok(&["credential", "claude-felix", "--json"]);
-    assert_eq!(credential["env"]["CLAUDE_CODE_OAUTH_TOKEN"], TOKEN);
 }
 
 #[test]
-fn a_path_that_is_no_directory_is_refused_and_no_optokens_is_said() {
+fn a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens() {
     let r = register("scan-refused");
     let home = r.path("empty");
     std::fs::create_dir_all(&home).unwrap();
-    let env = [("HOME", home.as_str()), ("PATH", "/usr/bin:/bin")];
+    // An optokens first on PATH that fails, and leaves a mark, if run.
+    let ran = r.path("optokens-ran");
+    let failing = r.path("failing");
+    file(
+        &failing,
+        "optokens",
+        &format!("#!/bin/sh\ntouch '{ran}'\nexit 2\n"),
+        None,
+    );
+    let script = Path::new(&failing).join("optokens");
+    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let path = format!("{failing}:/usr/bin:/bin");
+    let env = [("HOME", home.as_str()), ("PATH", path.as_str())];
     let args = ["account", "scan", "--path", "/no/such/dir", "--add"];
     let why = r.refused_with(&args, &env, "", 1);
     assert!(why.contains("/no/such/dir"), "{why}");
-    let out = r.run_with(&["account", "scan"], &env, "");
-    assert_eq!(out.code, 0);
-    assert_eq!(out.json["logins"], json!([]));
-    assert!(
-        out.json["optokens_unread"]
-            .as_str()
-            .unwrap()
-            .contains("not on PATH")
-    );
+    for args in [&["account", "scan"][..], &["account", "scan", "--add"]] {
+        let out = r.run_with(args, &env, "");
+        assert_eq!(out.code, 0, "{}", out.json);
+        assert_eq!(said(&out.json), Vec::<Value>::new());
+    }
+    assert!(!Path::new(&ran).exists(), "scan ran optokens");
     // Its help names each default home it looks in.
     let (code, help) = r.raw(&["account", "scan", "--help"], &[], "");
     assert_eq!(code, 0);
@@ -298,13 +270,6 @@ fn a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_fo
         None,
     );
     file(&home, "alone/.credentials.json", "{}", None);
-    // A portable account naming another entry's token is not this one's.
-    let other = "optokens get agent-account-other --field CLAUDE_CODE_OAUTH_TOKEN";
-    let portable = ["--engine", "claude-code", "--token-command", other];
-    r.ok(&[&["account", "add", "other"][..], &portable].concat());
-    r.optokens_entry("agent-account-felix", &[("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)]);
-    // An entry with neither a token nor a MACHINE is no bound one.
-    r.optokens_entry("agent-account-notes", &[("HARNESS", "claude-code")]);
 
     // An account bound to another machine is not this home's, whatever
     // its home path holds here.
@@ -320,7 +285,7 @@ fn a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_fo
     let codex_home = format!("{home}/.codex");
     let args = ["account", "scan", "--path", &codex_home, "--path", &alone];
     let out = r.run_with(&args, &env, "").json;
-    let (logins, tokens) = said(&out);
+    let logins = said(&out);
     assert_eq!(
         logins,
         [
@@ -331,47 +296,12 @@ fn a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_fo
     );
     let unknown = out["logins"][2]["identity_unknown"].as_str().unwrap();
     assert!(unknown.contains(".claude.json"), "{unknown}");
-    assert_eq!(
-        tokens,
-        [
-            json!(["agent-account-felix/default", "new", "felix"]),
-            json!(["agent-account-notes/default", "skipped", null]),
-        ]
-    );
-    let why = out["tokens"][1]["why"].as_str().unwrap();
-    assert_eq!(why, "it holds no engine's token field");
-
-    // An optokens that fails its list is said with the fault it answered on
-    // stdout, and the logins still are.
-    let failing = r.path("failing");
-    file(
-        &failing,
-        "optokens",
-        "#!/bin/sh\necho '{\"error\":[{\"fault\":\"no token to open the vault\",\"fix\":\"run optokens login\",\"kind\":\"no_token\"}]}'\nexit 2\n",
-        None,
-    );
-    let script = Path::new(&failing).join("optokens");
-    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-    let path = format!("{failing}:/usr/bin:/bin");
-    let env = [("HOME", home.as_str()), ("PATH", path.as_str())];
-    let out = r.run_with(&["account", "scan"], &env, "").json;
-    assert_eq!(
-        out["optokens_unread"],
-        "`optokens list` failed: no token to open the vault (run optokens login)",
-        "{out}"
-    );
-    assert_eq!(out["logins"][0]["status"], "copy");
-
-    // One that cannot start is said so, not taken for one not on PATH.
-    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o644)).unwrap();
-    let out = r.run_with(&["account", "scan"], &env, "").json;
-    let why = out["optokens_unread"].as_str().unwrap();
-    assert!(why.contains("could not start"), "{why}");
 }
 
-/// A register made before tokens told their organization, as on Felix's
-/// host: a portable `claude-code` token of the Claude Max subscription a
-/// bound `claude-code-2` (~/.claude) is logged in to.
+/// As on Felix's host: a portable `claude-code` token of the Claude Max
+/// subscription a bound `claude-code-2` (~/.claude) is logged in to. The
+/// token's organization is asked as it is added by hand, the login's read
+/// by scan in its home.
 #[test]
 fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
     let r = register("scan-org");
@@ -386,16 +316,24 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
     file(&team, ".claude.json", theplant, None);
     let max_token = "sk-ant-oat01-org-ORG-MAX-SECRET";
     let team_token = "sk-ant-oat01-org-ORG-TEAM-SECRET";
-    let cmd = r.kept_token("agent-account-claude-code", max_token);
-    r.ok(&[
-        "account",
-        "add",
-        "claude-code",
-        "--engine",
-        "claude-code",
-        "--token-command",
-        &cmd,
-    ]);
+    let said = std::cell::RefCell::new(String::new());
+    // `account add <name>` of a portable claude-code token kept as
+    // `agent-account-<name>`, with `env`: its answer.
+    let add = |name: &str, token: &str, env: &[(&str, &str)]| {
+        let cmd = r.kept_token(&format!("agent-account-{name}"), token);
+        let args = ["account", "add", name, "--engine", "claude-code"];
+        let out = r.run_with(&[&args[..], &["--token-command", &cmd]].concat(), env, "");
+        assert_eq!(out.code, 0, "{}", out.json);
+        said.borrow_mut().push_str(&out.json.to_string());
+        out.json
+    };
+
+    // Added before the login of its subscription is: its organization kept.
+    let first = add("claude-code", max_token, &[]);
+    assert_eq!(first["identity_unknown"], Value::Null, "{first}");
+    let max_org = first["account"]["identity"].as_str().unwrap().to_string();
+    assert_eq!(max_org.len(), 16);
+    assert_eq!(first["account"]["copy_of"], Value::Null);
     let claude = format!("{home}/.claude");
     // The machine the register's runs are on (tests/support).
     let here = "mini";
@@ -408,22 +346,6 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
         &claude,
     ];
     r.ok(&[&["account", "add", "claude-code-2"][..], &bound].concat());
-    r.optokens_entry(
-        "agent-account-felix",
-        &[("CLAUDE_CODE_OAUTH_TOKEN", max_token)],
-    );
-    r.optokens_entry(
-        "agent-account-theplant",
-        &[("CLAUDE_CODE_OAUTH_TOKEN", team_token)],
-    );
-    r.optokens_entry(
-        "agent-account-theplant-jp",
-        &[("CLAUDE_CODE_OAUTH_TOKEN", team_token)],
-    );
-    r.optokens_entry(
-        "agent-account-other",
-        &[("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-somewhere-SECRET")],
-    );
 
     let copy_of = || {
         let list = r.ok(&["account", "list"]);
@@ -437,120 +359,98 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
         [json!(["claude-code", null]), json!(["claude-code-2", null])]
     );
 
+    // scan reads the bound logins' organizations, and keeps them with --add.
     let env = [("HOME", home.as_str())];
-    let scan = |extra: &[&str]| {
-        let args = [&["account", "scan", "--path", &team][..], extra].concat();
-        let out = r.run_with(&args, &env, "");
-        assert_eq!(out.code, 0, "{}", out.json);
-        out.json
-    };
-    let before = r.ok(&["account", "list"]);
-    let dry = scan(&[]);
-    assert_eq!(
-        r.ok(&["account", "list"]),
-        before,
-        "a scan without --add wrote"
-    );
-    let tokens: Vec<_> = dry["tokens"]
+    let args = ["account", "scan", "--path", &team, "--add"];
+    let scanned = r.run_with(&args, &env, "").json;
+    said.borrow_mut().push_str(&scanned.to_string());
+    let statuses: Vec<_> = scanned["logins"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|t| json!([t["entry"], t["status"], t["account"], t["same_as_a_login"]]))
+        .map(|l| json!([l["home"], l["status"], l["account"]]))
         .collect();
     assert_eq!(
-        tokens,
+        statuses,
         [
-            json!([
-                "agent-account-claude-code/default",
-                "registered",
-                "claude-code",
-                "claude-code-2"
-            ]),
-            json!([
-                "agent-account-felix/default",
-                "copy",
-                "claude-code-2",
-                "claude-code-2"
-            ]),
-            json!(["agent-account-other/default", "new", "other", "unknown"]),
-            json!([
-                "agent-account-theplant-jp/default",
-                "new",
-                "theplant-jp",
-                "unknown"
-            ]),
-            json!([
-                "agent-account-theplant/default",
-                "new",
-                "theplant",
-                "unknown"
-            ]),
+            json!([claude, "registered", "claude-code-2"]),
+            json!([team, "added", "claude-code-3"]),
         ]
     );
-    let t = &dry["tokens"];
-    let warning = |i: usize| t[i]["warning"].as_str().unwrap_or_default().to_string();
-    assert!(warning(0).contains("one of them only"), "{}", warning(0));
-    assert!(
-        warning(1).contains("claude-code-2's subscription"),
-        "{}",
-        warning(1)
-    );
-    assert_eq!(t[2]["warning"], Value::Null);
-    assert!(
-        warning(3).contains("agent-account-theplant/default") && warning(3).contains("team"),
-        "{}",
-        warning(3)
-    );
-    assert!(
-        warning(4).contains("agent-account-theplant-jp/default"),
-        "{}",
-        warning(4)
-    );
-    assert_eq!(t[0]["identity"], t[1]["identity"]);
-    assert_eq!(t[3]["identity"], t[4]["identity"]);
-    assert_ne!(t[0]["identity"], t[2]["identity"]);
+    let bound = r.ok(&["account", "show", "claude-code-2"]);
+    assert_eq!(bound["account"]["organization_type"], "claude_max");
+    assert_eq!(bound["account"]["organization"], max_org.as_str());
+    let shown = r.ok(&["account", "show", "claude-code"]);
+    assert_eq!(shown["account"]["copy_of"], "claude-code-2");
+    let status = r.ok(&["status", "claude-code"]);
+    assert_eq!(status["accounts"][0]["copy_of"], "claude-code-2");
 
-    // A token refused its organization is not known, and is said why.
-    let refused = [("HOME", home.as_str()), ("FAKE_CURL_FAULT", "unauthorized")];
-    let out = r.run_with(&["account", "scan"], &refused, "").json;
-    let why = out["tokens"][0]["identity_unknown"].as_str().unwrap();
+    // Added after it, a token of that organization is said a copy at once.
+    let felix = add("felix", max_token, &[]);
+    assert_eq!(felix["account"]["copy_of"], "claude-code-2", "{felix}");
+    assert_eq!(felix["account"]["identity"], max_org.as_str());
+    // A team's organization is several people's seats: no copies, of the
+    // login or of each other.
+    let jp = add("theplant-jp", team_token, &[]);
+    let plant = add("theplant", team_token, &[]);
+    assert_eq!(jp["account"]["identity"], plant["account"]["identity"]);
+    assert_ne!(jp["account"]["identity"], max_org.as_str());
+    let other = add("other", "sk-ant-oat01-somewhere-SECRET", &[]);
+    assert_ne!(other["account"]["identity"], max_org.as_str());
+    let all = copy_of();
+    for (name, copy) in [
+        ("claude-code", json!("claude-code-2")),
+        ("claude-code-2", Value::Null),
+        ("claude-code-3", Value::Null),
+        ("felix", json!("claude-code-2")),
+        ("other", Value::Null),
+        ("theplant", Value::Null),
+        ("theplant-jp", Value::Null),
+    ] {
+        assert!(all.contains(&json!([name, copy])), "{name}: {all:?}");
+    }
+
+    // edit of its token asks the organization again; of another term, not.
+    let max_cmd = r.kept_token("agent-account-max", max_token);
+    let edited = r.ok(&["account", "edit", "theplant", "--token-command", &max_cmd]);
+    assert_eq!(edited["account"]["copy_of"], "claude-code-2", "{edited}");
+    let calls = r.argv().lines().count();
+    let dated = r.ok(&["account", "edit", "theplant", "--expires", "2099-01-01"]);
+    assert_eq!(dated["account"]["identity"], max_org.as_str());
+    assert_eq!(
+        r.argv().lines().count(),
+        calls,
+        "edit ran its token command"
+    );
+    // The same command given again is a new login: its token now the team's.
+    let same = r.kept_token("agent-account-max", team_token);
+    assert_eq!(same, max_cmd);
+    let again = r.ok(&["account", "edit", "theplant", "--token-command", &same]);
+    assert_eq!(again["account"]["identity"], jp["account"]["identity"]);
+    assert_eq!(again["account"]["copy_of"], Value::Null, "{again}");
+    // Its token command unset, it has no login, and no identity.
+    let unset = r.ok(&["account", "edit", "theplant", "--unset", "token-command"]);
+    assert_eq!(unset["account"]["identity"], Value::Null, "{unset}");
+    r.ok(&["account", "rm", "theplant"]);
+    r.ok(&["account", "rm", "felix"]);
+
+    // A token refused its organization is added all the same, not known,
+    // and said why.
+    let refused = add("refused", max_token, &[("FAKE_CURL_FAULT", "unauthorized")]);
+    let why = refused["identity_unknown"].as_str().unwrap();
     assert!(why.contains("HTTP 401") && why.contains("refused"), "{why}");
-    assert_eq!(out["tokens"][0]["same_as_a_login"], "unknown");
+    assert_eq!(refused["account"]["identity"], Value::Null);
+    assert_eq!(refused["account"]["copy_of"], Value::Null);
     // One answered naming no organization says its answer changed, and how to check.
-    let unnamed = [("HOME", home.as_str()), ("FAKE_CURL_FAULT", "unnamed")];
-    let out = r.run_with(&["account", "scan"], &unnamed, "").json;
-    let why = out["tokens"][0]["identity_unknown"].as_str().unwrap();
+    let unnamed = add("unnamed", max_token, &[("FAKE_CURL_FAULT", "unnamed")]);
+    let why = unnamed["identity_unknown"].as_str().unwrap();
     assert!(
         why.contains("HTTP 200 naming no organization")
             && why.contains("truefit contract --real claude-code-organization"),
         "{why}"
     );
-
-    // --add registers no copy, and keeps the hashes the old register lacked.
-    let added = scan(&["--add"]);
-    let statuses: Vec<_> = added["tokens"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t["status"].clone())
-        .collect();
-    assert_eq!(statuses, ["registered", "copy", "added", "added", "added"]);
-    assert_eq!(r.run(&["account", "show", "felix"]).code, 1);
-    let all = copy_of();
-    assert!(
-        all.contains(&json!(["claude-code", "claude-code-2"])),
-        "{all:?}"
-    );
-    assert!(all.contains(&json!(["claude-code-2", null])), "{all:?}");
-    assert!(all.contains(&json!(["theplant", null])), "{all:?}");
-    assert!(all.contains(&json!(["theplant-jp", null])), "{all:?}");
-    let shown = r.ok(&["account", "show", "claude-code"]);
-    assert_eq!(shown["account"]["copy_of"], "claude-code-2");
-    let bound = r.ok(&["account", "show", "claude-code-2"]);
-    assert_eq!(bound["account"]["organization_type"], "claude_max");
-    assert_eq!(bound["account"]["organization"], t[0]["identity"]);
-    let status = r.ok(&["status", "claude-code"]);
-    assert_eq!(status["accounts"][0]["copy_of"], "claude-code-2");
+    r.ok(&["account", "rm", "refused"]);
+    r.ok(&["account", "rm", "unnamed"]);
 
     // pick passes over the copy while its account is on here
     // (stablehand#32); accounts of another or no known identity are
@@ -560,7 +460,7 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
     let lifts = "2099-01-01T00:00:00Z";
     let limit = ["limit", "claude-code-2", "--resets-at", lifts];
     r.ok(&limit);
-    for name in ["claude-code-3", "other", "theplant", "theplant-jp"] {
+    for name in ["claude-code-3", "other", "theplant-jp"] {
         r.ok(&["off", name, "--reason", "a test"]);
     }
     let none = pick(here);
@@ -577,7 +477,6 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
             json!(["claude-code-2", "limit"]),
             json!(["claude-code-3", "off"]),
             json!(["other", "off"]),
-            json!(["theplant", "off"]),
             json!(["theplant-jp", "off"]),
         ],
         "{none}"
@@ -593,7 +492,7 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
     assert_eq!(pick(here)["account"], "claude-code");
 
     let register = std::fs::read(r.dir.join("stablehand.db")).unwrap();
-    let said = format!("{dry}{added}{}", r.stderr());
+    let said = format!("{}{}", said.borrow(), r.stderr());
     for secret in [
         "ORG-MAX-SECRET",
         "ORG-TEAM-SECRET",

@@ -87,8 +87,8 @@ env = { CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-not-a-token" }
 args = ["-p", "--model", "haiku", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--setting-sources", "", "--system-prompt", "Answer with one word.", "quota"]
 
 # The organization a claude-code token's answers name
-# (src/readers/claude_code.rs `organization`), which `account scan` compares
-# with the bound logins' (a `claude setup-token` token is refused
+# (src/readers/claude_code.rs `organization`), which `account add` keeps and
+# compares with the bound logins' (a `claude setup-token` token is refused
 # user:profile): `POST /v1/messages` of an empty request through curl, the
 # bearer on curl's stdin, refused HTTP 400 before any turn. The usage
 # endpoint's 403 names none (2026-11-25). Both sides answer through
@@ -360,7 +360,7 @@ sources = ["src/main.rs", "src/refusal.rs", "docs/adr/*.md"]
 [[promise]]
 name = "edit-changes-only-the-terms-given"
 says = '''Change an account's terms: only those given change.'''
-source = "src/main.rs:425"
+source = "src/main.rs:427"
 check = ["test"]
 
 # tests/register.rs refusals_name_the_fix_and_write_nothing
@@ -413,7 +413,7 @@ check = ["test"]
 [[promise]]
 name = "scan-says-and-keeps-no-identity"
 says = '''read and compared in memory and never said: it answers, and keeps on an account it adds, the identity's hash.'''
-source = "src/main.rs:446"
+source = "src/main.rs:448"
 check = ["test"]
 
 # tests/statusline.rs then_hands_the_same_stdin_to_the_person_s_own_line
@@ -449,7 +449,7 @@ check = ["test"]
 [[promise]]
 name = "warns-30-days-ahead"
 says = '''`warning` says from 30 days ahead to make a new token'''
-source = "src/main.rs:418"
+source = "src/main.rs:420"
 check = ["test"]
 
 # tests/credential.rs a_portable_account_starts_with_its_token_from_its_command
@@ -482,9 +482,10 @@ says = '''A credential the engine refused (dsh: HTTP 401 or code 40003) is never
 source = "src/main.rs:197"
 check = ["test"]
 
-# optokens holds the agent-account-* entries `account scan` finds from its
-# `list` (one JSON object) alone; a portable account's token command is its
-# entry's `get` of CLAUDE_CODE_OAUTH_TOKEN (tests/contract/optokens-steps).
+# optokens is where a portable account's token is kept: its token command is
+# an entry's `get` of CLAUDE_CODE_OAUTH_TOKEN (tests/contract/optokens-steps,
+# which lists the agent-account-* entries to `get` each; stablehand itself
+# never lists them).
 # It only reads, and prints no value: a real
 # run reads this host's own entries, so it needs at least one portable entry
 # with a token and one bound to a machine.
@@ -625,16 +626,17 @@ check = ["test"]
 [[promise]]
 name = "scan-looks-in-no-home-of-another-program-s"
 says = '''never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it.'''
-source = "src/main.rs:442"
+source = "src/main.rs:444"
 check = ["test"]
 
-# tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
-# (optokens is called `list` and the one token's `get` alone; no secret said
-# or in the register); src/scan.rs entries_are_the_agent_account_secrets_with_their_fields
+# tests/scan.rs a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens
+# (an optokens first on PATH that leaves a mark if run is never run; the
+# answer has no tokens), scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
+# (optokens' stand-in, holding a token, is never called; no account of it)
 [[promise]]
-name = "scan-reads-optokens-from-its-list-alone"
-says = '''It also reads `optokens list`, when optokens is on PATH, which names each entry's fields and never prints a value'''
-source = "src/main.rs:442"
+name = "scan-finds-no-portable-token"
+says = '''A portable token is never found: it is added by hand'''
+source = "src/main.rs:444"
 check = ["test"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
@@ -643,7 +645,7 @@ check = ["test"]
 [[promise]]
 name = "an-unread-identity-is-said-never-guessed"
 says = '''An identity it cannot read is said so (`identity_unknown`), and that login is never a copy.'''
-source = "src/main.rs:446"
+source = "src/main.rs:448"
 check = ["test"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
@@ -651,7 +653,7 @@ check = ["test"]
 # --add adds and renames nothing)
 [[promise]]
 name = "scan-without-add-writes-nothing-and-renames-no-account"
-says = '''an account kept is never renamed or otherwise changed, nothing is written in a home, optokens is only listed and asked the tokens.'''
+says = '''an account kept is never renamed or otherwise changed, nothing is written in a home.'''
 source = "src/main.rs:456"
 check = ["test"]
 
@@ -849,7 +851,7 @@ check = ["test"]
 [[promise]]
 name = "show-only-looks-at-the-login-file"
 says = '''The file is only looked at, never written.'''
-source = "src/main.rs:418"
+source = "src/main.rs:420"
 check = ["test"]
 
 # tests/support/mod.rs reads every answer as one JSON value (serde_json
@@ -860,19 +862,37 @@ says = '''Every command but `credential` of a portable login prints one JSON obj
 source = "src/main.rs:51"
 check = ["test"]
 
-# tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
-# (optokens asked that token alone; no token said or kept)
+# tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
+# (no token, account or organization id said by add or scan, or in the register)
 [[promise]]
-name = "scan-reads-a-token-only-to-ask-its-organization"
-says = '''A claude-code token is read (its command run) only to ask its organization, and is never said or kept.'''
-source = "src/main.rs:442"
+name = "add-reads-a-token-only-to-ask-its-organization"
+says = '''the token is never said or kept, only the organization's hash.'''
+source = "src/main.rs:393"
 check = ["test"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
 [[promise]]
 name = "tokens-of-one-team-organization-are-never-copies"
-says = '''two tokens of one organization are said so in their `warning`, never copies.'''
-source = "src/main.rs:448"
+says = '''two tokens of one are no copies.'''
+source = "src/main.rs:393"
+check = ["test"]
+
+# tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
+# (a token refused, or answered naming no organization: added, identity
+# null, copy_of null, identity_unknown says why)
+[[promise]]
+name = "an-unread-organization-is-never-a-copy"
+says = '''A token whose organization was not read is kept all the same, its `identity` null and never a copy.'''
+source = "src/main.rs:393"
+check = ["test"]
+
+# tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
+# (a token of claude-code-2's claude_max organization, added before or after
+# scan reads that login, is its copy; pick passes over it)
+[[promise]]
+name = "a-token-of-a-personal-organization-is-its-login-s-copy"
+says = '''a token of a bound login's personal organization is a copy of that login's account'''
+source = "src/main.rs:393"
 check = ["test"]
 
 # tests/run.rs no_command_starts_the_order_s_pick_its_model_flag_added_or_left,

@@ -18,6 +18,7 @@ impl Kimi {
         let r = Register::new(name);
         let fake =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract/kimi-fake-curl");
+        std::fs::remove_file(r.path("bin/curl")).unwrap();
         std::os::unix::fs::symlink(fake, r.path("bin/curl")).unwrap();
         Kimi { r }
     }

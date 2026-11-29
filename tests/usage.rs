@@ -1671,11 +1671,12 @@ impl Books {
         (String::from_utf8(out.stdout).unwrap(), started.elapsed())
     }
 
-    /// The calls curl's stand-in was given.
+    /// The reads' calls curl's stand-in was given: not the one `account
+    /// add` of a portable token makes to ask its organization.
     fn calls(&self) -> usize {
         self.log()
             .lines()
-            .filter(|l| l.starts_with("--silent"))
+            .filter(|l| l.starts_with("--silent") && !l.ends_with("/v1/messages"))
             .count()
     }
 
