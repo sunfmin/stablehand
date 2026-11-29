@@ -68,20 +68,25 @@ pub fn logged_in(a: &Account) -> Result<bool, String> {
 /// says it; none where it is. A token command that refused with something
 /// on its stderr is said so: logging in again would not help.
 pub fn not_logged_in(a: &Account) -> Result<Option<String>, String> {
-    let log_in = || Some(format!("not logged in: log it in with {}", login_line(a)));
+    let log_in = || format!("not logged in: log it in with {}", login_line(a));
     if a.machine.is_some() {
-        return Ok(login_file(a)?.is_none().then(log_in).flatten());
+        return Ok(login_file(a)?.is_none().then(log_in));
     }
-    Ok(match a.token_command.as_ref().map(|_| ask(a)) {
-        Some(Ok(_)) => None,
-        Some(Err(NoToken {
+    Ok(match ask(a) {
+        Ok(_) => None,
+        Err(NoToken {
             said: Some(said), ..
-        })) => Some(format!(
-            "not logged in: {said}: run it yourself to see why, or name another with `stablehand account edit {} --token-command '<cmd>'`",
-            a.name
-        )),
-        _ => log_in(),
+        }) => Some(format!("not logged in: {said}: {}", name_another(a))),
+        Err(_) => Some(log_in()),
     })
+}
+
+/// The fix of a token command that answered no token.
+fn name_another(a: &Account) -> String {
+    format!(
+        "run it yourself to see why, or name another with `stablehand account edit {} --token-command '<cmd>'`",
+        a.name
+    )
 }
 
 /// A bound login's file, as its engine's login wrote it in its home.
@@ -185,7 +190,8 @@ fn ask(a: &Account) -> Result<String, NoToken> {
     };
     let fault = |why: String, said: Option<String>| {
         let booked = format!(
-            "account `{name}`'s token command `{cmd}` {why}: run it yourself to see why, or name another with `stablehand account edit {name} --token-command '<cmd>'`"
+            "account `{name}`'s token command `{cmd}` {why}: {}",
+            name_another(a)
         );
         Err(NoToken { booked, said })
     };

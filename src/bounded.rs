@@ -29,41 +29,38 @@ pub const STDERR_KEPT: usize = 4096;
 /// Runs `cmd` as [`run`] does, its stderr piped too: what came of it, and
 /// the last [`STDERR_KEPT`] bytes of its stderr (none, past the bound or
 /// where what it started holds stderr open past the bound).
-pub fn run_saying(mut cmd: Command, limit: Duration) -> std::io::Result<(Ran, Vec<u8>)> {
-    cmd.stderr(Stdio::piped());
+pub fn run_saying(cmd: Command, limit: Duration) -> std::io::Result<(Ran, Vec<u8>)> {
     bounded(cmd, limit, true)
 }
 
 /// [`run`], and with `saying` [`run_saying`]: the one bounded run.
 fn bounded(mut cmd: Command, limit: Duration, saying: bool) -> std::io::Result<(Ran, Vec<u8>)> {
+    if saying {
+        cmd.stderr(Stdio::piped());
+    }
     let mut child = cmd.stdout(Stdio::piped()).process_group(0).spawn()?;
     let out = drained(child.stdout.take().expect("stdout is piped"), usize::MAX);
-    let err = child
-        .stderr
-        .take()
-        .filter(|_| saying)
-        .map(|e| drained(e, STDERR_KEPT));
+    let err = (child.stderr.take().filter(|_| saying)).map(|e| drained(e, STDERR_KEPT));
     let deadline = Instant::now() + limit;
     let status = loop {
         if let Some(status) = child.try_wait()? {
-            break status;
+            break Some(status);
         }
         if Instant::now() >= deadline {
-            stop(&mut child);
-            return Ok((Ran::RanPast, Vec::new()));
+            break None;
         }
         std::thread::sleep(Duration::from_millis(10));
     };
     // What it started may hold its stdout open past its own exit.
     let left = || deadline.saturating_duration_since(Instant::now());
-    let said = err.map_or(Ok(Vec::new()), |e| e.recv_timeout(left()));
-    match (out.recv_timeout(left()), said) {
-        (Ok(printed), Ok(said)) => Ok((Ran::Exited(status.code(), printed), said)),
-        _ => {
-            stop(&mut child);
-            Ok((Ran::RanPast, Vec::new()))
+    if let Some(status) = status {
+        let said = err.map_or(Ok(Vec::new()), |e| e.recv_timeout(left()));
+        if let (Ok(printed), Ok(said)) = (out.recv_timeout(left()), said) {
+            return Ok((Ran::Exited(status.code(), printed), said));
         }
     }
+    stop(&mut child);
+    Ok((Ran::RanPast, Vec::new()))
 }
 
 /// What `from` writes until it closes, read on a thread of its own: its
