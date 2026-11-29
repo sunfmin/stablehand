@@ -20,10 +20,11 @@
   its engine's login file is logged in, as of when it was written.
 - **Identity**: the subscription a login says it is of (ChatGPT's account
   id, Claude's account and organization): what tells two logins of one
-  account apart from two accounts. Kept only as its hash; how `account
-  scan` reads it is in its help.
+  account apart from two accounts. Kept only as its hash; a bound login's
+  is read by `account scan` in its home (its help says how).
 - **Organization**: a portable claude-code token's identity, named by every
-  answer to it. A personal one (`claude_max`, `claude_pro`) is its
+  answer to it, asked when the token is added or edited (a portable token
+  is only ever added by hand). A personal one (`claude_max`, `claude_pro`) is its
   subscription; a team's is several people's seats.
 - **Copy**: a login of an account's identity, or a token of a bound login's
   personal organization: it spends the account's windows, so it is left

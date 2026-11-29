@@ -54,7 +54,7 @@ case "$url:$FAKE_CURL_FAULT" in
     exit 0
     ;;
 */v1/messages:*)
-    # Read with the shell's own builtins: scan asks this once per token.
+    # Read with the shell's own builtins: asked once per token added.
     here=$(readlink -f "$0")
     recorded="${here%/*}/recorded/claude-code-organization.http"
     bearer=${config#*Authorization: Bearer }

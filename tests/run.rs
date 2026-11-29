@@ -110,6 +110,8 @@ fn no_command_starts_the_order_s_pick_its_model_flag_added_or_left() {
 #[test]
 fn what_it_refuses_starts_nothing() {
     let r = kept()("run-refused");
+    // What ran adding the accounts: their token's command, asked its organization.
+    let added = r.argv();
     for (args, code, part) in [
         (&["--", "-p", "hi"][..], "bad_run", "no command"),
         (
@@ -158,7 +160,7 @@ fn what_it_refuses_starts_nothing() {
     );
     assert_eq!(json["why"][0]["reason"], "off", "{out}");
     assert!(json["until"].is_null(), "{out}");
-    assert_eq!(r.argv(), "");
+    assert_eq!(r.argv(), added, "a refused run ran something");
 }
 
 #[test]

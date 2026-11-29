@@ -229,7 +229,7 @@ pub fn pick(
         if of.is_empty() {
             let engine = step.engine.name();
             why.push(passed(None, Reason::NoAccount, &format!(
-                "no {engine} account is kept: skipped; add one with `stablehand account add <name> --engine {engine}`, or `stablehand account scan --add`"
+                "no {engine} account is kept: skipped; add one with `stablehand account add <name> --engine {engine}`, or for its bound logins in homes here, `stablehand account scan --add`"
             ), None));
             continue;
         }

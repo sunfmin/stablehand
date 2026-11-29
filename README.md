@@ -7,10 +7,12 @@ and account the next session starts on.
 ## A first run
 
 Log at least one engine in by its own login command first: stablehand runs
-no login and keeps no secret, it finds the logins where the engines keep them.
+no login and keeps no secret, it finds bound logins in the engines' homes.
+A portable token is added by hand, naming the command that prints it.
 
 ```sh
-stablehand account scan --add               # add the logins on this machine to the register
+stablehand account scan --add               # add the bound logins in homes on this machine
+stablehand account add claude-felix --engine claude-code --token-command 'op read op://Private/claude/token'
 stablehand read                             # ask each account's engine for its usage windows
 stablehand order set claude-code@opus codex # the order to pick in: engines, and their models
 stablehand run claude -p hi                 # start claude on its pick, login handed in

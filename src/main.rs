@@ -388,7 +388,9 @@ fn running(s: &str) -> Result<(String, u32), String> {
 enum AccountCmd {
     /// Add an account.
     ///
-    /// Answers `{"account": {"name", "engine", "login" ("portable" or "bound"), "machine", "expires", "home", "off", "token_command", "identity" (the hash of the identity `stablehand account scan` read in its login: a portable claude-code token's is its organization's), "organization" and "organization_type" (a bound claude-code login's organization, its hash and its `organizationType`, as scan read them), "copy_of" (the kept account whose identity this one's is: a bound login of another's identity, or a token of a bound login's personal organization)}}`, a field it lacks null. Refuses, writing nothing, a name already kept, an unknown engine (exit {const:EXIT_USAGE}), a date that is no YYYY-MM-DD day, `--expires` or `--token-command` with `--machine` (a bound login is its engine's files, no token) and `--home` without `--machine`.
+    /// Answers `{"account": {"name", "engine", "login" ("portable" or "bound"), "machine", "expires", "home", "off", "token_command", "identity" (the hash of the identity its login holds: a bound login's as `stablehand account scan` read it in its home; a portable claude-code token's its organization's, read as it is added), "organization" and "organization_type" (a bound claude-code login's organization, its hash and its `organizationType`, as scan read them), "copy_of" (the kept account whose identity this one's is: a bound login of another's identity, or a token of a bound login's personal organization)}, "identity_unknown" (why a portable claude-code token's organization was not read, or null)}`, a field it lacks null.
+    ///
+    /// A portable account is added only so: nothing finds a token (docs/adr/0006). A portable claude-code token's identity is its organization, asked as it is added: its command run once, then one empty `POST https://api.anthropic.com/v1/messages`, which a setup token is refused before any turn, so nothing is spent, but whose answer names its organization (`anthropic-organization-id`); the token is never said or kept, only the organization's hash. A personal organization (`organizationType` `claude_max` or `claude_pro`) is its subscription, so a token of a bound login's personal organization is a copy of that login's account (`copy_of`): run sessions on one of them only. A team's organization is several people's, each with a seat of their own, so two tokens of one are no copies. A token whose organization was not read is kept all the same, its `identity` null and never a copy. Refuses, writing nothing, a name already kept, an unknown engine (exit {const:EXIT_USAGE}), a date that is no YYYY-MM-DD day, `--expires` or `--token-command` with `--machine` (a bound login is its engine's files, no token) and `--home` without `--machine`.
     ///
     /// ## Logging in
     ///
@@ -424,7 +426,7 @@ enum AccountCmd {
     Show { name: String },
     /// Change an account's terms: only those given change.
     ///
-    /// Answers `{"account": {…}}`; refuses as `stablehand account add` does, judging the account as it would be. Giving `--token-command` is a new login: a credential its engine refused is asked again.
+    /// Answers `{"account": {…}}`; refuses as `stablehand account add` does, judging the account as it would be. Giving `--token-command` is a new login: a credential its engine refused is asked again. Giving a login (`--token-command`) or changing one (its engine, machine, home or token command) drops its identity's hashes and reads a portable claude-code token's organization again, as `stablehand account add` does, `identity_unknown` saying why it was not read; a bound login's are read by `stablehand account scan --add`.
     #[command(verbatim_doc_comment)]
     Edit {
         name: String,
@@ -437,30 +439,28 @@ enum AccountCmd {
         #[arg(long, value_enum, verbatim_doc_comment)]
         unset: Vec<Field>,
     },
-    /// Find the engine logins and the portable tokens already on this machine; with `--add`, register them, one account per subscription.
+    /// Find the bound engine logins already in homes on this machine; with `--add`, register them, one account per subscription.
     ///
-    /// It looks in each engine's own default home under `$HOME` ({const:DEFAULT_HOMES}), and in each `--path`; never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it. A home is a login when it holds its engine's login file (below). It also reads `optokens list`, when optokens is on PATH, which names each entry's fields and never prints a value: each `agent-account-<name>` entry with an engine's token field (`CLAUDE_CODE_OAUTH_TOKEN`) is a portable account, its `--token-command` `optokens get agent-account-<name> --field <that field>`; one with no token (a bound one, its `MACHINE`) is skipped. A claude-code token is read (its command run) only to ask its organization, and is never said or kept.
+    /// It looks in each engine's own default home under `$HOME` ({const:DEFAULT_HOMES}), and in each `--path`; never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it. A home is a login when it holds its engine's login file (below). A portable token is never found: it is added by hand, `stablehand account add <name> --engine <engine> --token-command <cmd>` (docs/adr/0006), which asks its organization.
     ///
     /// ## One account per subscription
     ///
-    /// The same subscription is often logged in in several homes (pi's openai-codex and codex on one ChatGPT account). scan tells them apart by the identity each login file holds ({const:IDENTITIES}), read and compared in memory and never said: it answers, and keeps on an account it adds, the identity's hash. Of the logins of one identity, the account is the one an account already kept is (kept at that home, or holding that hash), else the most recently written; the others are copies of it: run sessions on the account only, as copies of one refresh token refresh each other out. An identity it cannot read is said so (`identity_unknown`), and that login is never a copy.
-    ///
-    /// A portable claude-code token's identity is its organization: a setup token is refused `user:profile`, but every answer to it names its organization (`anthropic-organization-id`), even the one refusing an empty `POST /v1/messages`, before any turn, so nothing is spent. A personal organization (`organizationType` `claude_max` or `claude_pro`) is its subscription, so a token of a bound login's personal organization is a `copy` of that login's account: `same_as_a_login` names it, and `--add` does not register the token. A team's organization is several people's, each with a seat of their own, so a token of one, or of no login's organization, is `unknown`; two tokens of one organization are said so in their `warning`, never copies.
+    /// The same subscription is often logged in in several homes (pi's openai-codex and codex on one ChatGPT account). scan tells them apart by the identity each login file holds ({const:IDENTITIES}), read and compared in memory and never said: it answers, and keeps on an account it adds, the identity's hash. Of the logins of one identity, the account is the one an account already kept is (kept at that home, or holding that hash), else the most recently written; the others are copies of it: run sessions on the account only, as copies of one refresh token refresh each other out. An identity it cannot read is said so (`identity_unknown`), and that login is never a copy. A bound claude-code login's organization is kept beside its identity: a portable token of its personal organization is a copy of it (`stablehand account add --help`).
     ///
     /// ## What it answers
     ///
-    /// `{"add", "machine", "logins": [{"engine", "home", "logged_in_at", "identity", "identity_unknown", "status", "account", "warning"}], "tokens": [{"entry", "engine", "token_command", "status", "account", "identity", "identity_unknown", "same_as_a_login", "warning"}], "optokens_unread"}`. `status` is `new` (`account` the name `--add` gives it: `<engine>`, or `<engine>-2` … when the name is kept; a token its entry's `<name>`), `added` (with `--add`), `registered` (`account` is it), `copy` (of `account`; `warning` says why to run sessions on that one only) or, for a token entry, `skipped` (with `why`). `optokens_unread` says why optokens was not read (not on PATH, not started, or the faults and fixes its failing `list` answered), null when it was.
+    /// `{"add", "machine", "logins": [{"engine", "home", "logged_in_at", "identity", "identity_unknown", "status", "account", "warning"}]}`. `status` is `new` (`account` the name `--add` gives it: `<engine>`, or `<engine>-2` … when the name is kept), `added` (with `--add`), `registered` (`account` is it) or `copy` (of `account`; `warning` says why to run sessions on that one only).
     ///
     /// ## What it changes
     ///
-    /// Without `--add`, nothing. With `--add`, it adds each `new` login as `stablehand account add <name> --engine <engine> --machine <this machine> --home <its home>` would, its identity's and organization's hashes kept, and each `new` token as a portable account with its token command and its identity's hash; on an account kept it keeps the hashes it read where it has none, and nothing else: an account kept is never renamed or otherwise changed, nothing is written in a home, optokens is only listed and asked the tokens. Run again, it adds nothing more. It refuses a `--path` that is no directory.
+    /// Without `--add`, nothing. With `--add`, it adds each `new` login as `stablehand account add <name> --engine <engine> --machine <this machine> --home <its home>` would, its identity's and organization's hashes kept; on an account kept it keeps the hashes it read where it has none, and nothing else: an account kept is never renamed or otherwise changed, nothing is written in a home. Run again, it adds nothing more. It refuses a `--path` that is no directory.
     ///
     /// ## Engines
     ///
     /// {const:ENGINES}
     #[command(verbatim_doc_comment)]
     Scan {
-        /// Register each `new` login and token.
+        /// Register each `new` login.
         #[arg(long, verbatim_doc_comment)]
         add: bool,
         /// One more home to look in, for each engine whose login file it holds. Repeatable.
@@ -626,6 +626,13 @@ fn now() -> Result<u64, String> {
     since.map(|d| d.as_secs()).map_err(|e| e.to_string())
 }
 
+/// `answer` of `add` or `edit` with why the identity of the login it was
+/// given was not read ([`scan::new_login`]), or null.
+fn with_unknown(mut answer: Value, unknown: Option<String>) -> Result<Value, Refused> {
+    answer["identity_unknown"] = json!(unknown);
+    Ok(answer)
+}
+
 /// `a` as `show` answers it: with whether it is logged in.
 fn with_status(store: &Store, a: &Account) -> Result<Value, Refused> {
     let today = (now()? / 86_400) as i64;
@@ -654,7 +661,7 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                 engine,
                 terms,
             } => {
-                let a = account::new(
+                let mut a = account::new(
                     &name,
                     engine,
                     Change {
@@ -663,15 +670,23 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                     },
                 )
                 .map_err(faults)?;
-                if !store.insert(&a)? {
-                    return Err(Refused::new(
+                let taken = || {
+                    Refused::new(
                         Code::NameTaken,
                         format!(
                             "account `{name}` is already kept: change it with `stablehand account edit {name} …`, or remove it first with `stablehand account rm {name}`"
                         ),
-                    ));
+                    )
+                };
+                // Refused before its token command is run for nothing.
+                if store.get(&name)?.is_some() {
+                    return Err(taken());
                 }
-                shown(&store, &a)
+                let unknown = scan::new_login(&mut a);
+                if !store.insert(&a)? {
+                    return Err(taken());
+                }
+                with_unknown(shown(&store, &a)?, unknown)
             }
             AccountCmd::List => {
                 let all = store.list()?;
@@ -686,8 +701,9 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                 unset,
             } => {
                 let given_command = terms.token_command.is_some();
-                let a = account::apply(
-                    &kept(&store, &name)?,
+                let was = kept(&store, &name)?;
+                let mut a = account::apply(
+                    &was,
                     Change {
                         engine,
                         terms,
@@ -695,6 +711,19 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                     },
                 )
                 .map_err(faults)?;
+                // A login given or changed: its identity read again.
+                let login_of = |a: &Account| {
+                    (
+                        a.engine,
+                        a.machine.clone(),
+                        a.home.clone(),
+                        a.token_command.clone(),
+                    )
+                };
+                let unknown = match given_command || login_of(&a) != login_of(&was) {
+                    true => scan::new_login(&mut a),
+                    false => None,
+                };
                 // A new login: a credential its engine refused is asked again.
                 let what = books::What::LoggedIn;
                 let login = match given_command {
@@ -702,7 +731,7 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                     false => None,
                 };
                 store.put_booking(&a, login.as_ref())?;
-                shown(&store, &a)
+                with_unknown(shown(&store, &a)?, unknown)
             }
             AccountCmd::Scan { add, path } => scan::scan(&store, &path, add),
             AccountCmd::Rm { name } => {

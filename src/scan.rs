@@ -1,10 +1,11 @@
-//! `account scan`: the engine logins already on this machine, and the
-//! portable tokens optokens keeps, found and, with `--add`, registered: one
-//! account per subscription, told apart by the identity each login file
-//! holds, a portable Claude token by the organization its answers name. An
-//! identity is read and compared in memory, and only its hash ([`hash`]) is
-//! answered or kept; a token is read only to ask its organization, and
-//! never said or kept (docs/adr/0001).
+//! `account scan`: the bound engine logins already in homes on this machine
+//! found and, with `--add`, registered: one account per subscription, told
+//! apart by the identity each login file holds. A portable token is never
+//! found, only added by hand (docs/adr/0006); `account add` and `account
+//! edit` ask it its organization ([`token_org`]). An identity is read and
+//! compared in memory, and only its hash ([`hash`]) is answered or kept; a
+//! token is read only to ask its organization, and never said or kept
+//! (docs/adr/0001).
 use crate::account::{self, Account, Change, Engine, Terms};
 use crate::login;
 use crate::refusal::{Code, Refused};
@@ -14,7 +15,6 @@ use serde_json::{Value, json};
 use sha2::Digest;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 /// One login found: its engine's login file in a home.
 struct Found {
@@ -127,6 +127,24 @@ fn org_hash(org: &str) -> String {
 fn token_org(account: &Account) -> Result<String, String> {
     let bearer = login::token(account)?;
     crate::readers::claude_code::organization(&bearer).map(|o| org_hash(&o))
+}
+
+/// `a` given a new login by `account add` or `account edit`: its hashes
+/// dropped, and where it is a portable claude-code token, its identity
+/// its organization's hash ([`token_org`], its command run once). Answers
+/// why that identity was not read. A bound login's are read by scan.
+pub fn new_login(a: &mut Account) -> Option<String> {
+    a.identity = None;
+    a.organization = None;
+    a.organization_type = None;
+    if a.machine.is_some() || a.token_command.is_none() || a.engine != Engine::ClaudeCode {
+        return None;
+    }
+    match token_org(a) {
+        Ok(org) => a.identity = Some(org),
+        Err(why) => return Some(why),
+    }
+    None
 }
 
 /// The claims of the JSON web token `token`.
@@ -256,100 +274,8 @@ fn judge(found: &[Found], kept: &[Account], machine: &str, taken: &mut Vec<Strin
         .collect()
 }
 
-const PREFIX: &str = "agent-account-";
-
-/// One `agent-account-*` Secret as `optokens list` lists it: its fields'
-/// labels, `null` for a single value.
-#[derive(serde::Deserialize)]
-struct Entry {
-    service: String,
-    account: String,
-    fields: Option<Vec<String>>,
-}
-
-/// The `agent-account-*` entries of `optokens list`'s JSON,
-/// `{"secrets":[…]}`, or why it is not that JSON.
-fn entries(list: &str) -> Result<Vec<Entry>, String> {
-    #[derive(serde::Deserialize)]
-    struct List {
-        secrets: Vec<Entry>,
-    }
-    let mut list: List = serde_json::from_str(list)
-        .map_err(|e| format!("`optokens list` answered no list of Secrets: {e}"))?;
-    list.secrets.retain(|s| {
-        s.service
-            .strip_prefix(PREFIX)
-            .is_some_and(|n| !n.is_empty())
-    });
-    Ok(list.secrets)
-}
-
-impl Entry {
-    /// `<service>/<account>`.
-    fn id(&self) -> String {
-        format!("{}/{}", self.service, self.account)
-    }
-
-    fn has(&self, field: &str) -> bool {
-        self.fields.iter().flatten().any(|f| f == field)
-    }
-
-    /// The engine whose token variable is one of its fields, and that field.
-    fn token(&self) -> Option<(Engine, &'static str)> {
-        let engines = <Engine as clap::ValueEnum>::value_variants();
-        engines.iter().find_map(|&e| {
-            let var = e.login().token_var?;
-            self.has(var).then_some((e, var))
-        })
-    }
-
-    /// The `optokens get` that prints its token field `var`.
-    fn token_command(&self, var: &str) -> String {
-        let account = match self.account.as_str() {
-            "default" => String::new(),
-            label => format!(" --account '{}'", label.replace('\'', "'\\''")),
-        };
-        format!("optokens get {}{account} --field {var}", self.service)
-    }
-}
-
-/// The `agent-account-*` entries of `optokens list`, or why it was not
-/// read: optokens not on PATH, not started, or failing with the faults and
-/// fixes it answers on stdout.
-fn optokens_list() -> Result<Vec<Entry>, String> {
-    let out = Command::new("optokens")
-        .arg("list")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output();
-    match out {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            Err("not on PATH: its entries were not looked at".into())
-        }
-        Err(e) => Err(format!("`optokens list` could not start: {e}")),
-        Ok(o) if !o.status.success() => Err(failed(&o.stdout)),
-        Ok(o) => entries(&String::from_utf8_lossy(&o.stdout)),
-    }
-}
-
-/// Why `optokens list` failed: each `{fault, fix}` of the
-/// `{"error":[…]}` it answers on stdout.
-fn failed(stdout: &[u8]) -> String {
-    let said: Vec<String> = serde_json::from_slice::<Value>(stdout)
-        .ok()
-        .iter()
-        .flat_map(|v| v["error"].as_array().into_iter().flatten())
-        .filter_map(|e| Some(format!("{} ({})", e["fault"].as_str()?, e["fix"].as_str()?)))
-        .collect();
-    match said.is_empty() {
-        true => "`optokens list` failed and said no fault".into(),
-        false => format!("`optokens list` failed: {}", said.join("; ")),
-    }
-}
-
-/// The scan's answer, and with `add` the new logins and tokens registered:
-/// bound to this machine in their home, or portable with their token
-/// command, each a bound one with its identity's hash.
+/// The scan's answer, and with `add` the new logins registered, bound to
+/// this machine in their home, each with its identity's hash.
 pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused> {
     for p in paths {
         if !Path::new(p).is_dir() {
@@ -369,8 +295,8 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
     let found = logins(Path::new(&user_home), &paths);
     let stored = store.list()?;
     // Each kept account with the hashes read in its home on this machine
-    // where the register keeps none; a token's are read below.
-    let mut kept: Vec<Account> = stored
+    // where the register keeps none.
+    let kept: Vec<Account> = stored
         .iter()
         .map(|a| {
             let read = match (&a.machine, &a.home) {
@@ -403,10 +329,7 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
                 a.identity = f.identity.clone().ok();
                 a.organization = f.organization.as_ref().map(|o| o.hash.clone());
                 a.organization_type = f.organization.as_ref().and_then(|o| o.kind.clone());
-                let status = register(store, add, &a)?;
-                // Beside the kept ones, what a token may be a copy of.
-                kept.push(a);
-                (status, n)
+                (register(store, add, &a)?, n)
             }
             Status::Registered(n) => ("registered", n),
             Status::Copy(n) => ("copy", n),
@@ -425,103 +348,6 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
             "warning": warning,
         }));
     }
-    let (list, unread) = match optokens_list() {
-        Ok(list) => (list, None),
-        Err(why) => (Vec::new(), Some(why)),
-    };
-    // Each entry in its order: a skipped one as answered, a token as read.
-    let mut rows: Vec<Result<Token, Value>> = Vec::new();
-    for e in &list {
-        let Some((engine, var)) = e.token() else {
-            let why = match e.has("MACHINE") {
-                true => {
-                    "bound: its login is in a home of factorium's (~/.agent-accounts), which scan does not look in; `--path` that home to find it"
-                }
-                false => "it holds no engine's token field",
-            };
-            rows.push(Err(
-                json!({ "entry": e.id(), "status": "skipped", "why": why }),
-            ));
-            continue;
-        };
-        let cmd = e.token_command(var);
-        let legacy = format!(
-            "optokens get {} --account {} --field {var}",
-            e.service, e.account
-        );
-        let kept_at = kept.iter().position(|a| {
-            a.machine.is_none()
-                && a.token_command
-                    .as_ref()
-                    .is_some_and(|c| *c == cmd || *c == legacy)
-        });
-        let mut account = match kept_at {
-            Some(i) => kept[i].clone(),
-            None => {
-                let terms = Terms {
-                    token_command: Some(cmd.clone()),
-                    ..Terms::default()
-                };
-                let name = fresh(&mut taken, &e.service[PREFIX.len()..]);
-                new(&name, engine, terms)?
-            }
-        };
-        let org = match engine {
-            Engine::ClaudeCode => token_org(&account),
-            _ => Err(format!("a {} token tells none", engine.name())),
-        };
-        account.identity = account.identity.or(org.clone().ok());
-        if let Some(i) = kept_at {
-            kept[i].identity.clone_from(&account.identity);
-        }
-        rows.push(Ok(Token {
-            entry: e.id(),
-            command: cmd,
-            kept: kept_at.is_some(),
-            account,
-            org,
-        }));
-    }
-    let mut tokens = Vec::new();
-    for row in &rows {
-        let t = match row {
-            Ok(t) => t,
-            Err(skipped) => {
-                tokens.push(skipped.clone());
-                continue;
-            }
-        };
-        let a = &t.account;
-        let copy = account::copy_of(a, &kept);
-        let status = match (t.kept, copy) {
-            (true, _) => "registered",
-            (false, Some(_)) => "copy",
-            (false, None) => register(store, add, a)?,
-        };
-        let warning = match copy {
-            Some(login) => Some(format!(
-                "a token of {login}'s subscription (its organization is {login}'s, one person's): both spend the same windows, so run sessions on one of them only and switch the other off (`stablehand off <account>`)"
-            )),
-            None => {
-                let entries = of_its_org(&rows, t);
-                (!entries.is_empty()).then(|| format!(
-                    "of the organization of the token of {} too: one subscription if it is one person's, a team's seats if not, which a token does not tell; if one person's, run sessions on one of them only",
-                    entries.join(", ")
-                ))
-            }
-        };
-        tokens.push(json!({
-            "entry": t.entry,
-            "engine": a.engine.name(),
-            "token_command": t.command,
-            "status": status,
-            "account": copy.filter(|_| !t.kept).unwrap_or(&a.name),
-            "identity": t.org.as_ref().ok(),
-            "identity_unknown": t.org.as_ref().err(),
-            "same_as_a_login": copy.unwrap_or("unknown"),
-            "warning": warning,
-        }));
-    }
     if add {
         for (a, was) in kept.iter().zip(&stored) {
             if a != was {
@@ -533,34 +359,7 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
         "add": add,
         "machine": machine,
         "logins": out_logins,
-        "tokens": tokens,
-        "optokens_unread": unread,
     }))
-}
-
-/// The other tokens of `rows` of `t`'s organization, by entry.
-fn of_its_org<'a>(rows: &'a [Result<Token, Value>], t: &Token) -> Vec<&'a str> {
-    let Ok(id) = &t.org else {
-        return Vec::new();
-    };
-    let same = |o: &&'a Token| o.entry != t.entry && o.org.as_ref() == Ok(id);
-    rows.iter()
-        .flatten()
-        .filter(same)
-        .map(|o| o.entry.as_str())
-        .collect()
-}
-
-/// A token entry as scan read it.
-struct Token {
-    /// `<service>/<label>`.
-    entry: String,
-    command: String,
-    /// Whether `account` is kept; else it is as `--add` would keep it.
-    kept: bool,
-    account: Account,
-    /// Its organization's hash, or why it was not read.
-    org: Result<String, String>,
 }
 
 /// A new account `name` of `engine` with `terms`.
@@ -619,40 +418,6 @@ mod tests {
             Some("/a")
         );
     }
-
-    #[test]
-    fn entries_are_the_agent_account_secrets_with_their_fields() {
-        let list = r#"{"secrets":[
-            {"service":"agent-account-codex","account":"default","kind":"profile","description":"d","meta":null,"fields":["HARNESS","MACHINE"]},
-            {"service":"bark","account":"default","kind":"static","description":"push","meta":null,"fields":null},
-            {"service":"agent-account-","account":"default","kind":"profile","description":"no name","meta":null,"fields":["HARNESS"]},
-            {"service":"agent-account-x","account":"work","kind":"profile","description":"none","meta":null,"fields":null}
-        ]}"#;
-        let all = entries(list).unwrap();
-        let ids: Vec<_> = all.iter().map(|e| (e.id(), e.fields.clone())).collect();
-        let fields = Some(vec!["HARNESS".to_string(), "MACHINE".to_string()]);
-        assert_eq!(
-            ids,
-            [
-                ("agent-account-codex/default".to_string(), fields),
-                ("agent-account-x/work".to_string(), None),
-            ]
-        );
-        assert_eq!(all[0].token(), None);
-        assert_eq!(
-            all[1].token_command("CLAUDE_CODE_OAUTH_TOKEN"),
-            "optokens get agent-account-x --account 'work' --field CLAUDE_CODE_OAUTH_TOKEN"
-        );
-        assert!(entries("agent-account-x/default\tprofile").is_err());
-    }
-
-    #[test]
-    fn a_failed_list_says_the_faults_it_answered() {
-        let said = br#"{"error":[{"fault":"no token","fix":"sign in","kind":"no_token"}]}"#;
-        assert_eq!(failed(said), "`optokens list` failed: no token (sign in)");
-        assert_eq!(failed(b""), "`optokens list` failed and said no fault");
-    }
-
     #[test]
     fn an_identity_is_hashed_and_a_jwt_s_claims_are_read() {
         assert_eq!(hash("chatgpt:a"), hash("chatgpt:a"));
@@ -725,31 +490,5 @@ mod tests {
             judged[2..4],
             [New("claude-code".into()), Copy("claude-code".into())]
         );
-    }
-
-    #[test]
-    fn two_tokens_of_one_organization_are_said_so() {
-        let token = |entry: &str, org: Result<&str, &str>| Token {
-            entry: entry.into(),
-            command: String::new(),
-            kept: false,
-            account: account::new("t", Engine::ClaudeCode, Change::default()).unwrap(),
-            org: org.map(String::from).map_err(String::from),
-        };
-        let rows = [
-            Ok(token("a", Ok("team"))),
-            Ok(token("b", Ok("max"))),
-            Err(Value::Null),
-            Ok(token("c", Err("not read"))),
-            Ok(token("d", Ok("team"))),
-        ];
-        let of: Vec<_> = rows
-            .iter()
-            .flatten()
-            .map(|t| of_its_org(&rows, t))
-            .collect();
-        assert_eq!(of, [vec!["d"], vec![], vec![], vec!["a"]]);
-        assert_ne!(org_hash("o"), hash("o"));
-        assert_eq!(org_hash("o").len(), 16);
     }
 }

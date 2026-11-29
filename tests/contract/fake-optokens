@@ -1,7 +1,8 @@
 #!/bin/sh
-# A stand-in of optokens (truefit.toml [[standin]] "optokens"): the calls
-# stablehand makes, `list` and `get <service> [--account <label>] --field <F>`
-# (the label `default` without --account),
+# A stand-in of optokens (truefit.toml [[standin]] "optokens"): the call a
+# token command makes, `get <service> [--account <label>] --field <F>`, and
+# `list`, which only the contract steps run (stablehand lists nothing); the
+# label `default` without --account,
 # read from $FAKE_OPTOKENS_DIR (default: optokens-store beside it), one file
 # per field, <service>/<label>/<FIELD>. `list` answers one JSON object,
 # {"secrets":[{service, account, kind, description, meta, fields}]}, and
@@ -12,8 +13,8 @@ dir="${FAKE_OPTOKENS_DIR:-$(dirname "$0")/optokens-store}"
 [ -n "$FAKE_ARGV_LOG" ] && echo "optokens $*" >>"$FAKE_ARGV_LOG"
 case "$1" in
 list)
-    # The shell's own globs and expansions, no process per entry: scan
-    # lists once per run.
+    # The shell's own globs and expansions, no process per entry: the
+    # contract steps list once per case.
     secrets=
     for entry in "$dir"/*/*; do
         [ -d "$entry" ] || continue
