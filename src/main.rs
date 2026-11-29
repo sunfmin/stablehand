@@ -74,7 +74,7 @@ struct Cli {
 enum Cmd {
     /// An account's login, as a session's caller is handed it: a token, or the login files to link. It only reads, and logs nothing in.
     ///
-    /// The session's home is the caller's: it sets the engine's home variable to a home of its own and links the login into it, so nothing else of the account's home (a person's settings, hooks, skills) reaches the session. Portable: the engine's token variable (below), its value the first line the account's `--token-command` prints, run by `sh -c` with no input, its stderr dropped, stopped past {const:TOKEN_COMMAND_SECS}s (`$STABLEHAND_TOKEN_COMMAND_SECS`) with every process it started. Bound: the engine's login file (below) in the account's `--home`, on its machine only (`$STABLEHAND_MACHINE`, else `hostname -s`).
+    /// The session's home is the caller's: it sets the engine's home variable to a home of its own and links the login into it, so nothing else of the account's home (a person's settings, hooks, skills) reaches the session. Portable: the engine's token variable (below), its value the first line the account's `--token-command` prints, run by `sh -c` with no input, stopped past {const:TOKEN_COMMAND_SECS}s (`$STABLEHAND_TOKEN_COMMAND_SECS`) with every process it started. Bound: the engine's login file (below) in the account's `--home`, on its machine only (`$STABLEHAND_MACHINE`, else `hostname -s`).
     ///
     /// ## What it answers
     ///
@@ -84,7 +84,7 @@ enum Cmd {
     ///
     /// ## What it refuses
     ///
-    /// Exit {const:EXIT_USAGE}, with the fix: an account off, not logged in (its home holds no login file: the fix is its engine's login line, `CODEX_HOME=<home> codex login`; it names no token command, or its command exits non-zero, prints no first line or runs past the bound: the refusal names the command, never what it printed), bound to another machine or with no home, and a portable one of an engine with no token variable. Exit 1: no such account.
+    /// Exit {const:EXIT_USAGE}, with the fix: an account off, not logged in (its home holds no login file: the fix is its engine's login line, `CODEX_HOME=<home> codex login`; it names no token command, or its command exits non-zero, prints no first line or runs past the bound: the refusal names the command, never what it printed on stdout; where it exited non-zero or printed no token, it says `its token command refused: <what>`, from the last 4 KiB of its stderr: each `fault` of a JSON refusal (`{"error": [{"fault", "fix"}]}`, as optokens refuses a Secret limited to another Site), else its first line. That is said in the answer only, never booked; of a command that answers a token nothing of its stderr is kept), bound to another machine or with no home, and a portable one of an engine with no token variable. Exit 1: no such account.
     ///
     /// ## Engines
     ///
@@ -291,7 +291,7 @@ enum Register {
     ///
     /// ## What it answers
     ///
-    /// `{"engine", "model" (null: the engine's own), "account", "why", "model_in_no_group"}`, or `{"none": true, "until": <the earliest time any passed over lifts, or null where none says when: off, not logged in, no account>, "why", "model_in_no_group"}`. `why` is each (engine, model, account) passed over before the answer, in the walk's order: `[{"engine", "model", "account" (null for an engine skipped), "reason", "why", "until"}]`, `reason` one of `no_account`, `off`, `elsewhere`, `copy`, `not_logged_in`, `limit`, `stopped`, `runs_out`. It refuses a `--running` name that is no account kept, and a walk with nothing in it.
+    /// `{"engine", "model" (null: the engine's own), "account", "why", "model_in_no_group"}`, or `{"none": true, "until": <the earliest time any passed over lifts, or null where none says when: off, not logged in, no account>, "why", "model_in_no_group"}`. `why` is each (engine, model, account) passed over before the answer, in the walk's order: `[{"engine", "model", "account" (null for an engine skipped), "reason", "why", "until"}]`, `reason` one of `no_account`, `off`, `elsewhere`, `copy`, `not_logged_in` (its `why` says `its token command refused: <what>` where a portable account's command refused, as `stablehand credential` says it), `limit`, `stopped`, `runs_out`. It refuses a `--running` name that is no account kept, and a walk with nothing in it.
     ///
     /// The order is a preference only: which caller keeps to which engine stays the caller's, and the command an engine starts with is `stablehand command`'s.
     ///

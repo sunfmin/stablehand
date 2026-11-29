@@ -61,10 +61,32 @@ pub fn login_line(a: &Account) -> String {
 /// holds its engine's login file ([`login_file`]), a portable one when its
 /// token command answers a token ([`token`]).
 pub fn logged_in(a: &Account) -> Result<bool, String> {
+    Ok(not_logged_in(a)?.is_none())
+}
+
+/// Why `a` is not logged in ([`logged_in`]), as a pick passing it over
+/// says it; none where it is. A token command that refused with something
+/// on its stderr is said so: logging in again would not help.
+pub fn not_logged_in(a: &Account) -> Result<Option<String>, String> {
+    let log_in = || format!("not logged in: log it in with {}", login_line(a));
     if a.machine.is_some() {
-        return Ok(login_file(a)?.is_some());
+        return Ok(login_file(a)?.is_none().then(log_in));
     }
-    Ok(a.token_command.is_some() && token(a).is_ok())
+    Ok(match ask(a) {
+        Ok(_) => None,
+        Err(NoToken {
+            said: Some(said), ..
+        }) => Some(format!("not logged in: {said}: {}", name_another(a))),
+        Err(_) => Some(log_in()),
+    })
+}
+
+/// The fix of a token command that answered no token.
+fn name_another(a: &Account) -> String {
+    format!(
+        "run it yourself to see why, or name another with `stablehand account edit {} --token-command '<cmd>'`",
+        a.name
+    )
 }
 
 /// A bound login's file, as its engine's login wrote it in its home.
@@ -127,49 +149,97 @@ fn token_bound() -> Duration {
 }
 
 /// `a`'s portable token: the first line its token command prints, run by
-/// `sh -c` with no input, its stderr dropped, bounded by [`token_bound`]
-/// ([`bounded::run`]).
+/// `sh -c` with no input, bounded by [`token_bound`] ([`bounded::run_saying`]).
 /// Refused, naming the command and never what it printed: no command, one
 /// that did not start, exited non-zero, printed no token or ran past the
-/// bound (it is killed, and whatever it started with it).
+/// bound (it is killed, and whatever it started with it). The refusal is
+/// what a reader books: nothing of the command's stderr is in it.
 pub fn token(a: &Account) -> Result<String, String> {
+    ask(a).map_err(|no| no.booked)
+}
+
+/// Why a portable account's token command answered no token.
+struct NoToken {
+    /// The refusal as [`token`] answers it: no stderr in it.
+    booked: String,
+    /// What its stderr said, where it exited non-zero or printed no token
+    /// and said something: `its token command refused: <what>` ([`said`]).
+    said: Option<String>,
+}
+
+impl NoToken {
+    /// The refusal as `credential` answers it: what its stderr said first.
+    fn answered(self) -> String {
+        match self.said {
+            Some(said) => format!("{said}: {}", self.booked),
+            None => self.booked,
+        }
+    }
+}
+
+/// `a`'s token, or why none, as [`token`] says; its stderr kept only to be
+/// said in the refusal, and dropped once it answers a token.
+fn ask(a: &Account) -> Result<String, NoToken> {
     let name = &a.name;
     let Some(cmd) = &a.token_command else {
-        return Err(format!(
+        let booked = format!(
             "account `{name}` is not logged in: it names no command that prints its token: {}",
             login_line(a)
-        ));
+        );
+        return Err(NoToken { booked, said: None });
     };
-    let fault = |why: String| {
-        format!(
-            "account `{name}`'s token command `{cmd}` {why}: run it yourself to see why, or name another with `stablehand account edit {name} --token-command '<cmd>'`"
-        )
+    let fault = |why: String, said: Option<String>| {
+        let booked = format!(
+            "account `{name}`'s token command `{cmd}` {why}: {}",
+            name_another(a)
+        );
+        Err(NoToken { booked, said })
     };
     let mut sh = Command::new("sh");
-    sh.args(["-c", cmd])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null());
+    sh.args(["-c", cmd]).stdin(Stdio::null());
     let bound = token_bound();
-    let (code, printed) = match bounded::run(sh, bound) {
-        Err(e) => return Err(fault(format!("could not start ({e})"))),
-        Ok(Ran::RanPast) => {
-            return Err(fault(format!(
-                "ran past {}s and was stopped",
-                bound.as_secs()
-            )));
+    let (code, printed, stderr) = match bounded::run_saying(sh, bound) {
+        Err(e) => return fault(format!("could not start ({e})"), None),
+        Ok((Ran::RanPast, _)) => {
+            let why = format!("ran past {}s and was stopped", bound.as_secs());
+            return fault(why, None);
         }
-        Ok(Ran::Exited(code, printed)) => (code, printed),
+        Ok((Ran::Exited(code, printed), stderr)) => (code, printed, stderr),
     };
+    let refused = || said(&stderr);
     match code {
         Some(0) => {}
-        Some(c) => return Err(fault(format!("exited {c}"))),
-        None => return Err(fault("was killed".into())),
+        Some(c) => return fault(format!("exited {c}"), refused()),
+        None => return fault("was killed".into(), refused()),
     }
     let text = String::from_utf8_lossy(&printed);
     match text.lines().next().map(str::trim).filter(|t| !t.is_empty()) {
         Some(t) => Ok(t.to_string()),
-        None => Err(fault("printed no token on its first line".into())),
+        None => fault("printed no token on its first line".into(), refused()),
     }
+}
+
+/// What a token command's `stderr` said refusing, as `its token command
+/// refused: <what>`: the `fault` of each error where it is a JSON refusal
+/// (`{"error": [{"fault", "fix"}]}`, as optokens refuses), else its first
+/// line that is not blank; none where it said nothing.
+fn said(stderr: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(stderr);
+    let faults = serde_json::from_str::<serde_json::Value>(text.trim())
+        .ok()
+        .and_then(|v| {
+            let errors = v.get("error")?.as_array()?;
+            let faults: Vec<&str> = errors
+                .iter()
+                .filter_map(|e| e.get("fault")?.as_str())
+                .collect();
+            (!faults.is_empty()).then(|| faults.join("; "))
+        });
+    let what = faults.or_else(|| {
+        let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
+        Some(line.to_string())
+    })?;
+    Some(format!("its token command refused: {what}"))
 }
 
 /// An account's login as a session's caller is handed it: the session's home
@@ -214,9 +284,9 @@ pub fn credential(a: &Account) -> Result<Credential, Refused> {
                 login.bound.join(" ")
             ));
         };
-        return match token(a) {
+        return match ask(a) {
             Ok(token) => Ok(Credential::Token { var, token }),
-            Err(why) => no_session(why),
+            Err(no) => no_session(no.answered()),
         };
     };
     let Some(home) = &a.home else {
@@ -242,4 +312,29 @@ pub fn credential(a: &Account) -> Result<Credential, Refused> {
         path: in_home(a, home).display().to_string(),
         as_: login.file,
     }]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::said;
+
+    #[test]
+    fn a_refusal_on_stderr_is_said_by_its_faults_or_its_first_line() {
+        let json = br#"{"error":[{"fault":"restricted to jp","fix":"x"},{"fault":"and more"}]}"#;
+        assert_eq!(
+            said(json).as_deref(),
+            Some("its token command refused: restricted to jp; and more")
+        );
+        assert_eq!(
+            said(b"\n  \nno such item\nsecond\n").as_deref(),
+            Some("its token command refused: no such item")
+        );
+        // JSON of another shape is said as its line.
+        assert_eq!(
+            said(br#"{"error":"x"}"#).as_deref(),
+            Some(r#"its token command refused: {"error":"x"}"#)
+        );
+        assert_eq!(said(b" \n\n"), None);
+        assert_eq!(said(b""), None);
+    }
 }

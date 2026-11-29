@@ -19,34 +19,64 @@ pub enum Ran {
 
 /// Runs `cmd` with its stdout piped, its stdin and stderr as `cmd` sets
 /// them, for at most `limit`; `Err` when it could not start.
-pub fn run(mut cmd: Command, limit: Duration) -> std::io::Result<Ran> {
+pub fn run(cmd: Command, limit: Duration) -> std::io::Result<Ran> {
+    Ok(bounded(cmd, limit, false)?.0)
+}
+
+/// How much of a program's stderr [`run_saying`] keeps: its last 4 KiB.
+pub const STDERR_KEPT: usize = 4096;
+
+/// Runs `cmd` as [`run`] does, its stderr piped too: what came of it, and
+/// the last [`STDERR_KEPT`] bytes of its stderr (none, past the bound or
+/// where what it started holds stderr open past the bound).
+pub fn run_saying(cmd: Command, limit: Duration) -> std::io::Result<(Ran, Vec<u8>)> {
+    bounded(cmd, limit, true)
+}
+
+/// [`run`], and with `saying` [`run_saying`]: the one bounded run.
+fn bounded(mut cmd: Command, limit: Duration, saying: bool) -> std::io::Result<(Ran, Vec<u8>)> {
+    if saying {
+        cmd.stderr(Stdio::piped());
+    }
     let mut child = cmd.stdout(Stdio::piped()).process_group(0).spawn()?;
-    let mut out = child.stdout.take().expect("stdout is piped");
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut printed = Vec::new();
-        let _ = out.read_to_end(&mut printed);
-        let _ = tx.send(printed);
-    });
+    let out = drained(child.stdout.take().expect("stdout is piped"), usize::MAX);
+    let err = (child.stderr.take().filter(|_| saying)).map(|e| drained(e, STDERR_KEPT));
     let deadline = Instant::now() + limit;
     let status = loop {
         if let Some(status) = child.try_wait()? {
-            break status;
+            break Some(status);
         }
         if Instant::now() >= deadline {
-            stop(&mut child);
-            return Ok(Ran::RanPast);
+            break None;
         }
         std::thread::sleep(Duration::from_millis(10));
     };
     // What it started may hold its stdout open past its own exit.
-    match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-        Ok(printed) => Ok(Ran::Exited(status.code(), printed)),
-        Err(_) => {
-            stop(&mut child);
-            Ok(Ran::RanPast)
+    let left = || deadline.saturating_duration_since(Instant::now());
+    if let Some(status) = status {
+        let said = err.map_or(Ok(Vec::new()), |e| e.recv_timeout(left()));
+        if let (Ok(printed), Ok(said)) = (out.recv_timeout(left()), said) {
+            return Ok((Ran::Exited(status.code(), printed), said));
         }
     }
+    stop(&mut child);
+    Ok((Ran::RanPast, Vec::new()))
+}
+
+/// What `from` writes until it closes, read on a thread of its own: its
+/// last `keep` bytes.
+fn drained(mut from: impl Read + Send + 'static, keep: usize) -> mpsc::Receiver<Vec<u8>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let (mut kept, mut chunk) = (Vec::new(), [0u8; 8192]);
+        while let Ok(n @ 1..) = from.read(&mut chunk) {
+            kept.extend_from_slice(&chunk[..n]);
+            let over = kept.len().saturating_sub(keep);
+            kept.drain(..over);
+        }
+        let _ = tx.send(kept);
+    });
+    rx
 }
 
 /// What a reader's program answered, `cmd` run as [`run`] runs it: its exit
@@ -137,6 +167,22 @@ mod tests {
             answer(sh("sleep 30"), ms, "`x`", "fix"),
             Err("`x` answered nothing in 0s: try again later (`stablehand read --now`)".into())
         );
+    }
+
+    #[test]
+    fn a_program_s_stderr_is_kept_by_its_tail() {
+        let ten = Duration::from_secs(10);
+        let (ran, said) = run_saying(sh("echo out; echo err >&2; exit 2"), ten).unwrap();
+        assert_eq!(ran, Ran::Exited(Some(2), b"out\n".to_vec()));
+        assert_eq!(said, b"err\n");
+        let script = "head -c 10000 /dev/zero | tr '\\0' a >&2; printf end >&2";
+        let (_, said) = run_saying(sh(script), ten).unwrap();
+        assert_eq!(said.len(), STDERR_KEPT);
+        assert!(said.ends_with(b"aend"));
+        // Without it, stderr is left as the command sets it.
+        let mut quiet = sh("echo err >&2");
+        quiet.stderr(Stdio::null());
+        assert_eq!(run(quiet, ten).unwrap(), Ran::Exited(Some(0), vec![]));
     }
 
     /// Whether no process `pid` is left, within a second of asking.
