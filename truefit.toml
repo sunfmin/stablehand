@@ -738,11 +738,61 @@ source = "src/main.rs:284"
 check = ["test"]
 
 # src/pick_tests.rs of_those_that_may_take_one_the_most_left_is_picked_and_no_reading_last,
-# an_account_read_only_stale_comes_after_every_one_read_fresh
+# an_account_read_only_stale_comes_after_every_one_read_fresh,
+# an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known
 [[promise]]
 name = "pick-takes-the-most-left-no-reading-last-then-by-name"
-says = '''Of the rest, the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name.'''
+says = '''Of equal resets, and of those whose long window's reset is not known (after every one known), the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name.'''
 source = "src/main.rs:286"
+check = ["test"]
+
+# src/pick_tests.rs the_account_whose_long_window_resets_first_is_picked_until_it_stops
+[[promise]]
+name = "pick-takes-the-long-window-that-resets-first"
+says = '''Within one step of the walk (one engine and model, its accounts interchangeable), the account whose long window resets first is picked.'''
+source = "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:16"
+check = ["test"]
+
+# tests/usage.rs pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus
+# (each step ranked by src/pick.rs `pick` on its own accounts, src/usage.rs)
+[[promise]]
+name = "only-a-step-s-accounts-are-ranked-by-reset"
+says = '''Only the accounts of one step are ranked so: the order across engines and models stays the order's.'''
+source = "src/main.rs:286"
+check = ["test"]
+
+# src/pick_tests.rs a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop
+# (a five_hour near its reset keeps the stop; a stop above 95 holds)
+[[promise]]
+name = "a-long-window-near-its-reset-stops-at-95"
+says = '''A long window (below) within 12 hours of its reset stops at 95% instead, or at `--stop-percent` where that is higher'''
+source = "src/main.rs:281"
+check = ["test"]
+why = "one pick judges the books it is given at one time; nothing in it runs at once or in an order it does not choose (the word is quota lost at a reset)"
+
+# src/pick_tests.rs a_long_window_that_runs_out_before_its_reset_passes_over_nothing
+# (its five_hour still passes the account over)
+[[promise]]
+name = "a-long-window-that-runs-out-passes-over-nothing"
+says = '''one of whose windows, at its present rate shared by the sessions running and one more, runs out before it resets, its long window aside'''
+source = "src/main.rs:281"
+check = ["test"]
+why = "one pick judges the books it is given at one time; nothing in it runs at once or in an order it does not choose (the word is quota lost at a reset)"
+
+# src/pick_tests.rs an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets,
+# the_stop_is_a_setting, a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop
+[[promise]]
+name = "the-stop-percent-takes-an-account-out-until-it-resets"
+says = '''How much of any window, in percent, takes an account out of the pick until it resets; a long window within 12 hours of its reset, at least 95.'''
+source = "src/main.rs:314"
+check = ["test"]
+
+# src/books_tests.rs a_reading_days_old_with_nothing_since_is_old_and_its_pace_unknown;
+# tests/usage.rs a_limit_without_a_window_uses_up_the_account_until_the_next_reading (none)
+[[promise]]
+name = "an-old-reading-s-pace-is-unknown"
+says = '''`reading` is `fresh`, `old` (its newest reading is over a day old: nothing it says of the windows is to be taken as now, and its pace is `unknown`; `stablehand read` it) or `none` (never read).'''
+source = "src/main.rs:257"
 check = ["test"]
 
 # tests/run.rs a_session_is_counted_while_it_runs_and_signals_pass_through;

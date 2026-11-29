@@ -11,6 +11,12 @@
     "source": "docs/adr/0001-one-home-for-agent-accounts.md:36",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "10dc4d6bc65f": {
+    "mark": "not",
+    "sentence": "Every caller (factorium, a person, Guild) gets one answer; the session itself stays the caller's.",
+    "source": "docs/adr/0001-one-home-for-agent-accounts.md:39",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
   "12b970d548d9": {
     "mark": "not",
     "sentence": "Each window's `models` are its group's, by the ids `agy models` gives, run after it in the same home: a model the group's description names, with any variant after it (`Claude Opus 5.5` holds `claude-opus-5-5-high`). /// /// ## What trips you up /// /// A claude-code account whose login is a `claude setup-token` token spends one smallest-model turn of its quota a reading: at most once an hour, unless `--now`, and each such read says `spent_turn: true`. /// /// An agy account is read by running agy in its home, on its machine only: a portable one is refused (bind it), a home not signed in fails only after agy has waited 60s for a browser sign-in, and an API-key login (agy exits 2) has no account quota to read.",
@@ -22,6 +28,12 @@
     "sentence": "The session's home is the caller's own, which links only those files into it, so nothing else of the account's home (a person's settings, hooks, skills) reaches a session.",
     "source": "docs/adr/0001-one-home-for-agent-accounts.md:60",
     "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+  },
+  "1438561fb772": {
+    "mark": "not",
+    "sentence": "A long window within 12 hours of its reset stops at 95% used, not at the stop percent (a stop percent above 95 holds). Felix, 2026-11-28: the stop percent's margin is for sessions already running; a few hours before a long window resets there is little to protect, and up to 10% of every week was lost at its reset.",
+    "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:30",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
   },
   "143b8da270fc": {
     "mark": "not",
@@ -53,6 +65,11 @@
     "source": "docs/adr/0003-an-engine-s-command-is-stablehand-s.md:8",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "24e3841673ca": {
+    "mark": "promise",
+    "sentence": "machine: Option<String>, /// How much of any window, in percent, takes an account out of the pick until it resets; a long window within 12 hours of its reset, at least 95.",
+    "source": "src/main.rs:314"
+  },
   "282a916a08d1": {
     "mark": "not",
     "sentence": "With no command, the whole order is walked (`stablehand order show`) and the picked engine's own program starts, interactive (dsh's is `dsh tui`): `stablehand run`. The engine, model and account are `stablehand pick`'s (`--engine`, `--account`, `--model` narrow it; a model the command names, `--model opus`, narrows it too). /// /// ## What the child gets /// /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared.",
@@ -75,6 +92,12 @@
     "mark": "not",
     "sentence": "Read { /// The account to read; without it, every account.",
     "source": "src/main.rs:226",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
+  "33bf3b0c2e81": {
+    "mark": "not",
+    "sentence": "An account that reset yesterday won, and one resetting tomorrow with 15% left was never used: that 15% was lost at its reset.",
+    "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:9",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
   "3b36d66cc8ec": {
@@ -131,6 +154,12 @@
     "source": "src/main.rs:120",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "5b81e23f140f": {
+    "mark": "not",
+    "sentence": "On 2026-11-24 every engine Felix uses answered its usage on this Mac, live, with no model turn (`src/readers/`), by endpoints none documents for outside use.",
+    "source": "docs/adr/0001-one-home-for-agent-accounts.md:9",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
   "6074a330cde1": {
     "mark": "not",
     "sentence": "A bound claude-code account whose login is only in the Keychain (logged in at the desktop) is not logged in to stablehand, whose test is the file.",
@@ -166,11 +195,34 @@
     "sentence": "The read fails only if both fail, its `error` naming both, each with its fix.",
     "source": "src/main.rs:207"
   },
+  "6b4a7e7ec47e": {
+    "mark": "not",
+    "sentence": "**One reader per engine**, the only code that knows its endpoint, held to the real engine by a truefit contract.",
+    "source": "docs/adr/0001-one-home-for-agent-accounts.md:26",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
   "817ed96a8bb8": {
     "mark": "not",
     "sentence": "/// /// Answers `{\"commands\": {\"<engine>\": \"<command>\"}}`, only the engines with one kept; `{\"commands\": {}}` on a fresh store.",
     "source": "src/main.rs:369",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
+  "85d478519a81": {
+    "mark": "promise",
+    "sentence": "A long window (below) within 12 hours of its reset stops at 95% instead, or at `--stop-percent` where that is higher: near its reset little is left to protect, and what is not spent is lost; /// - one of whose windows, at its present rate shared by the sessions running and one more, runs out before it resets, its long window aside: running that down just before its reset is the aim, the stop its margin.",
+    "source": "src/main.rs:281"
+  },
+  "87edf611bd2e": {
+    "mark": "not",
+    "sentence": "**Reading is bounded**: at most once an hour per account unless a caller asks, never again on a credential the engine refused (dsh deletes its grant on a 401) until a login after it.",
+    "source": "docs/adr/0001-one-home-for-agent-accounts.md:29",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
+  },
+  "8e05aabea5d0": {
+    "mark": "not",
+    "sentence": "Every other window, and a long one further from its reset, stops at the stop percent.",
+    "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:34",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
   },
   "8f0b20a6fab9": {
     "mark": "not",
@@ -183,6 +235,11 @@
     "sentence": "/// /// A portable claude-code token's identity is its organization: a setup token is refused `user:profile`, but every answer to it names its organization (`anthropic-organization-id`), even the one refusing an empty `POST /v1/messages`, before any turn, so nothing is spent.",
     "source": "src/main.rs:447",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
+  "97c22031417d": {
+    "mark": "promise",
+    "sentence": "Within one step of the walk (one engine and model, its accounts interchangeable), the account whose long window resets first is picked.",
+    "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:16"
   },
   "9f39cd640ac4": {
     "mark": "not",
@@ -226,6 +283,12 @@
     "source": "src/main.rs:446",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "ad4d3ebc02e2": {
+    "mark": "not",
+    "sentence": "The caller links only those into the session's home, so no person's settings, hooks or skills reach a session.",
+    "source": "docs/adr/0001-one-home-for-agent-accounts.md:34",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
+  },
   "ada508b9b659": {
     "mark": "not",
     "sentence": "agy's are checked against the ids `agy models` lists, run in the home of the first agy account bound to this machine (the user's own without one). The order is a preference only: the command an engine starts with is `stablehand command`'s; its guard stays the caller's.",
@@ -237,6 +300,11 @@
     "sentence": "How this host starts each engine, its program and the flags it always takes, is stablehand's too (`stablehand command`, docs/adr/0003): `stablehand run` starts it so.",
     "source": "src/main.rs:45",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
+  "caa73c1bc95a": {
+    "mark": "promise",
+    "sentence": "Of equal resets, and of those whose long window's reset is not known (after every one known), the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name.",
+    "source": "src/main.rs:286"
   },
   "cd093b46d49f": {
     "mark": "not",
@@ -250,6 +318,12 @@
     "source": "docs/adr/0003-an-engine-s-command-is-stablehand-s.md:36",
     "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
   },
+  "d3a984c56e70": {
+    "mark": "not",
+    "sentence": "A window that at its rate runs out before it resets still passes an account over for a short window (a session cut off mid-work), never for its long one: running the long window down just before its reset is the aim, and the stop percent still holds a margin.",
+    "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:26",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
+  },
   "d9798b8a4f00": {
     "mark": "not",
     "sentence": "After its quota, `agy models` names each group's models; where it fails, the windows are booked with none, and `pick --model` judges the account by every window.",
@@ -261,6 +335,11 @@
     "sentence": "`refused` is true when the last try's credential was refused and the account has not logged in since: it is read again only after it logs in again (its home's login file written since, or `stablehand account edit --token-command`), whatever `read_next` says.",
     "source": "src/main.rs:257",
     "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+  },
+  "e28aab6686fa": {
+    "mark": "promise",
+    "sentence": "`reading` is `fresh`, `old` (its newest reading is over a day old: nothing it says of the windows is to be taken as now, and its pace is `unknown`; `stablehand read` it) or `none` (never read). `read_by` is how the latest reading was asked, where its engine asks two ways (claude-code): `usage` (no turn) or `question` (one smallest-model turn spent: a `claude setup-token` token, or usage failing that time); null otherwise.",
+    "source": "src/main.rs:257"
   },
   "e632c0486ff8": {
     "mark": "not",
@@ -280,6 +359,17 @@
     "source": "src/main.rs:409",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "ee1cc82767d1": {
+    "mark": "promise",
+    "sentence": "Only the accounts of one step are ranked so: the order across engines and models stays the order's.",
+    "source": "src/main.rs:286"
+  },
+  "ef152826ca01": {
+    "mark": "not",
+    "sentence": "/// /// ## What it answers /// /// `{\"accounts\": [{\"name\", \"engine\", \"off\", \"copy_of\" (the kept account it is a copy of, as `stablehand account list` says it), \"pace\", \"windows\", \"balances\", \"limit\", \"read_at\", \"read_by\", \"tried_at\", \"failed\", \"refused\", \"read_next\", \"read_age\", \"reading\"}]}`. `read_age` is how long ago `read_at` was (`3d 2h`, `4h 12m`, `12m`, `45s`), worked out when asked; null never read.",
+    "source": "src/main.rs:254",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
   "efc4d32cc2e5": {
     "mark": "not",
     "sentence": "The read fails only if both fail, saying both.",
@@ -290,5 +380,11 @@
     "mark": "promise",
     "sentence": "Only a token usage refuses its scope (HTTP 403 `oauth_scope_insufficient`: a `claude setup-token` token) is asked the question again next time, not its usage; after any other failure, the next read asks usage first again.",
     "source": "src/main.rs:207"
+  },
+  "fff212a148fd": {
+    "mark": "not",
+    "sentence": "Of equal resets, and of those whose long window's reset is not known (ranked after every one known), the one with the most left, as before.",
+    "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:18",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
   }
 }
