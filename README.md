@@ -31,5 +31,4 @@ brew install sunfmin/tap/stablehand
 
 ## Working on stablehand
 
-See [CLAUDE.md](CLAUDE.md): the repo is a factorium checkout, and `./gate.sh`
-must pass before anything lands.
+See [CLAUDE.md](CLAUDE.md).
