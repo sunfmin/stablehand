@@ -4,13 +4,6 @@
       "auth.json"
     ]
   },
-  "docs/adr/0002-run-starts-the-engine-on-the-pick.md": {
-    "bytes": 4507,
-    "paragraph": 934,
-    "pointers": [
-      ".credentials.json"
-    ]
-  },
   "docs/adr/0003-an-engine-s-command-is-stablehand-s.md": {
     "paragraph": 629
   },
