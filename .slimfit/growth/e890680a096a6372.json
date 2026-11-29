@@ -1,0 +1,10 @@
+{
+  "tree": "ffca361d8c42155ce72b5824631760e8dfb4285b+d1fba762150c532c",
+  "lines": 64,
+  "serves": "stablehand#85",
+  "considered": "Reusing bounded::run unchanged with stderr sent to a file (needs a temp file, and still a second reader); a second NoToken field for the answered text (derived instead, said first); keeping usage.rs's own not-logged-in text (moved to login::not_logged_in, its one home)",
+  "reviewer": "codex:01a22641-bf33-79c1-97e2-454bea4ab43f:default",
+  "author": "claude-code:c285e629-f495-5ff8-ad6d-04d2232b42ea:opus",
+  "cut": "In src/bounded.rs, let bounded configure and drain piped stderr in one opt-in branch, and route both timeout paths through one stop-and-return block. In src/login.rs, call ask directly for portable accounts and let the existing no-command error use the login hint, make the hint closure return String so the bound branch can use then without flatten, and share the token-command edit advice between the pick and credential refusals.",
+  "answer": "Made each: bounded pipes and drains stderr in its one saying branch, both past-the-bound paths end in one stop; not_logged_in calls ask directly, its hint closure returns String (then, no flatten), and name_another is the one fix line for pick and credential. Left the no-command refusal's own text (it names the missing command, not just the login line). The rest of the growth is tests: said()'s and run_saying's unit tests."
+}

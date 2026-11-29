@@ -1,0 +1,16 @@
+{
+  "tree": "ffca361d8c42155ce72b5824631760e8dfb4285b+d1fba762150c532c",
+  "picker": "codex:01a22641-b3e5-7ef3-b707-0487a72fc004:default",
+  "author": "claude-code:c285e629-f495-5ff8-ad6d-04d2232b42ea:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/login.rs:64:5: replace logged_in -> Result<bool, String> with Ok(false)",
+        "why": "The shown account-show check expects false, and the successful-token test exercises credential and pick through other paths, so an always-false login status could escape.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 109
+}
