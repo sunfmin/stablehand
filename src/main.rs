@@ -670,21 +670,14 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                     },
                 )
                 .map_err(faults)?;
-                let taken = || {
-                    Refused::new(
+                let unknown = scan::new_login(&mut a);
+                if !store.insert(&a)? {
+                    return Err(Refused::new(
                         Code::NameTaken,
                         format!(
                             "account `{name}` is already kept: change it with `stablehand account edit {name} …`, or remove it first with `stablehand account rm {name}`"
                         ),
-                    )
-                };
-                // Refused before its token command is run for nothing.
-                if store.get(&name)?.is_some() {
-                    return Err(taken());
-                }
-                let unknown = scan::new_login(&mut a);
-                if !store.insert(&a)? {
-                    return Err(taken());
+                    ));
                 }
                 with_unknown(shown(&store, &a)?, unknown)
             }

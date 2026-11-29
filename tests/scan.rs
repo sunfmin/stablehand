@@ -422,6 +422,15 @@ fn a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so() {
         calls,
         "edit ran its token command"
     );
+    // The same command given again is a new login: its token now the team's.
+    let same = r.kept_token("agent-account-max", team_token);
+    assert_eq!(same, max_cmd);
+    let again = r.ok(&["account", "edit", "theplant", "--token-command", &same]);
+    assert_eq!(again["account"]["identity"], jp["account"]["identity"]);
+    assert_eq!(again["account"]["copy_of"], Value::Null, "{again}");
+    // Its token command unset, it has no login, and no identity.
+    let unset = r.ok(&["account", "edit", "theplant", "--unset", "token-command"]);
+    assert_eq!(unset["account"]["identity"], Value::Null, "{unset}");
     r.ok(&["account", "rm", "theplant"]);
     r.ok(&["account", "rm", "felix"]);
 
