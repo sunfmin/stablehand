@@ -1,0 +1,41 @@
+{
+  "tip": "a7ad9fbec319e2955468f11639173b0c41d803e6",
+  "from": "e32f138f48a63dcd1c2c4d20dcd4cf1e26f77656",
+  "pool": 65,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/usage.rs:149:5: replace windows -> Vec<Value> with vec![Default::default()]",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/pick.rs:185:5: replace passed -> Option<(Reason, String, Option<u64>)> with Some((Default::default(), \"xyzzy\".into(), None))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/books.rs:323:19: replace != with == in status",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:39:24: replace > with >= in until",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/books.rs:284:22: replace match guard age > OLD_AFTER with true in status",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:51:9: replace && with || in span",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/pick.rs:185:5: replace passed -> Option<(Reason, String, Option<u64>)> with Some((Default::default(), \"xyzzy\".into(), Some(1)))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/statusline.rs:104:5: replace shown -> Result<Vec<Shown>, String> with Ok(vec![Default::default()])",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
