@@ -1,0 +1,30 @@
+{
+  "tree": "1d230ae8d0f7bbe12e8a0f8dcfc602c0ca555412+d1fba762150c532c",
+  "picker": "codex:01a22648-8287-7de1-ab44-fbc788c1fe1d:default",
+  "author": "claude-code:62be2611-edb6-5826-86f7-401d65579a63:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/main.rs:716:51: replace || with && in run",
+        "why": "The edit tests change the token command or only the expiry, so they may miss resubmitting the same command or unsetting it, both of which should clear the old identity.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/main.rs:479:5: replace engines_help -> String with String::new()",
+        "why": "The rewritten scan help test checks the default home paths and may still pass if the separate engine section disappears.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "src/scan.rs:624: entries_are_the_agent_account_secrets_with_their_fields",
+      "src/scan.rs:650: a_failed_list_says_the_faults_it_answered",
+      "src/scan.rs:731: two_tokens_of_one_organization_are_said_so",
+      "tests/scan.rs:254: a_path_that_is_no_directory_is_refused_and_no_optokens_is_said"
+    ]
+  },
+  "added_lines": 39
+}
