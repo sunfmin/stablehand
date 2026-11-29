@@ -70,6 +70,12 @@
     "sentence": "machine: Option<String>, /// How much of any window, in percent, takes an account out of the pick until it resets; a long window within 12 hours of its reset, at least 95.",
     "source": "src/main.rs:314"
   },
+  "25a169a3da09": {
+    "mark": "not",
+    "sentence": "`stablehand run` picks and starts the command on the pick; the login reaches the child in its environment alone, never on a command line.",
+    "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:15",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+  },
   "282a916a08d1": {
     "mark": "not",
     "sentence": "With no command, the whole order is walked (`stablehand order show`) and the picked engine's own program starts, interactive (dsh's is `dsh tui`): `stablehand run`. The engine, model and account are `stablehand pick`'s (`--engine`, `--account`, `--model` narrow it; a model the command names, `--model opus`, narrows it too). /// /// ## What the child gets /// /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared.",
@@ -128,6 +134,12 @@
     "mark": "not",
     "sentence": "**Reading is bounded**: at most once an hour per account unless a caller asks, never again on a credential the engine refused (dsh deletes its grant on a 401) until a login after it: a bound home's login file written since, or a portable account given its token command again.",
     "source": "docs/adr/0001-one-home-for-agent-accounts.md:53",
+    "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+  },
+  "48a27386f0bc": {
+    "mark": "not",
+    "sentence": "While the child runs its session is a row of the register, which pick counts beside `--running`, so a session run started is counted by every caller.",
+    "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:21",
     "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
   },
   "4b97ad489434": {
@@ -283,6 +295,12 @@
     "source": "src/main.rs:446",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "aaf5184bd950": {
+    "mark": "not",
+    "sentence": "It writes a login to the Keychain first and to the file only when that fails, as it does in an ssh or agent session (the login keychain locked).",
+    "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:41",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
   "ad4d3ebc02e2": {
     "mark": "not",
     "sentence": "The caller links only those into the session's home, so no person's settings, hooks or skills reach a session.",
@@ -380,6 +398,12 @@
     "mark": "promise",
     "sentence": "Only a token usage refuses its scope (HTTP 403 `oauth_scope_insufficient`: a `claude setup-token` token) is asked the question again next time, not its usage; after any other failure, the next read asks usage first again.",
     "source": "src/main.rs:207"
+  },
+  "fe76ddaf1987": {
+    "mark": "not",
+    "sentence": "A bound claude-code account logged in only at the desktop (its login in the Keychain) is not logged in to stablehand, whose test is the file.",
+    "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:46",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
   "fff212a148fd": {
     "mark": "not",

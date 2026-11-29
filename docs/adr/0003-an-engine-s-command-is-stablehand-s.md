@@ -1,6 +1,6 @@
 # 0003. An engine's command is stablehand's; the rest of the session the caller's
 
-Status: accepted, 2026-11-25 (stablehand#30; Felix). Supersedes 0001's "the
+Status: accepted, 2026-11-25 (Felix; landed in 408b01f). Supersedes 0001's "the
 command an engine starts with, its flags" as the caller's.
 
 ## Context
