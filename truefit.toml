@@ -438,6 +438,15 @@ says = '''its command exits non-zero, prints no first line or runs past the boun
 source = "src/main.rs:87"
 check = ["test"]
 
+# tests/login.rs a_token_command_s_refusal_is_said_in_the_pick_run_and_credential
+# (a failed read's booked error keeps the exit, never the stderr),
+# a_token_command_that_succeeds_keeps_nothing_of_its_stderr
+[[promise]]
+name = "a-token-command-s-stderr-is-said-never-kept"
+says = '''That is said in the answer only, never booked; of a command that answers a token nothing of its stderr is kept'''
+source = "src/main.rs:87"
+check = ["test"]
+
 # tests/login.rs each_not_logged_in_refusal_names_its_engine_s_login_line
 [[promise]]
 name = "not-logged-in-names-its-login-line"
