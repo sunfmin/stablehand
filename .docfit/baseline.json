@@ -4,9 +4,6 @@
       "auth.json"
     ]
   },
-  "docs/adr/0003-an-engine-s-command-is-stablehand-s.md": {
-    "paragraph": 629
-  },
   "rust-toolchain.toml": {
     "local_refs": 1
   },
