@@ -839,11 +839,26 @@ fn pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out(
         picked(&b, &["--machine", "studio"]),
         Ok("claude-felix".into())
     );
-    let lower = ["--machine", "studio", "--stop-percent", "40"];
+    let lower = [
+        "--model",
+        "claude-opus-5-5",
+        "--machine",
+        "studio",
+        "--stop-percent",
+        "40",
+    ];
     assert_eq!(
-        picked(&b, &lower),
+        picked(&b, &lower[2..]),
         Err(vec![("claude-felix".into(), "stopped".into())])
     );
+    // A model on an engine with no groups leaves its pick as it was.
+    let with = pick_of(&b, "claude-code", &lower);
+    let without = pick_of(&b, "claude-code", &lower[2..]);
+    assert_eq!(
+        (&with["why"][0]["why"], &with["model_in_no_group"]),
+        (&without["why"][0]["why"], &json!([]))
+    );
+    assert_eq!(reasons(&with), [("claude-felix".into(), "stopped".into())]);
 
     // 60% of five_hour used two hours in: 150% at its reset at that rate.
     b.answers(60.0, 10.0);
@@ -1384,21 +1399,6 @@ fn pick_of_a_model_judges_an_agy_account_by_its_group_s_windows() {
     // An empty --model is refused.
     let (code, empty) = b.run(&["pick", "--engine", "agy", "--model", ""]);
     assert_eq!(code, 2, "{empty}");
-}
-
-#[test]
-fn pick_of_a_model_leaves_an_engine_with_no_groups_as_it_was() {
-    let b = Books::new("model-claude");
-    b.portable("claude-felix");
-    b.read(&["claude-felix"]);
-    let args = ["--model", "claude-opus-5-5", "--stop-percent", "50"];
-    let with = pick_of(&b, "claude-code", &args);
-    let without = pick_of(&b, "claude-code", &args[2..]);
-    assert_eq!(
-        (&with["why"][0]["why"], &with["model_in_no_group"]),
-        (&without["why"][0]["why"], &json!([]))
-    );
-    assert_eq!(reasons(&with), [("claude-felix".into(), "stopped".into())]);
 }
 
 #[test]
