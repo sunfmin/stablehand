@@ -1,0 +1,12 @@
+{
+  "tree": "809d0a6bb985dae14e7aa714699d28efb00513f9+d1fba762150c532c",
+  "picker": "codex:01a22aae-2695-7c02-9057-764b82a77b8c:default",
+  "author": "claude-code:0a398203-06c9-535d-a6fd-4b19c436897c:opus",
+  "none": "The merged test still checks that supplying a model to an engine with no groups preserves the rejection detail, leaves the no-group list empty, and returns the stopped reason.",
+  "removed_tests": {
+    "rust": [
+      "tests/usage.rs:1390: pick_of_a_model_leaves_an_engine_with_no_groups_as_it_was"
+    ]
+  },
+  "added_lines": 0
+}
