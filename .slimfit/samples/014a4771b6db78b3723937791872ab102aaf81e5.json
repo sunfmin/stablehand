@@ -1,0 +1,45 @@
+{
+  "tip": "014a4771b6db78b3723937791872ab102aaf81e5",
+  "from": "a7ad9fbec319e2955468f11639173b0c41d803e6",
+  "pool": 50,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/bounded.rs:69:5: replace drained -> mpsc::Receiver<Vec<u8>> with Receiver::from_iter([vec![1]])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/scan.rs:140:57: replace || with && in new_login",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/main.rs:716:67: replace != with == in run",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/scan.rs:137:5: replace new_login -> Option<String> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/bounded.rs:69:5: replace drained -> mpsc::Receiver<Vec<u8>> with Receiver::new(vec![])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/usage.rs:286:5: replace barred -> Result<Option<(Reason, String)>, String> with Ok(Some((Default::default(), \"xyzzy\".into())))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/bounded.rs:69:5: replace drained -> mpsc::Receiver<Vec<u8>> with Receiver::new(vec![0])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/login.rs:86:5: replace name_another -> String with \"xyzzy\".into()",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/login.rs:64:5: replace logged_in -> Result<bool, String> with Ok(true)",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
