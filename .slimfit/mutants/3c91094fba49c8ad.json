@@ -1,0 +1,16 @@
+{
+  "tree": "857a414df7505b92578968e64ff48ace147f425b+d1fba762150c532c",
+  "picker": "codex:01a22aae-abb1-7b92-b3cf-41162bd9c9f1:default",
+  "author": "claude-code:54739b93-c17c-5e8e-b026-f7ed08b8f37f:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/readers/chatgpt.rs:71:5: replace pi -> Result<Vec<Window>, String> with Ok(vec![])",
+        "why": "The added test checks path construction directly, so it would pass even if the Pi reader skipped the login file and returned no usage windows.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 9
+}
