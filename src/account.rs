@@ -2,6 +2,7 @@
 //! decisions, with no I/O. The store keeps what these functions accept; the
 //! command line hands them what the person typed.
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 /// An agent program a session runs in (GLOSSARY.md "Engine"). The one list of
 /// them: `--engine`'s values, its help and its refusal are derived from it.
@@ -127,6 +128,15 @@ pub struct Login {
     pub token: Option<&'static [&'static str]>,
     /// The variable a session reads a portable token from, where the engine has one.
     pub token_var: Option<&'static str>,
+}
+
+impl Login {
+    /// The file its login writes, in `home` (a bound account's `--home`), or
+    /// where none is given in its default home under `user_home` (`$HOME`).
+    pub fn file_in(&self, home: Option<&Path>, user_home: &Path) -> PathBuf {
+        home.map_or_else(|| user_home.join(self.default_home), Path::to_path_buf)
+            .join(self.file)
+    }
 }
 
 /// Who switched an account off, when (UTC, RFC 3339) and why
@@ -452,6 +462,23 @@ pub fn status(account: &Account, logged_in: bool, today: i64) -> Status {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_login_s_file_is_in_its_home_else_in_the_engine_s_default_home() {
+        let pi = Engine::Pi.login();
+        assert_eq!(
+            pi.file_in(None, Path::new("/u")),
+            Path::new("/u/.pi/agent/auth.json")
+        );
+        assert_eq!(
+            pi.file_in(Some(Path::new("/h")), Path::new("/u")),
+            Path::new("/h/auth.json")
+        );
+        assert_eq!(
+            Engine::Agy.login().file_in(None, Path::new("/u")),
+            Path::new("/u/.gemini/antigravity-cli/antigravity-oauth-token")
+        );
+    }
 
     #[test]
     fn a_date_is_a_real_calendar_day() {
