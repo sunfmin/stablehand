@@ -484,16 +484,15 @@ check = ["test"]
 
 # optokens is where a portable account's token is kept: its token command is
 # an entry's `get` of CLAUDE_CODE_OAUTH_TOKEN (tests/contract/optokens-steps,
-# which lists the agent-account-* entries to `get` each; stablehand itself
-# never lists them).
+# which lists the entries holding that field, whatever their names, to `get`
+# each; stablehand itself never lists them).
 # It only reads, and prints no value: a real
-# run reads this host's own entries, so it needs at least one portable entry
-# with a token and one bound to a machine.
+# run reads this host's own entries, so it needs at least one with a token.
 [[standin]]
 name = "optokens"
 run = ["tests/contract/optokens-steps", "tests/contract/fake-optokens"]
 real = ["tests/contract/optokens-steps", "optokens"]
-needs = "optokens on PATH, its vault holding agent-account-* entries: one with CLAUDE_CODE_OAUTH_TOKEN, one with MACHINE"
+needs = "optokens on PATH, its vault holding an entry with CLAUDE_CODE_OAUTH_TOKEN"
 ready = ["optokens", "list"]
 version = ["sh", "-c", "optokens --version"]
 faults = ["get-fails"]
@@ -503,8 +502,6 @@ fault_env = "FAKE_OPTOKENS_FAULT"
 name = "entries-and-their-fields"
 stdin = '''
 list
-get HARNESS
-get MACHINE
 get CLAUDE_CODE_OAUTH_TOKEN
 '''
 
