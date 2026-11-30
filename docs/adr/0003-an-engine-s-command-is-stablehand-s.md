@@ -6,10 +6,8 @@ command an engine starts with, its flags" as the caller's.
 ## Context
 
 How this host starts each engine, its program and the permission flags
-wanted on every session (`claude --dangerously-skip-permissions`, `codex
---dangerously-bypass-approvals-and-sandbox`, `agy
---dangerously-skip-permissions`, `grok --always-approve`), was kept in
-factorium's kit, while `stablehand run` started each engine's bare program
+wanted on every session (`claude --dangerously-skip-permissions`, say),
+was kept in factorium's kit, while `stablehand run` started each engine's bare program
 (`Engine::start`). Two homes for one fact: a session started by run and one
 started by factorium on the same engine ran with different permissions.
 stablehand already says which engine, model and account a session starts
