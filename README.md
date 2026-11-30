@@ -6,13 +6,11 @@ and account the next session starts on.
 
 ## A first run
 
-Log at least one engine in by its own login command first: stablehand runs
-no login and keeps no secret, it finds bound logins in the engines' homes.
-A portable token is added by hand, naming the command that prints it.
+Log at least one engine in by its own login command first; the manual's
+first page says why (`stablehand --help`).
 
 ```sh
-stablehand account scan --add               # add the bound logins in homes on this machine
-stablehand account add claude-felix --engine claude-code --token-command 'op read op://Private/claude/token'
+stablehand account scan --add               # add the logins found on this machine
 stablehand read                             # ask each account's engine for its usage windows
 stablehand order set claude-code@opus codex # the order to pick in: engines, and their models
 stablehand run claude -p hi                 # start claude on its pick, login handed in
@@ -20,9 +18,9 @@ stablehand run claude -p hi                 # start claude on its pick, login ha
 
 ## The manual
 
-The engines it knows, a portable login (`stablehand account add --help`),
-where it keeps things and every command are in the manual: `stablehand --help`
-and `stablehand help all`. The design is in [docs/adr/](docs/adr/); the words
+Everything else is in the manual: `stablehand --help`, `stablehand <command>
+--help` (a portable token: `stablehand account add --help`) and
+`stablehand help all`. The design is in [docs/adr/](docs/adr/); the words
 are in [GLOSSARY.md](GLOSSARY.md).
 
 ## Install
