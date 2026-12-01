@@ -1,0 +1,17 @@
+{
+  "tip": "cac711c179f1eeda4d737b88122e9510fa965ed2",
+  "from": "014a4771b6db78b3723937791872ab102aaf81e5",
+  "pool": 2,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/account.rs:137:9: replace Login::file_in -> PathBuf with Default::default()",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/readers/chatgpt.rs:71:5: replace pi -> Result<Vec<Window>, String> with Ok(vec![Default::default()])",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}
