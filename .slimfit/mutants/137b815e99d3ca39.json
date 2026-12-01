@@ -1,0 +1,40 @@
+{
+  "tree": "fcc67e2456134c5e22e408ef5600ea098a95a078+d1fba762150c532c",
+  "picker": "codex:01a22fd3-874b-7f83-bc1f-d45dff9ab52e:default",
+  "author": "claude-code:0899d1e2-50e0-5b07-9703-69892fb7fb62:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/time.rs:21:38: replace || with && in day",
+        "why": "A date with exactly one misplaced hyphen would pass, while a date with both separators wrong would still be rejected.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:31:50: replace % with / in day",
+        "why": "This rejects 2000-02-29 while preserving the explicit check for 2000-03-01.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:31:33: replace % with + in day",
+        "why": "Ordinary leap years still work, so a case like 2100-02-29 is needed to catch the lost century exception.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:89:78: replace || with && in parse",
+        "why": "With a valid date and time separator, exactly one malformed colon would pass the timestamp guard.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:125:21: replace > with >= in parse",
+        "why": "A timestamp at minute 59 would fail even though invalid minutes such as 60 are still rejected.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 28
+}
