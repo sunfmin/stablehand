@@ -194,16 +194,6 @@ fn a_token_command_that_succeeds_keeps_nothing_of_its_stderr() {
 }
 
 #[test]
-fn account_login_is_gone() {
-    let r = Register::new("no-login");
-    r.ok(&["account", "add", "a", "--engine", "claude-code"]);
-    let fault = r.refused(&["account", "login", "a"], 2);
-    assert!(fault.contains("unrecognized subcommand 'login'"), "{fault}");
-    let help = r.raw(&["account", "--help"], &[], "").1;
-    assert!(!help.contains("login "), "{help}");
-}
-
-#[test]
 fn each_not_logged_in_refusal_names_its_engine_s_login_line() {
     let r = Register::new("login-lines");
     r.ok(&["account", "add", "claude-felix", "--engine", "claude-code"]);
@@ -271,6 +261,10 @@ fn help_lists_each_engines_login() {
     ] {
         assert!(help.contains(line), "{line}: {help}");
     }
+    // `account login` is gone: not in the help (its refusal is a case of
+    // register's `refusals_name_the_fix_and_write_nothing`).
+    let help = r.raw(&["account", "--help"], &[], "").1;
+    assert!(!help.contains("login "), "{help}");
 }
 
 #[test]
