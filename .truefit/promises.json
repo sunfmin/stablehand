@@ -230,6 +230,12 @@
     "source": "docs/adr/0001-one-home-for-agent-accounts.md:26",
     "why": "describes, advises or records history; the word is no guarantee a check could keep"
   },
+  "7723a3bacadb": {
+    "mark": "not",
+    "sentence": "How this host starts each engine, its program and the permission flags wanted on every session (`claude --dangerously-skip-permissions`, say), was kept in factorium's kit, while `stablehand run` started each engine's bare program (`Engine::start`). Two homes for one fact: a session started by run and one started by factorium on the same engine ran with different permissions.",
+    "source": "docs/adr/0003-an-engine-s-command-is-stablehand-s.md:8",
+    "why": "describes, advises or records history; the word is no guarantee a check could keep"
+  },
   "817ed96a8bb8": {
     "mark": "not",
     "sentence": "/// /// Answers `{\"commands\": {\"<engine>\": \"<command>\"}}`, only the engines with one kept; `{\"commands\": {}}` on a fresh store.",
