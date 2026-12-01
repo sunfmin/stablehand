@@ -1,6 +1,7 @@
-//! Time as stablehand says and reads it: seconds since the Unix epoch, and
-//! UTC RFC 3339 (`2026-11-24T08:30:00Z`). No clock here: the caller hands
-//! in `now`.
+//! Time as stablehand says and reads it: seconds since the Unix epoch, UTC
+//! RFC 3339 (`2026-11-24T08:30:00Z`), and calendar dates (`2027-01-31`) as
+//! days since 1970-01-01. The one home of the calendar. No clock here: the
+//! caller hands in `now`.
 
 /// Days from 1970-01-01 to the civil date, proleptic Gregorian (Howard
 /// Hinnant's days_from_civil).
@@ -11,6 +12,31 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + doe - 719_468
+}
+
+/// A calendar date `YYYY-MM-DD` as days since 1970-01-01 (before it,
+/// negative), if it is a real day.
+pub fn day(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| -> Option<i64> {
+        s.get(r)
+            .filter(|p| p.bytes().all(|c| c.is_ascii_digit()))?
+            .parse()
+            .ok()
+    };
+    let (y, m, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return None,
+    };
+    (1..=days).contains(&d).then(|| days_from_civil(y, m, d))
 }
 
 /// `secs` after the Unix epoch as UTC RFC 3339 (`2026-11-24T08:30:00Z`).
@@ -60,19 +86,16 @@ pub fn span(secs: u64) -> String {
 /// such time or is before 1970.
 pub fn parse(s: &str) -> Option<u64> {
     let b = s.as_bytes();
-    if b.len() < 20 || b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b'T' | b't' | b' ') {
+    if b.len() < 20 || !matches!(b[10], b'T' | b't' | b' ') || b[13] != b':' || b[16] != b':' {
         return None;
     }
-    if b[13] != b':' || b[16] != b':' {
-        return None;
-    }
+    let date = day(s.get(0..10)?)?;
     let num = |r: std::ops::Range<usize>| -> Option<i64> {
         let p = s.get(r)?;
         p.bytes()
             .all(|c| c.is_ascii_digit())
             .then(|| p.parse().ok())?
     };
-    let (y, mo, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
     let (h, mi, sec) = (num(11..13)?, num(14..16)?, num(17..19)?);
     let mut rest = &s[19..];
     if let Some(frac) = rest.strip_prefix('.') {
@@ -99,18 +122,10 @@ pub fn parse(s: &str) -> Option<u64> {
             sign * (oh * 3600 + om * 60)
         }
     };
-    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-    let days = match mo {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return None,
-    };
-    if !(1..=days).contains(&d) || h > 23 || mi > 59 || sec > 59 {
+    if h > 23 || mi > 59 || sec > 59 {
         return None;
     }
-    let secs = days_from_civil(y, mo, d) * 86_400 + h * 3600 + mi * 60 + sec - offset;
+    let secs = date * 86_400 + h * 3600 + mi * 60 + sec - offset;
     u64::try_from(secs).ok()
 }
 
@@ -124,6 +139,15 @@ mod tests {
         assert_eq!(utc(951_825_599), "2000-02-29T11:59:59Z");
         assert_eq!(utc(1_795_516_200), "2026-11-24T10:30:00Z");
         assert_eq!(utc(4_107_542_399), "2100-02-28T23:59:59Z");
+    }
+
+    #[test]
+    fn a_day_counts_from_1970() {
+        assert_eq!(day("1970-01-01"), Some(0));
+        assert_eq!(day("1969-12-31"), Some(-1));
+        assert_eq!(day("2000-03-01"), Some(11_017));
+        assert_eq!(day("2026-11-24"), Some(1_795_516_200 / 86_400));
+        assert_eq!(day("2026-11-24T10:30:00Z"), None);
     }
 
     #[test]
