@@ -1,0 +1,12 @@
+{
+  "tree": "63c01e3293efe0e110eaf4bc11375e9e3f107f2a+d1fba762150c532c",
+  "picker": "codex:01a22fd3-8aaa-7082-9370-b4c84de3686a:default",
+  "author": "claude-code:3567e117-25ed-56bb-b59e-3f854033e9db:opus",
+  "none": "The remaining tests preserve both assertions from the deleted test: account help omits login, and invoking account login exits with code 2 and reports an unrecognized subcommand.",
+  "removed_tests": {
+    "rust": [
+      "tests/login.rs:197: account_login_is_gone"
+    ]
+  },
+  "added_lines": 0
+}

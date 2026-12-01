@@ -157,6 +157,12 @@ fn refusals_name_the_fix_and_write_nothing() {
         ("on|nobody", 1, &["no account `nobody`"]),
         ("off|claude-felix|--reason| ", 1, &["say why"]),
         ("account|add|y", 2, &["--engine"]),
+        // stablehand runs no login: `account login` is gone.
+        (
+            "account|login|claude-felix",
+            2,
+            &["unrecognized subcommand 'login'"],
+        ),
         // No sessions-at-once term (stablehand#26): the pace counts those running.
         (
             "account|add|y|--engine|grok|--sessions|2",
