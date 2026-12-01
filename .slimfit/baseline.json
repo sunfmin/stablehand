@@ -91,6 +91,15 @@
       "function": "passed_on",
       "hash": "e54af99de07184b6",
       "reason": "The signal path of passed_on: it raises the child's ending signal on stablehand itself, so the process dies before coverage is written, and an in-process test would kill the test runner. The binary test a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs) asserts what it decides: stablehand ends by the child's SIGTERM."
+    },
+    {
+      "suite": "rust",
+      "file": "src/run.rs",
+      "start": 122,
+      "end": 124,
+      "function": "run (closure)",
+      "hash": "87a2825036c8300b",
+      "reason": "runs only in the forked child between fork and exec (pre_exec), which exec replaces before any coverage profile is written, so no test can record it; what it decides (the child starts with the signal mask stablehand had before hold_signals) is seen only in a real spawned process, never a fast test"
     }
   ],
   "measured": {
