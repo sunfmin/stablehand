@@ -4,12 +4,6 @@
       "auth.json"
     ]
   },
-  "rust-toolchain.toml": {
-    "local_refs": 1
-  },
-  "src/pick_tests.rs": {
-    "local_refs": 3
-  },
   "src/store.rs": {
     "local_refs": 4
   },

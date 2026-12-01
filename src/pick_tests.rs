@@ -265,7 +265,7 @@ fn a_week_at_ninety_percent_is_stopped() {
 }
 
 // No count of sessions running passes an account over by itself: its
-// windows and their pace decide (stablehand#26).
+// windows and their pace decide.
 
 #[test]
 fn any_number_running_is_judged_only_by_the_windows_and_their_pace() {
@@ -392,7 +392,7 @@ fn none_waits_until_the_earliest_any_lifts() {
     );
 }
 
-// The rate, from the readings (Guild's quota.rs, its book of control#1295).
+// The rate, from the readings (carried over from Guild's quota.rs).
 
 #[test]
 fn a_window_climbing_fast_across_two_readings_runs_out() {
@@ -439,7 +439,7 @@ fn a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing() {
 
 #[test]
 fn a_window_flat_across_its_readings_runs_out_of_nothing_however_early_its_use_came() {
-    // control#1295: seven_day at 34%, 25 hours into its week, flat.
+    // A real account's book: seven_day at 34%, 25 hours into its week, flat.
     const WEEK_RESETS: u64 = 1_795_345_200;
     let book = [
         said(1_794_829_689, &[("seven_day", 34.0, WEEK_RESETS)]),
