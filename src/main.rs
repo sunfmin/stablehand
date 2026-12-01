@@ -44,7 +44,7 @@ const LEARN: &str = "Learn";
 ///
 /// `stablehand credential <name>` hands a session's caller an account's login (a token, or the login files to link into the session's own home); `stablehand read` asks an account's engine for its windows and books the reading, `stablehand limit` books a session's report that it met the account's limit, `stablehand status` says what the books say now, each window's pace with it, and `stablehand pick` what the next session starts on: the first engine, model and account of the order (`stablehand order`) one more session may start on. How this host starts each engine, its program and the flags it always takes, is stablehand's too (`stablehand command`, docs/adr/0003): `stablehand run` starts it so. The rest of the session, its own arguments, its home and its protocol, is the caller's.
 ///
-/// Start with `stablehand account list`. Run `stablehand <command> --help` before a command's first run.
+/// A first run, once an engine is logged in by its own login command: `stablehand account scan --add` (add the logins found on this machine), `stablehand read` (ask each account's engine for its usage windows), `stablehand order set claude-code@opus codex` (the order to pick in: engines, and their models), `stablehand run claude -p hi` (start claude on its pick, login handed in). After that, start with `stablehand account list`. Run `stablehand <command> --help` before a command's first run.
 ///
 /// ## Rules to know first
 ///
