@@ -385,42 +385,9 @@ fn check_name(name: &str) -> Result<(), String> {
 
 /// A calendar date, `YYYY-MM-DD`.
 pub fn check_date(s: &str) -> Result<(), String> {
-    day_of(s)
+    crate::time::day(s)
         .map(|_| ())
         .ok_or_else(|| format!("`{s}` is not a date: give --expires as YYYY-MM-DD (2027-01-31)"))
-}
-
-/// A calendar date `YYYY-MM-DD` as days since 1970-01-01, if it is one.
-fn day_of(s: &str) -> Option<i64> {
-    let b = s.as_bytes();
-    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
-        return None;
-    }
-    let num = |r: std::ops::Range<usize>| -> Option<u32> {
-        s.get(r)
-            .filter(|p| p.bytes().all(|c| c.is_ascii_digit()))?
-            .parse()
-            .ok()
-    };
-    let (y, m, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
-    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-    let days = match m {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return None,
-    };
-    if !(1..=days).contains(&d) {
-        return None;
-    }
-    // Howard Hinnant's days_from_civil.
-    let y = i64::from(y) - i64::from(m <= 2);
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (i64::from(m) + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + i64::from(d) - 1;
-    Some(era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468)
 }
 
 /// How many days before a portable token expires it is warned of.
@@ -439,7 +406,7 @@ pub struct Status {
 /// [`crate::login::logged_in`] says.
 pub fn status(account: &Account, logged_in: bool, today: i64) -> Status {
     let expires = account.expires.as_deref();
-    let days_left = expires.and_then(day_of).map(|d| d - today);
+    let days_left = expires.and_then(crate::time::day).map(|d| d - today);
     let renew = format!(
         "make a new token, keep it where its --token-command reads it, and `stablehand account edit {} --expires <its date>`",
         account.name
@@ -514,7 +481,7 @@ mod tests {
 
     #[test]
     fn status_counts_the_days_left_and_warns_30_ahead() {
-        let today = day_of("2026-11-24").unwrap();
+        let today = crate::time::day("2026-11-24").unwrap();
         assert_eq!(today, 1_795_516_200 / 86_400);
         let mut a = new("c", Engine::ClaudeCode, Change::default()).unwrap();
         let none = Status {
@@ -544,8 +511,6 @@ mod tests {
                 (want, got) => panic!("{expires}: {want:?} {got:?}"),
             }
         }
-        assert_eq!(day_of("1970-01-01"), Some(0));
-        assert_eq!(day_of("2000-03-01"), Some(11_017));
     }
 
     #[test]
