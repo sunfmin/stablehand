@@ -4,8 +4,10 @@
 //! login it keeps the command that prints its token, never the token.
 //!
 //! Only a released stablehand keeps its store in `~/.config/stablehand`
-//! unasked: a development build's steps may not be the released ones
-//! (stablehand#27), so it opens only where `$STABLEHAND_CONFIG_DIR` points.
+//! unasked: a development build's steps may not be the released ones (a
+//! branch's `target/debug/stablehand run` once migrated the host's store
+//! with its branch's steps), so it opens only where `$STABLEHAND_CONFIG_DIR`
+//! points.
 use crate::account::{Account, Engine, Off};
 use crate::books::Entry;
 use crate::order::Rank;
@@ -51,7 +53,7 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE accounts ADD COLUMN identity TEXT;",
     // The order, one row: its ranks (order::Rank), highest first, as JSON.
     "CREATE TABLE engine_order (id INTEGER PRIMARY KEY CHECK (id = 1), ranks TEXT NOT NULL);",
-    // No sessions-at-once term: the pace counts the sessions running (stablehand#26).
+    // No sessions-at-once term: the pace counts the sessions running.
     "ALTER TABLE accounts DROP COLUMN sessions;",
     // The sessions `stablehand run` started and waits for, by the pid of
     // the engine it started: a row outlives a run killed before it ended,
@@ -61,7 +63,8 @@ const MIGRATIONS: &[&str] = &[
     // [words…]]]` as JSON (docs/adr/0003); none kept on a fresh store.
     "CREATE TABLE engine_commands (id INTEGER PRIMARY KEY CHECK (id = 1), commands TEXT NOT NULL);",
     // A bound claude-code login's organization, its hash and its type,
-    // which a portable token's identity is compared with (stablehand#31).
+    // which a portable token's identity is compared with, so `account scan`
+    // can tell a copy of a bound login's token.
     "
     ALTER TABLE accounts ADD COLUMN organization TEXT;
     ALTER TABLE accounts ADD COLUMN organization_type TEXT;
@@ -537,7 +540,7 @@ mod tests {
 
     #[test]
     fn a_store_another_list_of_steps_migrated_is_refused_by_the_step() {
-        // stablehand#27: a branch's list put the sessions table at step 7,
+        // A branch's list once put the sessions table at step 7,
         // where the released list drops accounts.sessions.
         let conn = Connection::open_in_memory().unwrap();
         let branch = [&MIGRATIONS[..6], &[MIGRATIONS[7]]].concat();
