@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6285,
-      "test_lines": 6042,
+      "prod_lines": 6266,
+      "test_lines": 6053,
       "tests": 184,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4692,
+      "covered_lines": 4675,
       "uncovered_lines": 3
     }
   },
@@ -31,12 +31,6 @@
       "test": "stablehand::usage::usage_failing_otherwise_is_read_by_the_question_for_that_read_only",
       "hash": "5310e3775f1e2452",
       "reason": "Setups conflict with a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usage_not_asked_again: that test's scope fault, refused claude and removed claude binary persist in its Books, and its counts of oauth/usage (1) and quota turns (2) would change if the 429/5xx/403/unreachable fallback cases were folded before it; none of the fallback assertions (each fault falls back, usage asked first again, both failing names the 429) are in it."
-    },
-    {
-      "suite": "rust",
-      "test": "stablehand::register::help_and_version_are_text_not_refusals",
-      "hash": "1b5771974c73a651",
-      "reason": "Its assertions (help/-h/help and --version text, each command's --help heading, a bare command's usage error answering its manual, 'help all' listing every command, an unknown help topic refused) have no counterpart in account_login_is_gone, which checks only the 'account login' refusal and that account's help names no login; folding them into one test would hide which behaviour failed."
     }
   ],
   "kept_files": [
@@ -104,8 +98,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 98,
-      "test_seconds": 6.927
+      "uncovered_lines": 97,
+      "test_seconds": 6.821
     }
   }
 }

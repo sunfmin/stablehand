@@ -250,19 +250,37 @@ fn a_store_that_is_no_database_is_refused_naming_its_file() {
 
 #[test]
 fn help_and_version_are_text_not_refusals() {
-    // Each: its arguments, and how its answer starts.
-    let cases: &[(&[&str], &str)] = &[
-        (&["--help"], "# `stablehand`\n"),
-        (&["-h"], "# `stablehand`\n"),
-        (&["help"], "# `stablehand`\n"),
-        (&["--version"], "stablehand 0."),
+    // Each: its arguments, how its answer starts, what it holds and lacks.
+    type Case<'a> = (&'a [&'a str], &'a str, &'a [&'a str], &'a [&'a str]);
+    let cases: &[Case] = &[
+        (&["--help"], "# `stablehand`\n", &[], &[]),
+        (&["-h"], "# `stablehand`\n", &[], &[]),
+        (&["help"], "# `stablehand`\n", &[], &[]),
+        (&["--version"], "stablehand 0.", &[], &[]),
         (
             &["account", "add", "--help"],
             "# `stablehand account add`\n\nAdd an account.",
+            // Each engine's login, and that stablehand runs none.
+            &[
+                "claude-code: bound, logged in by `claude auth login` with CLAUDE_CONFIG_DIR its home; portable token made by `claude setup-token`, in CLAUDE_CODE_OAUTH_TOKEN",
+                "codex: bound, logged in by `codex login` with CODEX_HOME its home; portable token none made, in none: bound only",
+                "agy: bound, logged in by `agy` with HOME its home;",
+                "op read op://<vault>/<item>/<field>",
+                "stablehand runs no login",
+            ],
+            &[],
         ),
-        (&["status", "--help"], "# `stablehand status`\n"),
+        // `account login` is gone: not in the help (its refusal is a case of
+        // `refusals_name_the_fix_and_write_nothing`).
+        (
+            &["account", "--help"],
+            "# `stablehand account`\n",
+            &[],
+            &["login "],
+        ),
+        (&["status", "--help"], "# `stablehand status`\n", &[], &[]),
     ];
-    for (args, starts) in cases {
+    for (args, starts, holds, lacks) in cases {
         let out = Command::new(env!("CARGO_BIN_EXE_stablehand"))
             .args(*args)
             .output()
@@ -270,6 +288,12 @@ fn help_and_version_are_text_not_refusals() {
         let stdout = String::from_utf8(out.stdout).unwrap();
         assert!(out.status.success(), "{args:?}");
         assert!(stdout.starts_with(starts), "{args:?}: {stdout}");
+        for line in *holds {
+            assert!(stdout.contains(line), "{args:?} lacks {line}: {stdout}");
+        }
+        for word in *lacks {
+            assert!(!stdout.contains(word), "{args:?} holds {word}: {stdout}");
+        }
     }
     // A command with no subcommand is a usage error answering its manual.
     let out = Command::new(env!("CARGO_BIN_EXE_stablehand"))

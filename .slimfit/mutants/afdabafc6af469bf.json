@@ -1,0 +1,27 @@
+{
+  "tree": "dbf7014ff20fa062df5491a60404fa85815b423a+d1fba762150c532c",
+  "picker": "codex:01a2351c-9637-7072-92bb-b19f79a7591b:default",
+  "author": "claude-code:611b180f-5268-5cbd-823f-3cb19832bfef:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/main.rs:500:5: replace default_homes -> String with String::new()",
+        "why": "The merged help cases can still pass if the default home paths disappear, since they check the heading and login instructions.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/command.rs:56:5: replace programs -> String with String::new()",
+        "why": "The engine login strings can still be present if the separate program listing disappears.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/login.rs:252: help_lists_each_engines_login"
+    ]
+  },
+  "added_lines": 0
+}
