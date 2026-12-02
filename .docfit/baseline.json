@@ -4,9 +4,6 @@
       "auth.json"
     ]
   },
-  "src/store.rs": {
-    "local_refs": 4
-  },
   "tests/register.rs": {
     "local_refs": 1
   },
