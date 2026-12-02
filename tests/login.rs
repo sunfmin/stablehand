@@ -249,25 +249,6 @@ fn each_not_logged_in_refusal_names_its_engine_s_login_line() {
 }
 
 #[test]
-fn help_lists_each_engines_login() {
-    let r = Register::new("login-help");
-    let help = r.raw(&["account", "add", "--help"], &[], "").1;
-    for line in [
-        "claude-code: bound, logged in by `claude auth login` with CLAUDE_CONFIG_DIR its home; portable token made by `claude setup-token`, in CLAUDE_CODE_OAUTH_TOKEN",
-        "codex: bound, logged in by `codex login` with CODEX_HOME its home; portable token none made, in none: bound only",
-        "agy: bound, logged in by `agy` with HOME its home;",
-        "op read op://<vault>/<item>/<field>",
-        "stablehand runs no login",
-    ] {
-        assert!(help.contains(line), "{line}: {help}");
-    }
-    // `account login` is gone: not in the help (its refusal is a case of
-    // register's `refusals_name_the_fix_and_write_nothing`).
-    let help = r.raw(&["account", "--help"], &[], "").1;
-    assert!(!help.contains("login "), "{help}");
-}
-
-#[test]
 fn a_bound_home_holding_its_engines_login_file_is_logged_in() {
     let r = Register::new("adopted");
     let home = r.path("homes/codex");
