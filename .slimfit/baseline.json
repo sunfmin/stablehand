@@ -71,6 +71,14 @@
       "commits_90d": 23,
       "commits_total": 23,
       "reason": "usage.rs is the effect layer of read, limit, status and pick, already deep: each command is one function (read, limit, status, pick_now) that main or run calls once, plus book_of, the one home of an account's books with its login entry (statusline reuses it). What each decides lives behind pure modules: books::status / read_next judge the books, pick::pick / pick::spent choose the account, order::walk the walk; here are only the store reads and writes, the reader call, the session liveness sweep and the JSON each answers (windows, balances shared by read and status). No pass-through: pick and judged/barred are private steps of pick_now's walk, and its one test checks windows' answer through the books, not past them. Its churn is each feature's new field in an answer (copy_of, read_age, resets_in, read_by), which belongs here beside the rest of that answer; splitting the four commands into files would spread one effect edge over shallow modules, and moving the JSON into books or pick would put the answer's shape into pure deciding code."
+    },
+    {
+      "suite": "rust",
+      "file": "src/account.rs",
+      "prod_lines": 314,
+      "commits_90d": 24,
+      "commits_total": 24,
+      "reason": "Deep enough (stablehand#106, after #98 moved the calendar date to time::day): its interface is a few decisions over one Account value — new/apply gather every fault of a change at once, copy_of/copy_on decide copies from identity and organization, status counts expiry days and words the warning — each hiding its rules behind one call, tested through those calls only. The rest is Engine, the one table of each engine's facts (start line, model flags, login home/file/command/token variable) that run, login, scan, statusline, chatgpt and the manual derive from; its churn is engines and login facts being added, which belong in that one home (docs/adr/0001). No pass-throughs, no shallow wrappers, no tests reaching past the interface. Splitting Engine into its own file would only move that churn, not deepen either half."
     }
   ],
   "kept_spans": [
