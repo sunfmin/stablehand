@@ -429,6 +429,27 @@ mod tests {
         assert!(jwt("h.!!!.s").is_err());
     }
 
+    #[test]
+    fn a_grok_home_of_one_login_is_its_user_and_of_several_is_refused() {
+        let home =
+            std::env::temp_dir().join(format!("stablehand-scan-grok-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        let write = |text: &str| std::fs::write(home.join("auth.json"), text).unwrap();
+        write(r#"{"a::1":{"user_id":"u1"}}"#);
+        assert_eq!(identity(Engine::Grok, &home), Ok(("grok:u1".into(), None)));
+        write(r#"{"a::1":{"user_id":"u1"},"a::2":{"user_id":"u2"}}"#);
+        assert_eq!(
+            identity(Engine::Grok, &home),
+            Err("auth.json holds several logins: scan one home of each".into())
+        );
+        write("{}");
+        assert_eq!(
+            identity(Engine::Grok, &home),
+            Err("auth.json holds no login".into())
+        );
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
     fn at(engine: Engine, home: &str, written: u64, id: Result<&str, &str>) -> Found {
         Found {
             engine,
