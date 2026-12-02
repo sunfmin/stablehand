@@ -1,0 +1,29 @@
+{
+  "tip": "e969f6a8d9cb91ce25fe88a0f3a1cac9d7393d6a",
+  "from": "cac711c179f1eeda4d737b88122e9510fa965ed2",
+  "pool": 49,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/time.rs:88:5: replace parse -> Option<u64> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:34:9: delete match arm 4 | 6 | 9 | 11 in day",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:125:33: replace > with == in parse",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:88:5: replace parse -> Option<u64> with Some(1)",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:125:33: replace > with < in parse",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
