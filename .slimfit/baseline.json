@@ -104,6 +104,14 @@
       "reason": "runs only in the forked child between fork and exec (pre_exec), which exec replaces before any coverage profile is written, so no test can record it; what it decides (the child starts with the signal mask stablehand had before hold_signals) is seen only in a real spawned process, never a fast test"
     }
   ],
+  "kept_levels": [
+    {
+      "suite": "rust",
+      "metric": "uncovered_lines",
+      "level": 98.0,
+      "reason": "The rise from 22 to 98 bought every feature landed since 2026-11-24 (readers for claude-code, chatgpt, kimi, grok, dsh, agy; pick; run; statusline; scan): src grew from 844 to 9131 lines, so the uncovered share fell from ~2.6% to ~1.1%. What stays uncovered is error-mapping closures on IO faults, panic arms in tests' failure branches, and code that runs only against the real host (hostname, signal re-raise); the uncovered idle task works the spans down one by one."
+    }
+  ],
   "measured": {
     "rust": {
       "uncovered_lines": 97,
