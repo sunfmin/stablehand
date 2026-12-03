@@ -73,6 +73,14 @@
       "commits_90d": 24,
       "commits_total": 24,
       "reason": "Deep enough (stablehand#106, after #98 moved the calendar date to time::day): its interface is a few decisions over one Account value — new/apply gather every fault of a change at once, copy_of/copy_on decide copies from identity and organization, status counts expiry days and words the warning — each hiding its rules behind one call, tested through those calls only. The rest is Engine, the one table of each engine's facts (start line, model flags, login home/file/command/token variable) that run, login, scan, statusline, chatgpt and the manual derive from; its churn is engines and login facts being added, which belong in that one home (docs/adr/0001). No pass-throughs, no shallow wrappers, no tests reaching past the interface. Splitting Engine into its own file would only move that churn, not deepen either half."
+    },
+    {
+      "suite": "rust",
+      "file": "src/pick_tests.rs",
+      "prod_lines": 611,
+      "commits_90d": 13,
+      "commits_total": 13,
+      "reason": "pick_tests.rs is pick's rule book, not a shallow module (stablehand#113): its 28 tests go through pick.rs's small pure interface only, pick (Candidate, stop percent, now -> Pick) and spent (Status, model), with the three constants; the two assertions that read the private left_percent now judge the most left through pick's ranking, so none reaches past the interface. Its helpers (window, said, five_hour, steady, acct, passed_over, why_of, limit, agy, agy_pick, week_left) only build books and read one Passed. Its size is the count of rules pick keeps (rate with one more session, the stop and the near-reset stop, limits, bars, the ranking by long window reset then most left, stale and unknown readings, model groups), each tested at its bound; its churn is each rule landing with its test. pick.rs itself (259 lines, two functions over Candidate/Pick hiding passed, long_window, left_percent and the rank) is already deep. Splitting the tests would move rules apart, not deepen anything; as books_tests.rs was kept."
     }
   ],
   "kept_spans": [
