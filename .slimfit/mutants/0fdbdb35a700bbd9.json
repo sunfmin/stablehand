@@ -1,0 +1,16 @@
+{
+  "tree": "01f200f362ee2efe2a2d0bb80cd8e3491291645d+d1fba762150c532c",
+  "picker": "codex:01a23bd5-6eaa-7092-beb6-3ca0962e0eb6:default",
+  "author": "claude-code:9091da75-478d-5e32-abae-bc815c1295fb:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/scan.rs:290:5: replace scan -> Result<Value, Refused> with Ok(Default::default())",
+        "why": "The new test calls user_home directly, so it would still pass if scan skipped HOME validation and returned JSON null.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 9
+}
