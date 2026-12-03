@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "machine: Option<String>, /// How much of any window, in percent, takes an account out of the pick until it resets; a long window within 12 hours of its reset, at least 95.",
+  "source": "src/main.rs:314"
+}

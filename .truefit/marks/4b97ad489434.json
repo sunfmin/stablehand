@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "engine: Vec<Engine>, /// Walk only the steps of this model, by the id its engine starts it with (`agy models`: `claude-opus-5-5-high`); one not in the order is tried on each `--engine` after the rest.",
+  "source": "src/main.rs:305",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

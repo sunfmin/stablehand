@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "With no command, the whole order is walked (`stablehand order show`) and the picked engine's own program starts, interactive (dsh's is `dsh tui`): `stablehand run`. The engine, model and account are `stablehand pick`'s (`--engine`, `--account`, `--model` narrow it; a model the command names, `--model opus`, narrows it too). /// /// ## What the child gets /// /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared.",
+  "source": "src/main.rs:101",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

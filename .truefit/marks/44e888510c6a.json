@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A session started other than by run is counted only by `--running`.",
+  "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:78",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+}

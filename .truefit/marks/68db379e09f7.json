@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The read fails only if both fail, its `error` naming both, each with its fix.",
+  "source": "src/main.rs:207"
+}

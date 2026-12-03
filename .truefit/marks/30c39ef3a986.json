@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Read { /// The account to read; without it, every account.",
+  "source": "src/main.rs:226",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

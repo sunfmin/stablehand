@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// The command line, read by the manual's command tree only when the plain /// one does not read it as a command to run (a help, the version, a usage /// error): both parse alike, but the manual renders every command's help /// whole, most of a run's start.",
+  "source": "src/main.rs:528",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

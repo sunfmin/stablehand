@@ -1,0 +1,6 @@
+{
+  "kind": "model-owed",
+  "mark": "not",
+  "summary": "1 promises of what runs at once or out of order are held by cheaper checks, and the repo has no model: rm-twice-same-register",
+  "why": "each rm is one SQLite transaction (src/store.rs Store::remove: DELETE books, DELETE accounts, commit) in rollback-journal mode with a 30s busy timeout; its first statement is a write, so a second rm waits for the lock and runs after the first commits, never between its steps: whichever runs first answers true, every later one false, and the register is the same. Measured: 30 rounds of 6 concurrent `account rm x` on the real binary gave exactly one true per round, 150 false, 0 errors, x gone each time"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A bound claude-code login's organization is kept beside its identity: a portable token of its personal organization is a copy of it (`stablehand account add --help`). /// /// ## What it answers /// /// `{\"add\", \"machine\", \"logins\": [{\"engine\", \"home\", \"logged_in_at\", \"identity\", \"identity_unknown\", \"status\", \"account\", \"warning\"}]}`. `status` is `new` (`account` the name `--add` gives it: `<engine>`, or `<engine>-2` … when the name is kept), `added` (with `--add`), `registered` (`account` is it) or `copy` (of `account`; `warning` says why to run sessions on that one only). /// /// ## What it changes /// /// Without `--add`, nothing.",
+  "source": "src/main.rs:448",
+  "why": "points to account add's help, where the copy rule is registered (a-token-of-a-personal-organization-is-its-login-s-copy); its 'only' is advice to the caller"
+}

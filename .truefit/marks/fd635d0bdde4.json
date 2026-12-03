@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Only a token usage refuses its scope (HTTP 403 `oauth_scope_insufficient`: a `claude setup-token` token) is asked the question again next time, not its usage; after any other failure, the next read asks usage first again.",
+  "source": "src/main.rs:207"
+}

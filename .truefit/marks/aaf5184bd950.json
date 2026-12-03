@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It writes a login to the Keychain first and to the file only when that fails, as it does in an ssh or agent session (the login keychain locked).",
+  "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:41",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

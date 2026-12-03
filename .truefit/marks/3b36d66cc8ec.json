@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Pick { /// Walk only this engine's steps; repeatable.",
+  "source": "src/main.rs:302",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

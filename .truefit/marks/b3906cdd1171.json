@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Status: accepted, 2026-11-29 (Felix, control session: \"以后全部用手动添加\", from now on every portable account is added by hand; and \"扫描后目录自动登录的逻辑留着\", keep scanning homes for the logins in them)",
+  "source": "docs/adr/0006-portable-accounts-are-added-by-hand.md:3",
+  "why": "the ADR's status line: its source quoted, no promise of the system's"
+}

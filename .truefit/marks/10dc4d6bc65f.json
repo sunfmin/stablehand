@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Every caller (factorium, a person, Guild) gets one answer; the session itself stays the caller's.",
+  "source": "docs/adr/0001-one-home-for-agent-accounts.md:39",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

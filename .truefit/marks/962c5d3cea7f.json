@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// A portable claude-code token's identity is its organization: a setup token is refused `user:profile`, but every answer to it names its organization (`anthropic-organization-id`), even the one refusing an empty `POST /v1/messages`, before any turn, so nothing is spent.",
+  "source": "src/main.rs:447",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Set it in `~/.claude/settings.json`: /// /// `\"statusLine\": {\"type\": \"command\", \"command\": \"stablehand statusline --then 'bash \\\"$HOME/.claude/statusline.sh\\\"'\"}` /// /// ## How it finds the account /// /// `--account`, else `${const:ACCOUNT_VAR}` (`stablehand run` sets it in the session it starts), else from the session's environment, never by running a token command: none with `ANTHROPIC_BASE_URL` set (not an Anthropic subscription) or `CLAUDE_CODE_OAUTH_TOKEN` set (a token tells no account by itself); otherwise the claude-code account bound to this machine whose `--home` is the session's config dir, `$CLAUDE_CONFIG_DIR`, else `~/.claude` (paths compared resolved, symlinks followed). None kept there, or it is off: no account.",
+  "source": "src/main.rs:120",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

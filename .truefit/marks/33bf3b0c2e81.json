@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "An account that reset yesterday won, and one resetting tomorrow with 15% left was never used: that 15% was lost at its reset.",
+  "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:9",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

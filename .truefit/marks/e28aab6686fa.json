@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`reading` is `fresh`, `old` (its newest reading is over a day old: nothing it says of the windows is to be taken as now, and its pace is `unknown`; `stablehand read` it) or `none` (never read). `read_by` is how the latest reading was asked, where its engine asks two ways (claude-code): `usage` (no turn) or `question` (one smallest-model turn spent: a `claude setup-token` token, or usage failing that time); null otherwise.",
+  "source": "src/main.rs:257"
+}

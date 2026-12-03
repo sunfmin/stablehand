@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// `stablehand help all` shows the whole manual, every command in full; without a topic it shows what `stablehand --help` does.",
+  "source": "src/main.rs:147",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

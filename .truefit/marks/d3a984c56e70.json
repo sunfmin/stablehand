@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A window that at its rate runs out before it resets still passes an account over for a short window (a session cut off mid-work), never for its long one: running the long window down just before its reset is the aim, and the stop percent still holds a margin.",
+  "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:26",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
+}

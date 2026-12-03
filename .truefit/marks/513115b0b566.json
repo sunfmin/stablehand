@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A portable account enters the register only by `stablehand account add <name> --engine <engine> --token-command <cmd>`, the person naming where its token is kept.",
+  "source": "docs/adr/0006-portable-accounts-are-added-by-hand.md:21",
+  "why": "the ADR's decision; the help makes it as promise scan-finds-no-portable-token, checked by test"
+}
