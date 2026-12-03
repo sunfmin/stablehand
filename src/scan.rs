@@ -274,6 +274,16 @@ fn judge(found: &[Found], kept: &[Account], machine: &str, taken: &mut Vec<Strin
         .collect()
 }
 
+/// The home whose engines' default logins the scan looks in: `$HOME`, which
+/// an unset or empty one leaves none of.
+fn user_home(home: Option<std::ffi::OsString>) -> Result<PathBuf, String> {
+    home.filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| {
+            "$HOME is not set: run the scan as the person whose logins they are".to_string()
+        })
+}
+
 /// The scan's answer, and with `add` the new logins registered, bound to
 /// this machine in their home, each with its identity's hash.
 pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused> {
@@ -285,14 +295,10 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
             ));
         }
     }
-    let user_home = std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .ok_or_else(|| {
-            "$HOME is not set: run the scan as the person whose logins they are".to_string()
-        })?;
+    let user_home = user_home(std::env::var_os("HOME"))?;
     let machine = login::this_machine()?;
     let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
-    let found = logins(Path::new(&user_home), &paths);
+    let found = logins(&user_home, &paths);
     let stored = store.list()?;
     // Each kept account with the hashes read in its home on this machine
     // where the register keeps none.
@@ -418,6 +424,15 @@ mod tests {
             Some("/a")
         );
     }
+    #[test]
+    fn a_scan_without_home_is_refused_and_looks_in_home_when_set() {
+        let refused =
+            Err("$HOME is not set: run the scan as the person whose logins they are".to_string());
+        assert_eq!(user_home(None), refused);
+        assert_eq!(user_home(Some("".into())), refused);
+        assert_eq!(user_home(Some("/h".into())), Ok(PathBuf::from("/h")));
+    }
+
     #[test]
     fn an_identity_is_hashed_and_a_jwt_s_claims_are_read() {
         assert_eq!(hash("chatgpt:a"), hash("chatgpt:a"));
