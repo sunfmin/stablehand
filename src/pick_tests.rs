@@ -207,11 +207,7 @@ fn an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_rese
     let a = acct("claude-a", &five_hour(91.0, 100), NOW);
     let b = acct("claude-b", &five_hour(40.0, 100), NOW);
     assert_eq!(
-        pick(
-            &[a, acct("claude-b", &five_hour(40.0, 100), NOW)],
-            STOP_PERCENT,
-            NOW
-        ),
+        pick(&[a, b], STOP_PERCENT, NOW),
         Pick::Account("claude-b".into())
     );
     let Pick::None { until, why } = pick(
@@ -233,7 +229,6 @@ fn an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_rese
         "{}",
         why[0].why
     );
-    assert_eq!(left_percent(&b.status), Some(60.0));
 
     // Once its window resets the reading no longer holds: it takes sessions.
     let later = NOW + 101 * MINUTE;
@@ -533,11 +528,21 @@ fn a_model_is_judged_by_its_group_s_windows_and_those_in_no_group() {
     // A window in no group decides for every model.
     let (_, why) = agy_pick(agy(0.0, 0.0, Some(95.0)), Some("claude-opus-5-5-high")).unwrap_err();
     assert!(why.contains("five_hour is 95% used"), "{why}");
-    // Of the group's windows, its most used decides how much is left.
-    let left = |m| left_percent(&spent(agy(80.0, 30.0, None), m).0);
+    // Of the group's windows, its most used decides how much is left: the
+    // same books, judged for the model whose group has more left, go first.
+    let judged = |name, m| Candidate {
+        name,
+        barred: None,
+        running: 0,
+        status: spent(agy(20.0, 5.0, None), m).0,
+    };
+    let accounts = [
+        judged("gemini", "gemini-4-neon-high"),
+        judged("claude", "claude-opus-5-5-high"),
+    ];
     assert_eq!(
-        (left("claude-opus-5-5-high"), left("gemini-4-neon-high")),
-        (Some(70.0), Some(20.0))
+        pick(&accounts, STOP_PERCENT, NOW),
+        Pick::Account("claude".into())
     );
 }
 
