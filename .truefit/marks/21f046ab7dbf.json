@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Before, a portable token was kept in sesame (`stablehand-<name>`); its only portable accounts were claude-code `setup-token` tokens, which neither refresh nor read usage, so sesame was only a second copy of what mytokens already held, and is gone.",
+  "source": "docs/adr/0001-one-home-for-agent-accounts.md:45",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

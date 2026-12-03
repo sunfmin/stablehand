@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// The order is a preference only: which caller keeps to which engine stays the caller's, and the command an engine starts with is `stablehand command`'s.",
+  "source": "src/main.rs:295",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

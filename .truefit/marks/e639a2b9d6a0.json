@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "One turn of Claude Code answers them: its stream's `rate_limit_event`. A turn spends the account's quota and money, so reading this way is worth it only if a turn is small enough to ask every hour.",
+  "source": "docs/adr/0004-a-setup-token-is-read-by-one-question.md:10",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

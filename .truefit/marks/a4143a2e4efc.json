@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// A bound kimi login's token lasts 15 minutes, and only a kimi session refreshes it: read long after one, it is refused (HTTP 401), said with that fix.",
+  "source": "src/main.rs:223",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

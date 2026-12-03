@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The session's home is the caller's own, which links only those files into it, so nothing else of the account's home (a person's settings, hooks, skills) reaches a session.",
+  "source": "docs/adr/0001-one-home-for-agent-accounts.md:60",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+}

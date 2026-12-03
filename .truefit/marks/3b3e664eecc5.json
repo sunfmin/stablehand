@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "cmd: AccountCmd, }, /// Set or show each engine's command: its program and the flags it always takes on this host (`claude --dangerously-skip-permissions`), as `stablehand run` starts it.",
+  "source": "src/main.rs:166",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "How this host starts each engine, its program and the flags it always takes, is stablehand's too (`stablehand command`, docs/adr/0003): `stablehand run` starts it so.",
+  "source": "src/main.rs:45",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

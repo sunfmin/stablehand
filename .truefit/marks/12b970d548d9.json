@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Each window's `models` are its group's, by the ids `agy models` gives, run after it in the same home: a model the group's description names, with any variant after it (`Claude Opus 5.5` holds `claude-opus-5-5-high`). /// /// ## What trips you up /// /// A claude-code account whose login is a `claude setup-token` token spends one smallest-model turn of its quota a reading: at most once an hour, unless `--now`, and each such read says `spent_turn: true`. /// /// An agy account is read by running agy in its home, on its machine only: a portable one is refused (bind it), a home not signed in fails only after agy has waited 60s for a browser sign-in, and an API-key login (agy exits 2) has no account quota to read.",
+  "source": "src/main.rs:215",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+}

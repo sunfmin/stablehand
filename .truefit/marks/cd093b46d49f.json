@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is asked at most once an hour (`stablehand read`'s wait), unless `--now`; the status line starts one such read at most every ten minutes, so at most about 6 an hour while its bars refresh.",
+  "source": "docs/adr/0004-a-setup-token-is-read-by-one-question.md:22",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+}

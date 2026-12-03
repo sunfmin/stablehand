@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "/// /// ## What it answers /// /// `{\"accounts\": [{\"name\", \"engine\", \"off\", \"copy_of\" (the kept account it is a copy of, as `stablehand account list` says it), \"pace\", \"windows\", \"balances\", \"limit\", \"read_at\", \"read_by\", \"tried_at\", \"failed\", \"refused\", \"read_next\", \"read_age\", \"reading\"}]}`. `read_age` is how long ago `read_at` was (`3d 2h`, `4h 12m`, `12m`, `45s`), worked out when asked; null never read.",
+  "source": "src/main.rs:254",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

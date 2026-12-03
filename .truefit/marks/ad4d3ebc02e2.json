@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The caller links only those into the session's home, so no person's settings, hooks or skills reach a session.",
+  "source": "docs/adr/0001-one-home-for-agent-accounts.md:34",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Only a token the endpoint refuses its scope (HTTP 403 `oauth_scope_insufficient`) is asked the question again, not its usage, once read so.",
+  "source": "docs/adr/0004-a-setup-token-is-read-by-one-question.md:23",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+}

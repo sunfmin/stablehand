@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A command is split as `sh` splits it and never run through a shell; its program is its engine's or a path ending in it, and it names no model (the model is the pick's). Anything else is refused (`bad_command`), writing nothing.",
+  "source": "docs/adr/0003-an-engine-s-command-is-stablehand-s.md:23",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, a model in no group, the refusal, the session's home, the kept command, run's stderr, --running)"
+}

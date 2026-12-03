@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A long window within 12 hours of its reset stops at 95% used, not at the stop percent (a stop percent above 95 holds). Felix, 2026-11-28: the stop percent's margin is for sessions already running; a few hours before a long window resets there is little to protect, and up to 10% of every week was lost at its reset.",
+  "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:30",
+  "why": "restates a promise a [[promise]] registers from its manual line (the read's hour, a refused credential, the session's home, the pick's ranking and its stops)"
+}

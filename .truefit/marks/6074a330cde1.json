@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A bound claude-code account whose login is only in the Keychain (logged in at the desktop) is not logged in to stablehand, whose test is the file.",
+  "source": "docs/adr/0002-run-starts-the-engine-on-the-pick.md:73",
+  "why": "describes, advises or records history; the word is no guarantee a check could keep"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "scan finds only bound logins in homes, as before, and reads no secret store: it runs no `optokens`, and answers no tokens.",
+  "source": "docs/adr/0006-portable-accounts-are-added-by-hand.md:19",
+  "why": "the ADR's decision; the help makes it as promise scan-finds-no-portable-token, checked by test"
+}
