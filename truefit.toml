@@ -355,42 +355,38 @@ header = "x-grok-client-version: 1.0.92"
 # candidate may carry `///` or code beside it: mark it by its words.
 [promises]
 sources = ["src/main.rs", "src/refusal.rs", "docs/adr/*.md"]
+tests = "cargo test --workspace -- --list"
 
-# tests/register.rs add_list_show_edit_and_rm
 [[promise]]
 name = "edit-changes-only-the-terms-given"
 says = '''Change an account's terms: only those given change.'''
 source = "src/main.rs:427"
-check = ["test"]
+check = ["test add_list_show_edit_and_rm"]
 
-# tests/register.rs refusals_name_the_fix_and_write_nothing
 [[promise]]
 name = "a-refusal-writes-nothing"
 says = '''A refusal is `{"error": "…", "code": "…"}`, each fault with the line that fixes it, exit 1, and nothing written'''
 source = "src/main.rs:51"
-check = ["test"]
+check = ["test refusals_name_the_fix_and_write_nothing"]
 
-# tests/register.rs add_list_show_edit_and_rm
 [[promise]]
 name = "rm-twice-same-register"
 says = '''Answers `{"name": …, "removed": true}`, or false when there was none: run twice, the same register.'''
 source = "src/main.rs:472"
-check = ["test"]
+check = ["test add_list_show_edit_and_rm"]
 why = "twice one after the other, not at once: one rm is one DELETE, and the test runs it twice and reads the register"
 
-# tests/register.rs the_store_is_0600_in_a_0700_directory
 [[promise]]
 name = "db-file-0600-dir-0700"
 says = '''the file 0600 and its directory 0700.'''
 source = "src/main.rs:54"
-check = ["test"]
+check = ["test the_store_is_0600_in_a_0700_directory"]
 
-# tests/usage.rs read_books_a_bound_login_s_windows_once_an_hour_unless_now
 [[promise]]
 name = "bearer-on-curl-s-stdin"
 says = '''A bearer goes to curl on its stdin, never on a command line, where `ps` would show it.'''
 source = "src/main.rs:205"
-check = ["test"]
+check = ["test read_books_a_bound_login_s_windows_once_an_hour_unless_now"]
 
 # tests/usage.rs read_books_a_bound_login_s_windows_once_an_hour_unless_now,
 # an_agy_account_is_read_in_its_home_a_window_per_model_group (`models`);
@@ -399,44 +395,37 @@ check = ["test"]
 name = "status-windows-and-pace"
 says = '''A window's pace is `tight` (at its recent rate it runs out before it resets), `spare` (it resets within a quarter of its length with 20% or more left), `used_up`, or `steady` (neither, or it cannot be told).'''
 source = "src/main.rs:261"
-check = ["test"]
+check = ["test read_books_a_bound_login_s_windows_once_an_hour_unless_now, an_agy_account_is_read_in_its_home_a_window_per_model_group, the_account_s_pace_is_its_worst_window_s"]
 
-# src/books_tests.rs a_reading_older_than_two_hours_makes_no_window_tight_on_its_own,
-# a_night_s_burst_in_a_week_under_half_used_is_not_tight
 [[promise]]
 name = "guild-pace-rules"
 says = '''A reading over two hours old, or a window under half used, is never tight on its own.'''
 source = "src/main.rs:261"
-check = ["test"]
+check = ["test a_reading_older_than_two_hours_makes_no_window_tight_on_its_own, a_night_s_burst_in_a_week_under_half_used_is_not_tight"]
 
-# tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
 [[promise]]
 name = "scan-says-and-keeps-no-identity"
 says = '''read and compared in memory and never said: it answers, and keeps on an account it adds, the identity's hash.'''
 source = "src/main.rs:448"
-check = ["test"]
+check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones"]
 
-# tests/statusline.rs then_hands_the_same_stdin_to_the_person_s_own_line
 [[promise]]
 name = "statusline-then-byte-for-byte"
 says = '''With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte'''
 source = "src/main.rs:130"
-check = ["test"]
+check = ["test then_hands_the_same_stdin_to_the_person_s_own_line"]
 
-# tests/login.rs a_portable_token_is_its_command_s_first_line_and_written_nowhere;
-# tests/usage.rs a_portable_login_is_read_with_its_command_s_token_and_a_setup_token_gets_a_limit
 [[promise]]
 name = "token-on-no-argv"
 says = '''stablehand runs that command each time it needs the token and writes the token nowhere: on no child's command line, in no log, not in the register.'''
 source = "src/main.rs:43"
-check = ["test"]
+check = ["test a_portable_token_is_its_command_s_first_line_and_written_nowhere, a_portable_login_is_read_with_its_command_s_token_and_a_limit_booked_over_it"]
 
-# tests/login.rs a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it
 [[promise]]
 name = "a-token-command-refused-names-only-the-command"
 says = '''its command exits non-zero, prints no first line or runs past the bound: the refusal names the command, never what it printed'''
 source = "src/main.rs:87"
-check = ["test"]
+check = ["test a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it"]
 
 # tests/login.rs a_token_command_s_refusal_is_said_in_the_pick_run_and_credential
 # (a failed read's booked error keeps the exit, never the stderr),
@@ -445,51 +434,43 @@ check = ["test"]
 name = "a-token-command-s-stderr-is-said-never-kept"
 says = '''That is said in the answer only, never booked; of a command that answers a token nothing of its stderr is kept'''
 source = "src/main.rs:87"
-check = ["test"]
+check = ["test a_token_command_s_refusal_is_said_in_the_pick_run_and_credential, a_token_command_that_succeeds_keeps_nothing_of_its_stderr"]
 
-# tests/login.rs each_not_logged_in_refusal_names_its_engine_s_login_line
 [[promise]]
 name = "not-logged-in-names-its-login-line"
 says = '''Every refusal of an account not logged in names the line that logs it in'''
 source = "src/main.rs:43"
-check = ["test"]
+check = ["test each_not_logged_in_refusal_names_its_engine_s_login_line"]
 
-# account::tests::status_counts_the_days_left_and_warns_30_ahead
 [[promise]]
 name = "warns-30-days-ahead"
 says = '''`warning` says from 30 days ahead to make a new token'''
 source = "src/main.rs:420"
-check = ["test"]
+check = ["test status_counts_the_days_left_and_warns_30_ahead"]
 
-# tests/credential.rs a_portable_account_starts_with_its_token_from_its_command
 [[promise]]
 name = "credential-portable-token"
 says = '''Portable: the engine's token variable (below), its value the first line the account's `--token-command` prints'''
 source = "src/main.rs:77"
-check = ["test"]
+check = ["test a_portable_account_starts_with_its_token_from_its_command"]
 
-# tests/credential.rs a_portable_account_starts_with_its_token_from_its_command
 [[promise]]
 name = "env-value-on-stdout-alone"
 says = '''Written to stdout alone: no file, and no child is given a value on its command line.'''
 source = "src/main.rs:81"
-check = ["test"]
+check = ["test a_portable_account_starts_with_its_token_from_its_command"]
 
-# tests/env.rs an_account_no_session_may_start_on_is_refused_with_its_fix
 [[promise]]
 name = "env-refuses-exit-2"
 says = '''`credential` of an account no session may start on here: off, not logged in (its token command answers no token, its home holds no login file), with no home, bound to another machine, or of an engine with no token variable. Exit 2.'''
 source = "src/refusal.rs:15"
-check = ["test"]
+check = ["test an_account_no_session_may_start_on_is_refused_with_its_fix"]
 
-# tests/dsh.rs a_refused_grant_is_not_asked_again_until_a_login,
-# a_portable_login_is_read_with_its_command_s_token_and_a_bound_one_without_its_grant_fails;
-# src/books_tests.rs a_refused_credential_is_held_until_a_login_after_it
 [[promise]]
 name = "a-refused-credential-is-not-asked-again"
 says = '''A credential the engine refused (dsh: HTTP 401 or code 40003) is never asked again, `--now` or not, until the account logs in again'''
 source = "src/main.rs:197"
-check = ["test"]
+check = ["test a_refused_grant_is_not_asked_again_until_a_login, a_portable_login_is_read_with_its_command_s_token_and_a_bound_one_without_its_grant_fails, a_refused_credential_is_held_until_a_login_after_it"]
 
 # optokens is where a portable account's token is kept: its token command is
 # an entry's `get` of CLAUDE_CODE_OAUTH_TOKEN (tests/contract/optokens-steps,
@@ -581,13 +562,11 @@ header = "x-dsh-auth-token: <grant>"
 header = "x-client-platform: web"
 """
 
-# tests/usage.rs a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usage_not_asked_again,
-# usage_failing_otherwise_is_read_by_the_question_for_that_read_only
 [[promise]]
 name = "only-a-scope-refusal-keeps-the-question"
 says = '''Only a token usage refuses its scope (HTTP 403 `oauth_scope_insufficient`: a `claude setup-token` token) is asked the question again next time, not its usage; after any other failure, the next read asks usage first again.'''
 source = "src/main.rs:207"
-check = ["test"]
+check = ["test a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usage_not_asked_again, usage_failing_otherwise_is_read_by_the_question_for_that_read_only"]
 
 # tests/usage.rs usage_failing_otherwise_is_read_by_the_question_for_that_read_only
 # (both failing), a_reader_s_failure_is_booked_and_said_and_the_last_windows_kept_stale
@@ -595,36 +574,31 @@ check = ["test"]
 name = "usage-and-question-both-fail-to-fail"
 says = '''The read fails only if both fail, its `error` naming both, each with its fix.'''
 source = "src/main.rs:207"
-check = ["test"]
+check = ["test usage_failing_otherwise_is_read_by_the_question_for_that_read_only, a_reader_s_failure_is_booked_and_said_and_the_last_windows_kept_stale"]
 
-# tests/run.rs a_command_starts_on_its_engine_s_pick_its_login_in_its_environment_alone
 [[promise]]
 name = "run-names-the-child-s-account"
 says = '''The account's name, never a value, in `{const:ACCOUNT_VAR}`'''
 source = "src/main.rs:106"
-check = ["test"]
+check = ["test a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
-# tests/statusline.rs the_account_is_stablehand_run_s_where_no_account_is_named,
-# with_no_account_the_line_is_empty_of_stablehand_and_books_nothing
 [[promise]]
 name = "statusline-account-from-run"
 says = '''With no account, nothing is booked and the line is empty'''
 source = "src/main.rs:130"
-check = ["test"]
+check = ["test the_account_is_stablehand_run_s_where_no_account_is_named, with_no_account_the_line_is_empty_of_stablehand_and_books_nothing"]
 
-# tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
 [[promise]]
 name = "statusline-one-detached-read"
 says = '''At most one such read of an account runs at a time'''
 source = "src/main.rs:134"
-check = ["test"]
+check = ["test the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none"]
 
-# src/store.rs only_a_released_build_opens_the_host_store_unasked
 [[promise]]
 name = "a-development-build-opens-no-host-store-unasked"
 says = '''a development build (`cargo build`, any version with `+`) refuses unless `STABLEHAND_CONFIG_DIR` is set'''
 source = "src/main.rs:54"
-check = ["test"]
+check = ["test only_a_released_build_opens_the_host_store_unasked"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
 # (~/.agent-accounts and ~/.guild/engines hold a login it never answers),
@@ -633,7 +607,7 @@ check = ["test"]
 name = "scan-looks-in-no-home-of-another-program-s"
 says = '''never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it.'''
 source = "src/main.rs:444"
-check = ["test"]
+check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones, a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_for_it"]
 
 # tests/scan.rs a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens
 # (an optokens first on PATH that leaves a mark if run is never run; the
@@ -643,7 +617,7 @@ check = ["test"]
 name = "scan-finds-no-portable-token"
 says = '''A portable token is never found: it is added by hand'''
 source = "src/main.rs:444"
-check = ["test"]
+check = ["test a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens, scan_finds_one_account_per_subscription_and_add_registers_the_new_ones"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
 # (kimi's opaque token: identity null, identity_unknown says why),
@@ -652,7 +626,7 @@ check = ["test"]
 name = "an-unread-identity-is-said-never-guessed"
 says = '''An identity it cannot read is said so (`identity_unknown`), and that login is never a copy.'''
 source = "src/main.rs:448"
-check = ["test"]
+check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones, a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_for_it"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
 # (the list unchanged by a dry scan; grok-2 beside a kept grok; a second
@@ -661,15 +635,13 @@ check = ["test"]
 name = "scan-without-add-writes-nothing-and-renames-no-account"
 says = '''an account kept is never renamed or otherwise changed, nothing is written in a home.'''
 source = "src/main.rs:456"
-check = ["test"]
+check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones"]
 
-# tests/credential.rs a_bound_account_answers_its_login_files_not_its_home,
-# a_portable_account_starts_with_its_token_from_its_command
 [[promise]]
 name = "credential-hands-the-login-alone"
 says = '''so nothing else of the account's home (a person's settings, hooks, skills) reaches the session.'''
 source = "src/main.rs:77"
-check = ["test"]
+check = ["test a_bound_account_answers_its_login_files_not_its_home, a_portable_account_starts_with_its_token_from_its_command"]
 
 # tests/credential.rs each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in
 # (no engine ran)
@@ -677,7 +649,7 @@ check = ["test"]
 name = "credential-only-reads"
 says = '''It only reads, and logs nothing in.'''
 source = "src/main.rs:75"
-check = ["test"]
+check = ["test each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in"]
 
 # tests/credential.rs a_bound_account_answers_its_login_files_not_its_home,
 # each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in,
@@ -686,25 +658,19 @@ check = ["test"]
 name = "credential-bound-answers-its-login-files-here-only"
 says = '''Bound: the engine's login file (below) in the account's `--home`, on its machine only'''
 source = "src/main.rs:77"
-check = ["test"]
+check = ["test a_bound_account_answers_its_login_files_not_its_home, each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in, an_account_no_session_may_start_on_is_refused_with_its_fix"]
 
-# tests/usage.rs an_agy_account_is_read_in_its_home_a_window_per_model_group,
-# an_agy_account_portable_or_bound_elsewhere_is_not_run
 [[promise]]
 name = "agy-is-read-in-its-home-on-its-machine-no-turn"
 says = '''agy is read by `agy -p /usage --output-format json` in the account's home (`HOME` set to `--home`; the user's own without it): no model turn, no conversation made.'''
 source = "src/main.rs:215"
-check = ["test"]
+check = ["test an_agy_account_is_read_in_its_home_a_window_per_model_group, an_agy_account_portable_or_bound_elsewhere_is_not_run"]
 
-# tests/kimi.rs read_and_status_book_a_bound_kimi_login_s_usages,
-# a_portable_kimi_login_is_read_with_its_command_s_token,
-# a_refused_kimi_token_keeps_the_last_windows_stale_and_waits_the_hour;
-# src/readers/kimi.rs a_refusal_names_its_fix
 [[promise]]
 name = "kimi-is-read-with-the-account-s-bearer"
 says = '''kimi is read as Kimi Code's own `/usage` reads it: `GET api.kimi.com/coding/v1/usages`, the bearer a portable login's from its `--token-command`, a bound one's from `<home>/credentials/kimi-code.json` (its `KIMI_CODE_HOME`).'''
 source = "src/main.rs:211"
-check = ["test"]
+check = ["test read_and_status_book_a_bound_kimi_login_s_usages, a_portable_kimi_login_is_read_with_its_command_s_token, a_refused_kimi_token_keeps_the_last_windows_stale_and_waits_the_hour, a_refusal_names_its_fix"]
 
 # tests/usage.rs grok_s_credits_are_booked_its_weekly_window_and_one_per_product
 # (an expired token: `grok models` alone runs; the products' windows never
@@ -713,53 +679,41 @@ check = ["test"]
 name = "grok-refreshes-by-itself-and-a-product-is-never-paced"
 says = '''Its windows are the credit period's, `weekly`: the account's, and one per product, the product its `group` (`Api`, `GrokBuild`), each a share of the account's credits, never paced on its own.'''
 source = "src/main.rs:213"
-check = ["test"]
+check = ["test grok_s_credits_are_booked_its_weekly_window_and_one_per_product, the_period_is_a_window_and_each_product_one_in_its_group"]
 
-# tests/statusline.rs an_account_it_cannot_book_still_gets_a_line
 [[promise]]
 name = "statusline-never-refuses"
 says = '''It never refuses, so the bar always has a line'''
 source = "src/main.rs:136"
-check = ["test"]
+check = ["test an_account_it_cannot_book_still_gets_a_line"]
 
 # src/command.rs a_kept_command_is_its_engine_s_program_and_names_no_model
 # ('a b' one argument); tests/run.rs
 # an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused
-# (an open quote refused), run_starts_the_engine_s_kept_command_its_arguments_before_the_person_s
+# (an open quote refused), a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s
 [[promise]]
 name = "a-kept-command-is-split-as-sh-and-run-by-no-shell"
 says = '''A command is split into words as `sh` splits it, never run through a shell.'''
 source = "src/main.rs:355"
-check = ["test"]
+check = ["test a_kept_command_is_its_engine_s_program_and_names_no_model, an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
-# src/pick_tests.rs a_limit_that_holds_takes_no_session_until_it_lifts,
-# an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets,
-# the_stop_is_a_setting, the_sessions_running_share_the_rate_one_more_adds_one_share,
-# a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own,
-# a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing,
-# any_number_running_is_judged_only_by_the_windows_and_their_pace;
-# tests/usage.rs pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out
 [[promise]]
 name = "pick-passes-over-a-limit-a-stop-and-a-run-out"
 says = '''How many sessions run on an account never passes it over by itself: they count only in that rate.'''
 source = "src/main.rs:284"
-check = ["test"]
+check = ["test a_limit_that_holds_takes_no_session_until_it_lifts, an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets, the_stop_is_a_setting, the_sessions_running_share_the_rate_one_more_adds_one_share, a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own, a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing, any_number_running_is_judged_only_by_the_windows_and_their_pace, pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out"]
 
-# src/pick_tests.rs of_those_that_may_take_one_the_most_left_is_picked_and_no_reading_last,
-# an_account_read_only_stale_comes_after_every_one_read_fresh,
-# an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known
 [[promise]]
 name = "pick-takes-the-most-left-no-reading-last-then-by-name"
 says = '''Of equal resets, and of those whose long window's reset is not known (after every one known), the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name.'''
 source = "src/main.rs:286"
-check = ["test"]
+check = ["test of_those_that_may_take_one_the_most_left_is_picked_and_no_reading_last, an_account_read_only_stale_comes_after_every_one_read_fresh, an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known"]
 
-# src/pick_tests.rs the_account_whose_long_window_resets_first_is_picked_until_it_stops
 [[promise]]
 name = "pick-takes-the-long-window-that-resets-first"
 says = '''Within one step of the walk (one engine and model, its accounts interchangeable), the account whose long window resets first is picked.'''
 source = "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:16"
-check = ["test"]
+check = ["test the_account_whose_long_window_resets_first_is_picked_until_it_stops"]
 
 # tests/usage.rs pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus
 # (each step ranked by src/pick.rs `pick` on its own accounts, src/usage.rs)
@@ -767,7 +721,7 @@ check = ["test"]
 name = "only-a-step-s-accounts-are-ranked-by-reset"
 says = '''Only the accounts of one step are ranked so: the order across engines and models stays the order's.'''
 source = "src/main.rs:286"
-check = ["test"]
+check = ["test pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus"]
 
 # src/pick_tests.rs a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop
 # (a five_hour near its reset keeps the stop; a stop above 95 holds)
@@ -775,7 +729,7 @@ check = ["test"]
 name = "a-long-window-near-its-reset-stops-at-95"
 says = '''A long window (below) within 12 hours of its reset stops at 95% instead, or at `--stop-percent` where that is higher'''
 source = "src/main.rs:281"
-check = ["test"]
+check = ["test a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop"]
 why = "one pick judges the books it is given at one time; nothing in it runs at once or in an order it does not choose (the word is quota lost at a reset)"
 
 # src/pick_tests.rs a_long_window_that_runs_out_before_its_reset_passes_over_nothing
@@ -784,16 +738,14 @@ why = "one pick judges the books it is given at one time; nothing in it runs at 
 name = "a-long-window-that-runs-out-passes-over-nothing"
 says = '''one of whose windows, at its present rate shared by the sessions running and one more, runs out before it resets, its long window aside'''
 source = "src/main.rs:281"
-check = ["test"]
+check = ["test a_long_window_that_runs_out_before_its_reset_passes_over_nothing"]
 why = "one pick judges the books it is given at one time; nothing in it runs at once or in an order it does not choose (the word is quota lost at a reset)"
 
-# src/pick_tests.rs an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets,
-# the_stop_is_a_setting, a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop
 [[promise]]
 name = "the-stop-percent-takes-an-account-out-until-it-resets"
 says = '''How much of any window, in percent, takes an account out of the pick until it resets; a long window within 12 hours of its reset, at least 95.'''
 source = "src/main.rs:314"
-check = ["test"]
+check = ["test an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets, the_stop_is_a_setting, a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop"]
 
 # src/books_tests.rs a_reading_days_old_with_nothing_since_is_old_and_its_pace_unknown;
 # tests/usage.rs a_limit_without_a_window_uses_up_the_account_until_the_next_reading (none)
@@ -801,56 +753,48 @@ check = ["test"]
 name = "an-old-reading-s-pace-is-unknown"
 says = '''`reading` is `fresh`, `old` (its newest reading is over a day old: nothing it says of the windows is to be taken as now, and its pace is `unknown`; `stablehand read` it) or `none` (never read).'''
 source = "src/main.rs:257"
-check = ["test"]
+check = ["test a_reading_days_old_with_nothing_since_is_old_and_its_pace_unknown, a_limit_without_a_window_uses_up_the_account_until_the_next_reading"]
 
-# tests/run.rs a_session_is_counted_while_it_runs_and_signals_pass_through;
-# tests/usage.rs pick_takes_the_engine_s_usable_accounts_and_passes_over_each_by_guild_s_rules
 [[promise]]
 name = "pick-counts-running-beside-run-s-sessions"
 says = '''`--running` is the caller's count, on this machine or wherever it knows; the sessions `stablehand run` keeps running are counted beside it, and no other.'''
 source = "src/main.rs:300"
-check = ["test"]
+check = ["test a_session_is_counted_while_it_runs_and_signals_pass_through, pick_takes_the_engine_s_usable_accounts_and_passes_over_each_by_guild_s_rules"]
 
-# src/pick_tests.rs a_model_is_judged_by_its_group_s_windows_and_those_in_no_group,
-# a_model_s_windows_carry_a_limit_on_them_and_not_one_on_another_group;
-# tests/usage.rs pick_of_a_model_judges_an_agy_account_by_its_group_s_windows,
-# pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus
 [[promise]]
 name = "a-model-is-judged-by-its-group-s-windows"
 says = '''an account whose windows are grouped by model (agy: `Gemini Models`, `Claude and GPT models`) is judged only by the windows of the group holding that model'''
 source = "src/main.rs:290"
-check = ["test"]
+check = ["test a_model_is_judged_by_its_group_s_windows_and_those_in_no_group, a_model_s_windows_carry_a_limit_on_them_and_not_one_on_another_group, pick_of_a_model_judges_an_agy_account_by_its_group_s_windows, pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus"]
 
 # src/pick_tests.rs ungrouped_windows_know_no_model_and_every_one_decides;
 # tests/usage.rs pick_of_a_model_judges_an_agy_account_by_its_group_s_windows
-# (gpt-9 in model_in_no_group), pick_of_a_model_leaves_an_engine_with_no_groups_as_it_was
+# (gpt-9 in model_in_no_group), pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out
 [[promise]]
 name = "a-model-in-no-group-is-judged-by-every-window"
 says = '''One no group of which holds the model is judged by every window, and named in the answer's `model_in_no_group`.'''
 source = "src/main.rs:290"
-check = ["test"]
+check = ["test ungrouped_windows_know_no_model_and_every_one_decides, pick_of_a_model_judges_an_agy_account_by_its_group_s_windows, pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out"]
 
-# tests/run.rs a_command_starts_on_its_engine_s_pick_its_login_in_its_environment_alone
+# tests/run.rs a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s
 # (stderr is the one line; no token on it)
 [[promise]]
 name = "run-says-its-choice-in-one-line-never-a-value"
 says = '''stderr gets one line of what was chosen, `stablehand: claude-code on claude-felix (opus)`, and `, kept command` after it where the kept command was used, never a value.'''
 source = "src/main.rs:111"
-check = ["test"]
+check = ["test a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
-# tests/usage.rs read_books_a_bound_login_s_windows_once_an_hour_unless_now
 [[promise]]
 name = "read-at-most-once-an-hour-unless-now"
 says = '''An account is read at most once an hour: one read or tried in the last hour waits, unless `--now`.'''
 source = "src/main.rs:197"
-check = ["test"]
+check = ["test read_books_a_bound_login_s_windows_once_an_hour_unless_now"]
 
-# tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
 [[promise]]
 name = "statusline-asks-no-engine-and-waits-on-none"
 says = '''It asks no engine and reaches no network itself, and never waits on one.'''
 source = "src/main.rs:120"
-check = ["test"]
+check = ["test the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none"]
 
 # tests/login.rs a_bound_home_holding_its_engines_login_file_is_logged_in
 # ("adopting wrote in the home")
@@ -858,7 +802,7 @@ check = ["test"]
 name = "show-only-looks-at-the-login-file"
 says = '''The file is only looked at, never written.'''
 source = "src/main.rs:420"
-check = ["test"]
+check = ["test a_bound_home_holding_its_engines_login_file_is_logged_in"]
 
 # tests/support/mod.rs reads every answer as one JSON value (serde_json
 # refuses anything after it); tests/register.rs help_and_version_are_text_not_refusals
@@ -866,7 +810,7 @@ check = ["test"]
 name = "one-json-object-on-stdout"
 says = '''Every command but `credential` of a portable login prints one JSON object on stdout.'''
 source = "src/main.rs:51"
-check = ["test"]
+check = ["test help_and_version_are_text_not_refusals"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
 # (no token, account or organization id said by add or scan, or in the register)
@@ -874,14 +818,13 @@ check = ["test"]
 name = "add-reads-a-token-only-to-ask-its-organization"
 says = '''the token is never said or kept, only the organization's hash.'''
 source = "src/main.rs:393"
-check = ["test"]
+check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
-# tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
 [[promise]]
 name = "tokens-of-one-team-organization-are-never-copies"
 says = '''two tokens of one are no copies.'''
 source = "src/main.rs:393"
-check = ["test"]
+check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
 # (a token refused, or answered naming no organization: added, identity
@@ -890,7 +833,7 @@ check = ["test"]
 name = "an-unread-organization-is-never-a-copy"
 says = '''A token whose organization was not read is kept all the same, its `identity` null and never a copy.'''
 source = "src/main.rs:393"
-check = ["test"]
+check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
 # (a token of claude-code-2's claude_max organization, added before or after
@@ -899,13 +842,11 @@ check = ["test"]
 name = "a-token-of-a-personal-organization-is-its-login-s-copy"
 says = '''a token of a bound login's personal organization is a copy of that login's account'''
 source = "src/main.rs:393"
-check = ["test"]
+check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
-# tests/run.rs no_command_starts_the_order_s_pick_its_model_flag_added_or_left,
-# a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s
 [[promise]]
 name = "a-model-flag-only-where-the-command-names-none"
 says = '''the model flag is
   added only where the command names no model.'''
 source = "docs/adr/0002-run-starts-the-engine-on-the-pick.md:24"
-check = ["test"]
+check = ["test no_command_starts_the_order_s_pick_its_model_flag_added_or_left, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
