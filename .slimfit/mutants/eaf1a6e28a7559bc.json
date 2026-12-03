@@ -1,0 +1,7 @@
+{
+  "tree": "8223308d9bf535c90a0eb35fe483d626563d0fbc+d1fba762150c532c",
+  "picker": "codex:01a23bd7-25e6-7f33-960b-420afd348678:default",
+  "author": "claude-code:9ad2ed57-64ef-5060-befc-e42222de3f5e:opus",
+  "none": "The diff only edits tests, and the listing contains no mutant candidates or removed tests.",
+  "added_lines": 13
+}
