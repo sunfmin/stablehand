@@ -1,0 +1,16 @@
+{
+  "tree": "4de3e50dd1673bda9d75c7580169d997b7a89187+d1fba762150c532c",
+  "picker": "codex:01a246b9-9f72-7d93-aef6-32ecba91653f:default",
+  "author": "claude-code:6163d717-b638-500c-b9ec-705a2144583a:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/pick.rs:141:28: replace > with >= in long_window",
+        "why": "The new tests cover five-hour, seven-day, and unknown lengths, leaving room for a window of exactly 12 hours to be treated as long.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 64
+}

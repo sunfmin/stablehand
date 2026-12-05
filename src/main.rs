@@ -283,7 +283,7 @@ enum Register {
     ///
     /// How many sessions run on an account never passes it over by itself: they count only in that rate.
     ///
-    /// Of the rest, the one whose long window resets first: quota that expires soonest is spent first (docs/adr/0005). An account's long window is its longest by length (`seven_day` beside `five_hour`), where it has a shorter one too: a sole window, or windows of one length, may be the short one. Of equal resets, and of those whose long window's reset is not known (after every one known), the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name. Only the accounts of one step are ranked so: the order across engines and models stays the order's.
+    /// Of the rest, the one whose long window resets first: quota that expires soonest is spent first (docs/adr/0005). An account's long window is its longest by length (`seven_day`), where that length is known and over 12 hours: a sole `seven_day` is one, a `five_hour` never; a window of unknown length (a reader that gives none) may be the short one. Of equal resets, and of those whose long window's reset is not known (after every one known), the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name. Only the accounts of one step are ranked so: the order across engines and models stays the order's.
     ///
     /// ## A session's model
     ///

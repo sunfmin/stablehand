@@ -387,7 +387,14 @@ fn none_waits_until_the_earliest_any_lifts() {
     );
 }
 
-// The rate, from the readings (carried over from Guild's quota.rs).
+// The rate, from the readings (carried over from Guild's quota.rs): a week
+// alone is its account's long window, so its rate is asked of the books.
+
+/// What the week of `book` would be used at its reset at `now`, where it
+/// runs out first.
+fn week_runs_out(book: &[Entry], now: u64) -> Option<f64> {
+    books::runs_out(&status(book, now).windows[0], 0, now)
+}
 
 #[test]
 fn a_window_climbing_fast_across_two_readings_runs_out() {
@@ -396,10 +403,7 @@ fn a_window_climbing_fast_across_two_readings_runs_out() {
         said(NOW - 130 * MINUTE, &[("seven_day", 54.0, resets)]),
         said(NOW - 10 * MINUTE, &[("seven_day", 64.0, resets)]),
     ];
-    assert_eq!(
-        passed_over(&book, 0, NOW),
-        Some((Reason::RunsOut, Some(resets)))
-    );
+    assert!(week_runs_out(&book, NOW).is_some());
 }
 
 #[test]
@@ -407,17 +411,14 @@ fn a_single_reading_is_paced_by_the_use_since_its_window_opened() {
     // 54% used 25 hours into the week: 359% at reset.
     let resets = NOW + 143 * 60 * MINUTE;
     let book = [said(NOW - 10 * MINUTE, &[("seven_day", 54.0, resets)])];
-    assert_eq!(
-        passed_over(&book, 0, NOW).map(|p| p.0),
-        Some(Reason::RunsOut)
-    );
+    assert!(week_runs_out(&book, NOW).is_some());
 }
 
 #[test]
 fn a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own() {
     let resets = NOW + 140 * 60 * MINUTE;
     let book = [said(NOW - 3 * 60 * MINUTE, &[("seven_day", 64.0, resets)])];
-    assert_eq!(passed_over(&book, 0, NOW), None);
+    assert_eq!(week_runs_out(&book, NOW), None);
 }
 
 #[test]
@@ -429,7 +430,7 @@ fn a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing() {
         said(NOW - 420 * MINUTE, &[("seven_day", 15.0, resets)]),
         said(NOW - MINUTE, &[("seven_day", 24.0, resets)]),
     ];
-    assert_eq!(passed_over(&book, 0, NOW), None);
+    assert_eq!(week_runs_out(&book, NOW), None);
 }
 
 #[test]
@@ -441,7 +442,7 @@ fn a_window_flat_across_its_readings_runs_out_of_nothing_however_early_its_use_c
         said(1_794_830_114, &[("seven_day", 34.0, WEEK_RESETS)]),
         said(1_794_830_770, &[("seven_day", 34.0, WEEK_RESETS)]),
     ];
-    assert_eq!(passed_over(&book, 0, 1_794_830_770 + 10 * MINUTE), None);
+    assert_eq!(week_runs_out(&book, 1_794_830_770 + 10 * MINUTE), None);
 }
 
 // A session of a model, of an account whose windows are grouped (agy's).
@@ -657,6 +658,61 @@ fn an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known() {
             "{case}"
         );
     }
+}
+
+/// The account `name` read a minute ago with one window, `window_name`,
+/// `used` percent used, resetting in `hours`.
+fn sole(name: &'static str, window_name: &str, used: f64, hours: u64) -> Candidate<'static> {
+    let entries = [Entry {
+        at: NOW - MINUTE,
+        what: What::Read(vec![window(window_name, used, NOW + hours * HOUR)]),
+    }];
+    acct(name, &entries, NOW)
+}
+
+#[test]
+fn a_sole_seven_day_is_its_account_s_long_window() {
+    // Felix's claude-code / opus step, 2026-12-05 (claude-code-2: no five_hour).
+    let today = |code_2: f64| {
+        let mut jp = week_left("claude-theplant-jp", 5.0, Some(6 * 24));
+        jp.status.windows[0].used_percent = Some(1.0);
+        [
+            jp,
+            sole("claude-code-2", "seven_day", code_2, 20),
+            sole("claude-nate-ultra", "seven_day", 60.0, 2 * 24 + 6),
+        ]
+    };
+    let picked = |accounts: &[Candidate]| pick(accounts, STOP_PERCENT, NOW);
+    let account = |name: &str| Pick::Account(name.into());
+    assert_eq!(picked(&today(31.0)), account("claude-code-2"));
+    // claude-code-2 stopped, then claude-nate-ultra too.
+    assert_eq!(picked(&today(90.0)), account("claude-nate-ultra"));
+    let [jp, code_2, _] = today(90.0);
+    assert_eq!(picked(&[jp, code_2]), account("claude-theplant-jp"));
+}
+
+#[test]
+fn a_sole_window_of_unknown_length_ranks_after_every_long_window_known() {
+    // Nor is one of 12 hours long: it is always within 12 hours of its reset.
+    for minutes in [None, Some(12 * 60)] {
+        let mut short = sole("short", "tangelo", 10.0, 2);
+        short.status.windows[0].minutes = minutes;
+        let accounts = [short, week_left("known", 70.0, Some(5 * 24))];
+        assert_eq!(
+            pick(&accounts, STOP_PERCENT, NOW),
+            Pick::Account("known".into()),
+            "{minutes:?}"
+        );
+    }
+}
+
+#[test]
+fn a_sole_five_hour_is_no_long_window_and_still_runs_out() {
+    // 60% used in the two hours since it opened, three hours left.
+    let a = sole("short", "five_hour", 60.0, 3);
+    assert!(books::runs_out(&a.status.windows[0], 0, NOW).is_some());
+    let picked = pick(&[a], STOP_PERCENT, NOW);
+    assert!(matches!(&picked, Pick::None { why, .. } if why[0].reason == Reason::RunsOut));
 }
 
 #[test]
