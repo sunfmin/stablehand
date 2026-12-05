@@ -132,12 +132,13 @@ type Rank = (Option<Reverse<u64>>, Option<f64>);
 
 /// The window that holds an account's quota longest: its longest by length
 /// (each reader gives the length its engine or the window's name says),
-/// where it has a shorter one too. An account whose windows are all of one
-/// length, or of none known, has none: a sole window may be the short one.
+/// where that length is over [`NEAR_RESET_SECS`]: a sole `seven_day` is
+/// one, a `five_hour` (always near its reset) never. An account whose
+/// windows' lengths are none known has none: a sole window may be the
+/// short one.
 fn long_window(s: &Status) -> Option<&WindowStatus> {
     let longest = s.windows.iter().max_by_key(|w| w.minutes)?;
-    let shortest = s.windows.iter().filter_map(|w| w.minutes).min()?;
-    (longest.minutes > Some(shortest)).then_some(longest)
+    (longest.minutes? * 60 > NEAR_RESET_SECS).then_some(longest)
 }
 
 /// `s` as a session of `model` spends it: of an account whose windows are
