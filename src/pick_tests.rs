@@ -724,10 +724,8 @@ fn a_sole_five_hour_is_no_long_window_and_still_runs_out() {
     // 60% used in the two hours since it opened, three hours left.
     let a = sole("short", "five_hour", 60.0, 3, Some(5 * 60));
     assert!(books::runs_out(&a.status.windows[0], 0, NOW).is_some());
-    let Pick::None { why, .. } = pick(&[a], STOP_PERCENT, NOW) else {
-        panic!("picked a five_hour that runs out before its reset");
-    };
-    assert_eq!(why[0].reason, Reason::RunsOut);
+    let picked = pick(&[a], STOP_PERCENT, NOW);
+    assert!(matches!(&picked, Pick::None { why, .. } if why[0].reason == Reason::RunsOut));
 }
 
 #[test]
