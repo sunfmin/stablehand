@@ -705,14 +705,18 @@ fn a_sole_seven_day_is_its_account_s_long_window() {
 
 #[test]
 fn a_sole_window_of_unknown_length_ranks_after_every_long_window_known() {
-    let accounts = [
-        sole("unknown", "tangelo", 10.0, 20, None),
-        week_left("known", 70.0, Some(5 * 24)),
-    ];
-    assert_eq!(
-        pick(&accounts, STOP_PERCENT, NOW),
-        Pick::Account("known".into())
-    );
+    // Nor is one of 12 hours long: it is always within 12 hours of its reset.
+    for minutes in [None, Some(12 * 60)] {
+        let accounts = [
+            sole("short", "tangelo", 10.0, 2, minutes),
+            week_left("known", 70.0, Some(5 * 24)),
+        ];
+        assert_eq!(
+            pick(&accounts, STOP_PERCENT, NOW),
+            Pick::Account("known".into()),
+            "{minutes:?}"
+        );
+    }
 }
 
 #[test]
