@@ -661,24 +661,14 @@ fn an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known() {
 }
 
 /// The account `name` read a minute ago with one window, `window_name`,
-/// `used` percent used, resetting in `hours`, `minutes` long where known.
-fn sole(
-    name: &'static str,
-    window_name: &str,
-    used: f64,
-    hours: u64,
-    minutes: Option<u64>,
-) -> Candidate<'static> {
-    let mut w = window(window_name, used, NOW + hours * HOUR);
-    w.minutes = minutes;
+/// `used` percent used, resetting in `hours`.
+fn sole(name: &'static str, window_name: &str, used: f64, hours: u64) -> Candidate<'static> {
     let entries = [Entry {
         at: NOW - MINUTE,
-        what: What::Read(vec![w]),
+        what: What::Read(vec![window(window_name, used, NOW + hours * HOUR)]),
     }];
     acct(name, &entries, NOW)
 }
-
-const WEEK: Option<u64> = Some(7 * 24 * 60);
 
 #[test]
 fn a_sole_seven_day_is_its_account_s_long_window() {
@@ -688,8 +678,8 @@ fn a_sole_seven_day_is_its_account_s_long_window() {
         jp.status.windows[0].used_percent = Some(1.0);
         [
             jp,
-            sole("claude-code-2", "seven_day", code_2, 20, WEEK),
-            sole("claude-nate-ultra", "seven_day", 60.0, 2 * 24 + 6, WEEK),
+            sole("claude-code-2", "seven_day", code_2, 20),
+            sole("claude-nate-ultra", "seven_day", 60.0, 2 * 24 + 6),
         ]
     };
     let picked = |accounts: &[Candidate]| pick(accounts, STOP_PERCENT, NOW);
@@ -705,10 +695,9 @@ fn a_sole_seven_day_is_its_account_s_long_window() {
 fn a_sole_window_of_unknown_length_ranks_after_every_long_window_known() {
     // Nor is one of 12 hours long: it is always within 12 hours of its reset.
     for minutes in [None, Some(12 * 60)] {
-        let accounts = [
-            sole("short", "tangelo", 10.0, 2, minutes),
-            week_left("known", 70.0, Some(5 * 24)),
-        ];
+        let mut short = sole("short", "tangelo", 10.0, 2);
+        short.status.windows[0].minutes = minutes;
+        let accounts = [short, week_left("known", 70.0, Some(5 * 24))];
         assert_eq!(
             pick(&accounts, STOP_PERCENT, NOW),
             Pick::Account("known".into()),
@@ -720,7 +709,7 @@ fn a_sole_window_of_unknown_length_ranks_after_every_long_window_known() {
 #[test]
 fn a_sole_five_hour_is_no_long_window_and_still_runs_out() {
     // 60% used in the two hours since it opened, three hours left.
-    let a = sole("short", "five_hour", 60.0, 3, Some(5 * 60));
+    let a = sole("short", "five_hour", 60.0, 3);
     assert!(books::runs_out(&a.status.windows[0], 0, NOW).is_some());
     let picked = pick(&[a], STOP_PERCENT, NOW);
     assert!(matches!(&picked, Pick::None { why, .. } if why[0].reason == Reason::RunsOut));
