@@ -661,8 +661,7 @@ fn an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known() {
 }
 
 /// The account `name` read a minute ago with one window, `window_name`,
-/// `used` percent used and resetting in `hours`; `minutes` its length, where
-/// its reader knows it.
+/// `used` percent used, resetting in `hours`, `minutes` long where known.
 fn sole(
     name: &'static str,
     window_name: &str,
@@ -683,8 +682,7 @@ const WEEK: Option<u64> = Some(7 * 24 * 60);
 
 #[test]
 fn a_sole_seven_day_is_its_account_s_long_window() {
-    // Felix's claude-code / opus step, 2026-12-05: claude-code-2's reader
-    // answers no five_hour.
+    // Felix's claude-code / opus step, 2026-12-05 (claude-code-2: no five_hour).
     let today = |code_2: f64| {
         let mut jp = week_left("claude-theplant-jp", 5.0, Some(6 * 24));
         jp.status.windows[0].used_percent = Some(1.0);
