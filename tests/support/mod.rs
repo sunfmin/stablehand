@@ -229,3 +229,48 @@ pub fn unclocked(line: &str) -> String {
     }
     out + rest
 }
+
+/// Seconds since the Unix epoch, now.
+pub fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+}
+
+/// Books in the store of `config` (a `STABLEHAND_CONFIG_DIR`), as `account`'s
+/// at `at`, a reading of `windows` (`(name, used_percent, resets_at)`, each
+/// claude-code's), as `stablehand read` books one: a reading booked at a
+/// time a test chooses, which the engines' stand-ins cannot give.
+pub fn book_reading(
+    config: &std::path::Path,
+    account: &str,
+    at: u64,
+    windows: &[(&str, f64, u64)],
+) {
+    let windows: Vec<Value> = windows
+        .iter()
+        .map(|(name, used, resets_at)| {
+            let minutes = if name.starts_with("five_hour") { 300 } else { 10080 };
+            serde_json::json!({ "name": name, "used_percent": used, "resets_at": resets_at, "minutes": minutes })
+        })
+        .collect();
+    let what = serde_json::json!({ "read": windows }).to_string();
+    let db = rusqlite::Connection::open(config.join("stablehand.db")).unwrap();
+    db.execute(
+        "INSERT INTO books (account, at, what) VALUES (?1, ?2, ?3)",
+        rusqlite::params![account, at as i64, what],
+    )
+    .unwrap();
+}
+
+/// The rows of `account`'s books in the store of `config`.
+pub fn rows(config: &std::path::Path, account: &str) -> i64 {
+    let db = rusqlite::Connection::open(config.join("stablehand.db")).unwrap();
+    db.query_row(
+        "SELECT count(*) FROM books WHERE account = ?1",
+        [account],
+        |row| row.get(0),
+    )
+    .unwrap()
+}

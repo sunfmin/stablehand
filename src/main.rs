@@ -103,7 +103,7 @@ enum Cmd {
     /// ## What the child gets
     ///
     /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared. With `--home <dir>`, the home variable is `<dir>`, and a bound account's login files (`stablehand credential`) are linked into it.
-    /// - The account's name, never a value, in `{const:ACCOUNT_VAR}`: its status line (`stablehand statusline`) books and shows that account's windows.
+    /// - The account's name, never a value, in `{const:ACCOUNT_VAR}`: its status line (`stablehand statusline`) shows that account's windows.
     /// - Its engine's kept command (`stablehand command show`), unless `--bare`: with no command, the kept command starts; a command of the engine's program gets the kept command's arguments right after its program, before its own (`stablehand run claude -p hi` starts `claude --dangerously-skip-permissions -p hi`), and the kept program's path where it names the bare program. A command of another program (`--engine`'s wrapper) gets none. An engine with none kept starts as given, or bare.
     /// - The model: where the command names none, the engine's model flag and the picked model are put after its program (`claude --model opus -p hi`). dsh takes none: its profile names it.
     /// - The terminal, as stablehand's. stablehand waits for it: its exit code is stablehand's, and a signal that ends it ends stablehand the same way. A signal a process sends stablehand (`kill -TERM`) is passed on to it; the terminal's (^C) reach it themselves.
@@ -115,9 +115,9 @@ enum Cmd {
     /// Nothing started, `{"error", "code"}` on stdout: none picked (`none_picked`, exit 1, with `pick`'s `until` and `why`); arguments with no command (`stablehand run -- -p hi`: they mean something else to each engine), a command of no engine without `--engine`, engines that differ, `--home` for a bound claude-code account (Claude Code replaces a linked login with a copy when it refreshes it, docs/adr/0002), a `--home` holding a login file that is no link to the account's (`bad_run`, exit 1); an account no session may start on (`no_session`, exit {const:EXIT_USAGE}).
     #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
     Run(run::Asked),
-    /// Claude Code's status line command: books the session's rate limits as a reading of the account.
+    /// Claude Code's status line command: shows the session's account's windows from the books.
     ///
-    /// Claude Code runs it with its session's JSON on stdin; its `rate_limits` (`five_hour`, `seven_day`: `used_percentage`, `resets_at`) are booked as a reading of the session's account, as `stablehand read` books one, when they differ from the books' latest entry. It asks no engine and reaches no network itself, and never waits on one. Set it in `~/.claude/settings.json`:
+    /// Claude Code runs it with its session's JSON on stdin. It books nothing: a reading is only what the engine's server answers, through `stablehand read` (docs/adr/0007), and the stdin's `rate_limits` are left unread (they are the session's last answer's, of no time of their own). It asks no engine and reaches no network itself, and never waits on one. Set it in `~/.claude/settings.json`:
     ///
     /// `"statusLine": {"type": "command", "command": "stablehand statusline --then 'bash \"$HOME/.claude/statusline.sh\"'"}`
     ///
@@ -127,13 +127,13 @@ enum Cmd {
     ///
     /// ## What it answers
     ///
-    /// One line for the status bar, `claude-felix · 5h 24% resets in 4h 12m · 7d 41% resets in 6d 6h`, exit 0: each window with how long until it resets, where it says. With no `rate_limits` given (a `claude setup-token` session is given none, nor is one before its first answer), the windows are the books' latest, as `stablehand status` shows them, each with its age past ten minutes (`7d 70% (3h ago)`, `reset` once it has reset since); an account with none booked, its name alone. With no account, nothing is booked and the line is empty (with `--then`, the person's line alone). With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte, and its stdout and exit are the answer: a person's own status line keeps working.
+    /// One line for the status bar, `claude-felix · 5h 24% resets in 4h 12m · 7d 41% resets in 6d 6h`, exit 0: the books' latest windows, as `stablehand status` shows them, each with how long until it resets, where it says, and its age past ten minutes (`7d 70% (3h ago)`, `reset` once it has reset since); an account with none booked, its name alone. With no account, no read starts and the line is empty (with `--then`, the person's line alone). With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte, and its stdout and exit are the answer: a person's own status line keeps working.
     ///
     /// ## What trips you up
     ///
-    /// With no `rate_limits` given, and no reading or try of the account in the last ten minutes, it starts `stablehand read --now <account>` detached (a process group of its own, no stdin, stdout or stderr) and answers from the books as they are; the next refresh shows the new reading. At most one such read of an account runs at a time: it holds `reading-<account>.lock` beside the register, let go when it ends, however it ends. A `claude setup-token` account's read spends one smallest-model turn of its quota: at most about 6 an hour while its sessions' bars refresh. A refused credential starts none.
+    /// With no reading or try of the account in the last ten minutes, it starts `stablehand read --now <account>` detached (a process group of its own, no stdin, stdout or stderr) and answers from the books as they are; the next refresh shows the new reading. At most one such read of an account runs at a time: it holds `reading-<account>.lock` beside the register, let go when it ends, however it ends. A `claude setup-token` account's read spends one smallest-model turn of its quota: at most about 6 an hour while its sessions' bars refresh. A refused credential starts none.
     ///
-    /// It never refuses, so the bar always has a line: an account not kept, one not claude-code's, or a register it cannot open books nothing, and the line says why (with `--then`, stderr does).
+    /// It never refuses, so the bar always has a line: for an account not kept, one not claude-code's, or a register it cannot open, the line says why (with `--then`, stderr does).
     #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
     Statusline {
         /// The claude-code account the session runs on; default `${const:ACCOUNT_VAR}`, which `stablehand run` sets, else the one kept at the session's config dir.
