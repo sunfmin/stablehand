@@ -28,8 +28,9 @@ turn is small enough to ask every hour.
   when usage answered a portable token HTTP 429 (`retry-after` about an
   hour) three reads running while the question read its windows.
 - It is asked at most once an hour (`stablehand read`'s wait), unless
-  `--now`; the status line starts one such read at most every ten
-  minutes, so at most about 6 an hour while its bars refresh.
+  `--now`; the status line, which books nothing itself (ADR 0007),
+  starts one such read at most every ten minutes, whatever its stdin
+  gives, so at most about 6 an hour while its bars refresh.
 - Each read says `read_by` and `spent_turn`, so a caller sees the spend.
 
 ## Evidence

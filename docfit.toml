@@ -9,3 +9,4 @@
 "docs/adr/0004-a-setup-token-is-read-by-one-question.md" = "adr"
 "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md" = "adr"
 "docs/adr/0006-portable-accounts-are-added-by-hand.md" = "adr"
+"docs/adr/0007-a-reading-is-only-the-server-s.md" = "adr"

@@ -1716,14 +1716,32 @@ fn the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none()
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(b.calls(), 1, "{}", b.log());
 
-    // With rate_limits on stdin nothing starts, though no books were kept.
-    b.portable("claude-other");
+    // Fresh books start none with rate_limits on stdin either.
     let given = include_str!("statusline/rate-limits.json");
-    let (line, _) = b.statusline(&["--account", "claude-other"], given);
-    assert_eq!(
-        support::unclocked(&line),
-        "claude-other · 5h 24% · 7d 41%\n"
-    );
+    b.statusline(&args, given);
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(b.calls(), 1, "{}", b.log());
+
+    // Books past ten minutes: a read starts though stdin gives rate_limits,
+    // which are neither booked nor shown (a reading is only the server's).
+    b.portable("claude-other");
+    let config = b.root.join("config");
+    let at = now() - 11 * 60;
+    support::book_reading(
+        &config,
+        "claude-other",
+        at,
+        &[("seven_day", 40.0, now() + 86_400)],
+    );
+    let other = ["--account", "claude-other"];
+    let (line, _) = b.statusline(&other, given);
+    assert_eq!(
+        support::unclocked(&line),
+        "claude-other · 7d 40% (11m ago)\n"
+    );
+    b.until("the stale books' read asks curl", || b.calls() == 2);
+    b.until("the reading is booked", || {
+        support::unclocked(&b.statusline(&other, given).0) == "claude-other · 5h 22% · 7d 52%\n"
+    });
+    assert_eq!(support::rows(&config, "claude-other"), 2);
 }

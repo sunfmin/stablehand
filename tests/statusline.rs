@@ -1,72 +1,66 @@
 //! `statusline`, run through the binary as Claude Code runs it, on stdin
 //! samples of what Claude Code gives its status line command
-//! (tests/statusline/*.json; their `resets_at` set in 2100, so that the
+//! (tests/statusline/*.json), its books those of a reading booked as
+//! `stablehand read` books one (their `resets_at` set in 2100, so that the
 //! windows have not reset when the test reads them).
 mod support;
 use serde_json::{Value, json};
-use support::{Register, unclocked};
+use support::{Register, book_reading, now, rows, unclocked};
 
 const RATE_LIMITS: &str = include_str!("statusline/rate-limits.json");
 const NO_RATE_LIMITS: &str = include_str!("statusline/no-rate-limits.json");
-
-fn window<'a>(account: &'a Value, name: &str) -> &'a Value {
-    let windows = account["windows"].as_array().unwrap();
-    windows
-        .iter()
-        .find(|w| w["name"] == name)
-        .unwrap_or_else(|| panic!("no {name} in {account}"))
-}
 
 fn status(r: &Register, name: &str) -> Value {
     r.ok(&["status", name])["accounts"][0].clone()
 }
 
+/// Books a reading of `name` now: its five_hour 23.5% used, its seven_day
+/// 41.2%, what `stablehand read` would have answered.
+fn read_now(r: &Register, name: &str) {
+    let windows = [
+        ("five_hour", 23.5, 4102444800),
+        ("seven_day", 41.2, 4102963200),
+    ];
+    book_reading(&r.dir, name, now(), &windows);
+}
+
 #[test]
-fn the_status_line_books_its_rate_limits_and_prints_one_line() {
+fn the_status_line_books_nothing_and_prints_the_books_in_one_line() {
     let r = Register::new("statusline-books");
     r.ok(&["account", "add", "claude-felix", "--engine", "claude-code"]);
+    read_now(&r, "claude-felix");
     let args = ["statusline", "--account", "claude-felix"];
 
-    let (code, line) = r.raw(&args, &[], RATE_LIMITS);
-    assert!(
-        line.starts_with("claude-felix · 5h 24% resets in "),
-        "{line}"
-    );
-    assert_eq!(
-        (code, unclocked(&line).as_str()),
-        (0, "claude-felix · 5h 24% · 7d 41%\n")
-    );
-    let s = status(&r, "claude-felix");
-    let five = window(&s, "five_hour");
-    assert_eq!(
-        (&five["used_percent"], &five["resets_at"], &five["source"]),
-        (&json!(23.5), &json!("2100-01-01T00:00:00Z"), &json!("read"))
-    );
-    let seven = window(&s, "seven_day");
-    assert_eq!(
-        (&seven["used_percent"], &seven["resets_at"]),
-        (&json!(41.2), &json!("2100-01-07T00:00:00Z"))
-    );
-    assert_eq!(s["windows"].as_array().unwrap().len(), 2, "{s}");
+    // rate_limits on stdin, lower than the books (an idle session's last
+    // answer, hours old): the line is the books', and they gain no entry.
+    let stale = RATE_LIMITS
+        .replace("\"used_percentage\":23.5", "\"used_percentage\":5")
+        .replace("\"used_percentage\":41.2", "\"used_percentage\":30");
+    assert_ne!(stale, RATE_LIMITS);
+    for stdin in [&stale[..], RATE_LIMITS, NO_RATE_LIMITS] {
+        let (code, line) = r.raw(&args, &[], stdin);
+        assert!(
+            line.starts_with("claude-felix · 5h 24% resets in "),
+            "{line}"
+        );
+        assert_eq!(
+            (code, unclocked(&line).as_str()),
+            (0, "claude-felix · 5h 24% · 7d 41%\n")
+        );
+    }
+    assert_eq!(rows(&r.dir, "claude-felix"), 1);
+    let used: Vec<_> = (status(&r, "claude-felix")["windows"].as_array().unwrap())
+        .iter()
+        .map(|w| w["used_percent"].clone())
+        .collect();
+    assert_eq!(used, [json!(23.5), json!(41.2)]);
 
-    // A session that has had no answer yet gives no rate_limits: the line
-    // is the account's latest books, and the books keep what they had.
-    let (code, line) = r.raw(&args, &[], NO_RATE_LIMITS);
-    assert_eq!(
-        (code, unclocked(&line).as_str()),
-        (0, "claude-felix · 5h 24% · 7d 41%\n")
-    );
-    assert_eq!(status(&r, "claude-felix"), s);
-    // An account with no books yet: its name alone.
+    // An account with no books yet: its name alone, and rate_limits on
+    // stdin book nothing for it either.
     r.ok(&["account", "add", "claude-new", "--engine", "claude-code"]);
-    let (code, line) = r.raw(&["statusline", "--account", "claude-new"], &[], "{}");
+    let (code, line) = r.raw(&["statusline", "--account", "claude-new"], &[], RATE_LIMITS);
     assert_eq!((code, line.as_str()), (0, "claude-new\n"));
-
-    // A reading lifts a limit booked without a reset, as `read` does.
-    r.ok(&["limit", "claude-felix"]);
-    assert_eq!(status(&r, "claude-felix")["pace"], "used_up");
-    r.raw(&args, &[], RATE_LIMITS);
-    assert_eq!(status(&r, "claude-felix")["limit"], Value::Null);
+    assert_eq!(status(&r, "claude-new")["windows"], json!([]));
 }
 
 #[test]
@@ -81,10 +75,7 @@ fn then_hands_the_same_stdin_to_the_person_s_own_line() {
     );
     // Byte for byte: no newline added, the UTF-8 as it came.
     assert_eq!((code, line.as_str()), (0, stdin));
-    assert_eq!(
-        window(&status(&r, "claude-felix"), "five_hour")["used_percent"],
-        23.5
-    );
+    assert_eq!(status(&r, "claude-felix")["windows"], json!([]));
 
     // Its exit is the person's line's.
     let (code, line) = r.raw(
@@ -133,6 +124,7 @@ fn an_account_it_cannot_book_still_gets_a_line() {
 fn the_account_is_stablehand_run_s_where_no_account_is_named() {
     let r = Register::new("statusline-env");
     r.ok(&["account", "add", "claude-felix", "--engine", "claude-code"]);
+    read_now(&r, "claude-felix");
     let env = [("STABLEHAND_ACCOUNT", "claude-felix")];
     let (code, line) = r.raw(&["statusline"], &env, RATE_LIMITS);
     assert_eq!(
@@ -188,6 +180,7 @@ fn booked(r: &Register, name: &str) -> bool {
 fn with_no_account_named_it_is_the_one_kept_at_the_session_s_config_dir() {
     let r = Register::new("statusline-found");
     let home = kept_at_homes(&r);
+    read_now(&r, "claude-code-2");
     let (code, line) = r.raw(&["statusline"], &[("HOME", &home)], RATE_LIMITS);
     assert_eq!(
         (code, unclocked(&line).as_str()),
@@ -197,6 +190,7 @@ fn with_no_account_named_it_is_the_one_kept_at_the_session_s_config_dir() {
 
     let r = Register::new("statusline-found-dir");
     let home = kept_at_homes(&r);
+    read_now(&r, "claude-work");
     let work = r.path("work");
     let link = r.path("link");
     std::os::unix::fs::symlink(&work, &link).unwrap();

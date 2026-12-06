@@ -255,16 +255,13 @@ fn a_session_is_counted_while_it_runs_and_signals_pass_through() {
     let r = kept()("run-sessions");
     // Its five-hour window 60% used two thirds in: at its rate one session
     // ends it 90% used, two run it out (the pace counts those running).
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-    let limits = format!(
-        r#"{{"rate_limits":{{"five_hour":{{"used_percentage":60,"resets_at":{}}}}}}}"#,
-        now + 6000
+    let now = support::now();
+    support::book_reading(
+        &r.dir,
+        "claude-felix",
+        now,
+        &[("five_hour", 60.0, now + 6000)],
     );
-    let (code, _) = r.raw(&["statusline", "--account", "claude-felix"], &[], &limits);
-    assert_eq!(code, 0);
     assert!(takes(&r), "none running: it takes one");
     let hold = r.path("hold");
     let pids = r.path("pid");

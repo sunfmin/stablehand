@@ -1,0 +1,40 @@
+{
+  "tree": "14d2db60d3fd917cf569130301d9a1f4c9012a03+d1fba762150c532c",
+  "picker": "codex:01a24b71-2233-7d52-878c-05f6e2e7f943:default",
+  "author": "claude-code:c1410bb0-28ff-5644-a942-b74885dd0345:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/books.rs:534:30: replace > with >= in read_after",
+        "why": "The refresh test uses eleven-minute-old books and may miss a read delayed at the exact ten-minute cutoff.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/statusline.rs:177:28: replace > with >= in line",
+        "why": "The bar tests cover fresh and eleven-minute-old readings, leaving room for an age label to appear at exactly ten minutes.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/time.rs:65:24: replace > with >= in until",
+        "why": "The replacement bar test uses far-future resets, leaving open whether a countdown still appears in the exact second a window resets.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/readers/claude_code.rs:246:21: replace * with + in minutes",
+        "why": "The seeded fixtures supply their own seven-day duration, and the detached refresh test checks usage percentages without checking the duration the server reader assigns.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "src/books_tests.rs:660: a_reading_is_news_unless_the_books_end_on_the_same_one",
+      "tests/statusline.rs:25: the_status_line_books_its_rate_limits_and_prints_one_line"
+    ]
+  },
+  "added_lines": 12
+}

@@ -1,13 +1,11 @@
-//! `statusline`: Claude Code's status line command as a reader. It books
-//! the `rate_limits` Claude Code gives on stdin as a reading of one
-//! account, and prints the status bar's line, or hands the same stdin to
-//! the person's own status line command and lets it print. Local only: no
-//! network, so it is as fast as the bar needs. Where Claude Code gives no
-//! windows (a `claude setup-token` session's never does), it starts
-//! `stablehand read` detached to keep the books fresh, and does not wait.
-use crate::account::{Account, Engine};
-use crate::books::{self, Entry, What, Window};
-use crate::readers::claude_code;
+//! `statusline`: Claude Code's status line command. It prints the status
+//! bar's line from one account's books, or hands its stdin to the person's
+//! own status line command and lets it print. It books nothing: a reading
+//! is only the engine's server's (docs/adr/0007). Local only: no network,
+//! so it is as fast as the bar needs. Where the books are stale it starts
+//! `stablehand read` detached to keep them fresh, and does not wait.
+use crate::account::Engine;
+use crate::books;
 use crate::store::Store;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -21,24 +19,23 @@ pub const ACCOUNT_VAR: &str = "STABLEHAND_ACCOUNT";
 /// where Claude Code gives none, read again.
 const FRESH_SECS: u64 = 10 * 60;
 
-/// Reads stdin, books its windows as a reading of `account` (else
-/// [`ACCOUNT_VAR`]'s, else the [`session_s`]), and prints the line:
-/// `then`'s, run by `sh -c` on the same stdin with the account in
-/// [`ACCOUNT_VAR`], where given, exiting as it does. With no account,
-/// nothing is booked and stablehand's line is empty. A fault in booking
-/// never takes the line away: the line says it, or with `then` stderr does.
+/// Prints the line of `account` (else [`ACCOUNT_VAR`]'s, else the
+/// [`session_s`]): `then`'s, run by `sh -c` on the same stdin with the
+/// account in [`ACCOUNT_VAR`], where given, exiting as it does. With no
+/// account, no read starts and stablehand's line is empty. A fault in the
+/// books never takes the line away: the line says it, or with `then`
+/// stderr does.
 pub fn run(account: Option<String>, then: Option<&str>) -> ExitCode {
     let account = account.or_else(|| std::env::var(ACCOUNT_VAR).ok());
     let account = account.filter(|a| !a.is_empty()).or_else(session_s);
-    // What could not be read is as good as not given: nothing to book.
+    // What could not be read is as good as not given: `then` gets none.
     let mut stdin = Vec::new();
     let _ = std::io::stdin().read_to_end(&mut stdin);
-    let windows = claude_code::statusline(&stdin);
     let Some(then) = then else {
         let line = match &account {
             None => String::new(),
             Some(account) => {
-                match shown(account, &windows).and_then(|s| Ok(line(account, &s, crate::now()?))) {
+                match shown(account).and_then(|s| Ok(line(account, &s, crate::now()?))) {
                     Ok(line) => line,
                     Err(fault) => format!("stablehand: {fault}"),
                 }
@@ -47,8 +44,8 @@ pub fn run(account: Option<String>, then: Option<&str>) -> ExitCode {
         println!("{}", line.replace('\n', " "));
         return ExitCode::SUCCESS;
     };
-    // The person's line starts first, so that booking adds nothing to its
-    // time. Its exit is the answer's; 127, as sh's for a command not
+    // The person's line starts first, so that reading the books adds
+    // nothing to its time. Its exit is the answer's; 127, as sh's for a command not
     // found, where /bin/sh could not be run.
     let mut sh = Command::new("/bin/sh");
     match &account {
@@ -59,7 +56,7 @@ pub fn run(account: Option<String>, then: Option<&str>) -> ExitCode {
         let mut pipe = child.stdin.take();
         // A line that reads none of its stdin closes the pipe: no fault.
         let feed = std::thread::spawn(move || pipe.as_mut().map(|p| p.write_all(&stdin)));
-        if let Some(Err(fault)) = account.map(|a| shown(&a, &windows)) {
+        if let Some(Err(fault)) = account.map(|a| shown(&a)) {
             eprintln!("stablehand: {fault}");
         }
         let _ = feed.join();
@@ -93,20 +90,21 @@ fn session_s() -> Option<String> {
 }
 
 /// One window as the bar shows it: its name, its use (none once it has
-/// reset since it was read), its reading's age in seconds, where booked,
-/// and when it resets, where it says.
+/// reset since it was read), its reading's age in seconds, and when it
+/// resets, where it says.
 type Shown = (String, Option<f64>, Option<u64>, Option<u64>);
 
-/// Books `windows` of `name`, and answers what the bar shows: `windows`,
-/// or with none given, the books' latest as `stablehand status` has them,
-/// a read of the account started where they are past [`FRESH_SECS`].
-fn shown(name: &str, windows: &[Window]) -> Result<Vec<Shown>, String> {
-    let (store, a) = book(name, windows)?;
-    if !windows.is_empty() {
-        let given = windows
-            .iter()
-            .map(|w| (w.name.clone(), Some(w.used_percent), None, w.resets_at));
-        return Ok(given.collect());
+/// What the bar shows of `name`: the books' latest windows, as `stablehand
+/// status` has them, a read of the account started where they are past
+/// [`FRESH_SECS`].
+fn shown(name: &str) -> Result<Vec<Shown>, String> {
+    let store = Store::open()?;
+    let a = crate::kept(&store, name).map_err(|r| r.text)?;
+    if a.engine != Engine::ClaudeCode {
+        return Err(format!(
+            "`{name}` is a {} account: the status line shows claude-code's; name a claude-code account with --account",
+            a.engine.name()
+        ));
     }
     let now = crate::now()?;
     let status = books::status(&crate::usage::book_of(&store, &a)?, now);
@@ -123,26 +121,6 @@ fn shown(name: &str, windows: &[Window]) -> Result<Vec<Shown>, String> {
         )
     });
     Ok(booked.collect())
-}
-
-/// Books `windows` as a reading of `name` now, where they are news;
-/// answers the store and the account.
-fn book(name: &str, windows: &[Window]) -> Result<(Store, Account), String> {
-    let store = Store::open()?;
-    let a = crate::kept(&store, name).map_err(|r| r.text)?;
-    if a.engine != Engine::ClaudeCode {
-        return Err(format!(
-            "`{name}` is a {} account: the status line books claude-code's; name a claude-code account with --account",
-            a.engine.name()
-        ));
-    }
-    if windows.is_empty() || !books::is_news(&store.entries(name)?, windows) {
-        return Ok((store, a));
-    }
-    let at = crate::now()?;
-    let what = What::Read(windows.to_vec());
-    store.book(name, &Entry { at, what })?;
-    Ok((store, a))
 }
 
 /// Starts `stablehand read --now <name>` detached, in a process group of
