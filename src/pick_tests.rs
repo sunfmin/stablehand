@@ -716,6 +716,29 @@ fn a_sole_five_hour_is_no_long_window_and_still_runs_out() {
 }
 
 #[test]
+fn an_engine_of_only_short_windows_or_none_of_known_length_is_picked_by_what_is_left() {
+    // Read three hours ago, so no rate decides; the one resetting first
+    // has least left, and waits.
+    for minutes in [Some(300), None] {
+        let short = |name: &'static str, used: f64, resets_in: u64| {
+            let mut w = window("five_hour", used, NOW + resets_in * MINUTE);
+            w.minutes = minutes;
+            let entries = [Entry {
+                at: NOW - 180 * MINUTE,
+                what: What::Read(vec![w]),
+            }];
+            acct(name, &entries, NOW)
+        };
+        let accounts = [short("soon", 60.0, 30), short("later", 20.0, 110)];
+        assert_eq!(
+            pick(&accounts, STOP_PERCENT, NOW),
+            Pick::Account("later".into()),
+            "{minutes:?}"
+        );
+    }
+}
+
+#[test]
 fn a_long_window_that_runs_out_before_its_reset_passes_over_nothing() {
     // 85% of the week used, 26 hours from its reset: 101% at its rate.
     let a = week_left("claude-code-2", 85.0, Some(26));

@@ -1,0 +1,7 @@
+{
+  "tree": "ec70a6d96566403908c766422c9515931566309f+d1fba762150c532c",
+  "picker": "codex:01a24f92-0d23-7ee2-ac7b-b152c654bf7f:default",
+  "author": "claude-code:87c13abf-97a3-5252-96d9-60943ebf788c:opus",
+  "none": "The diff adds a regression test and promise metadata, with no production logic changes or listed mutants.",
+  "added_lines": 20
+}
