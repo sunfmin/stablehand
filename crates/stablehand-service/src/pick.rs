@@ -18,10 +18,7 @@ use crate::books::{self, Status, WindowStatus};
 use serde::Serialize;
 use std::cmp::Reverse;
 
-/// How much of any window an account may have used and still take a new
-/// session, in percent, unless `--stop-percent` says (Guild's
-/// `STOP_PERCENT`, Felix 2026-11-16).
-pub const STOP_PERCENT: u8 = 90;
+pub use stablehand_core::request::STOP_PERCENT;
 
 /// How long before its reset a long window ([`long_window`]) stops at
 /// [`NEAR_RESET_STOP_PERCENT`] instead of the stop percent, in seconds:

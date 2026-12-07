@@ -10,36 +10,10 @@ use crate::refusal::{Code, Refused};
 use crate::store::Store;
 use crate::usage;
 use serde_json::{Value, json};
+use stablehand_core::request::Asked;
 use std::path::Path;
 use std::process::{Command, ExitCode, ExitStatus};
 use std::sync::atomic::{AtomicI32, Ordering};
-
-/// What `run` was asked.
-#[derive(clap::Args)]
-pub struct Asked {
-    /// The engine, where the command is not its program.
-    #[arg(long, value_enum, verbatim_doc_comment)]
-    pub engine: Option<Engine>,
-    /// Start on this account only.
-    #[arg(long, verbatim_doc_comment)]
-    pub account: Option<String>,
-    /// Start on this model only, by the id its engine starts it with.
-    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new(), verbatim_doc_comment)]
-    pub model: Option<String>,
-    /// The engine's home: its home variable set to it, a bound account's login files linked into it; made if missing.
-    #[arg(long, verbatim_doc_comment)]
-    pub home: Option<String>,
-    /// Start without the engine's kept command (`stablehand command show`): its bare program, or the command as given.
-    #[arg(long, verbatim_doc_comment)]
-    pub bare: bool,
-    /// The engine's command and its arguments, after `--` where they start with `-`.
-    #[arg(
-        trailing_var_arg = true,
-        allow_hyphen_values = true,
-        verbatim_doc_comment
-    )]
-    pub command: Vec<String>,
-}
 
 fn bad(text: impl Into<String>) -> Refused {
     Refused::new(Code::BadRun, text)
