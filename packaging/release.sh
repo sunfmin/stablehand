@@ -6,7 +6,7 @@
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             build aarch64 and x86_64 with the tag's version
-#                             stamped (build.rs, STABLEHAND_RELEASE; Cargo.toml is
+#                             stamped (crates/stablehand-service/build.rs, STABLEHAND_RELEASE; Cargo.toml is
 #                             not edited), `lipo -create` them, check the
 #                             universal binary says the version: <outdir> holds
 #                             `stablehand` and the formula `stablehand.rb`, its url and
@@ -77,7 +77,7 @@ toolchain() {
 # release builds the development form.
 build() {
     toolchain
-    # build.rs takes a set STABLEHAND_RELEASE, even an empty one, as the version.
+    # crates/stablehand-service/build.rs takes a set STABLEHAND_RELEASE, even an empty one, as the version.
     if [ -n "$1" ]; then export STABLEHAND_RELEASE="$1"; else unset STABLEHAND_RELEASE; fi
     slices=
     for target in $TARGETS; do

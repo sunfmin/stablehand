@@ -1,0 +1,40 @@
+{
+  "tree": "db8eb40cb34666e9d8b77a02b231323b09af4f38+d1fba762150c532c",
+  "picker": "codex:01a24fbf-6c24-7331-8aff-624c87536b3a:default",
+  "author": "claude-code:e205ef19-c1e6-5d11-b5d0-773404d89da3:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-service/src/lib.rs:509:5: replace default_homes -> String with String::new()",
+        "why": "The manual completeness check can pass after substituting an empty string for the default-home list.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/lib.rs:750:43: replace && with || in agy_home",
+        "why": "Model validation can pass with only a local agy account in the fixture, masking selection of an earlier local account for another engine or a remote agy account.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/run.rs:64:31: replace match guard m != c with true in run",
+        "why": "Tests that specify the model in only one place miss the case where stablehand's flag and the child command name the same model.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/scan.rs:309:39: replace match guard *m == machine with true in scan",
+        "why": "Local-only scan fixtures can miss a remote registration claiming a login discovered on this machine.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline.rs:190:14: replace match guard s < 3_600 with true in age",
+        "why": "Tests that check refresh behavior or show recent readings can miss a multi-hour reading age being rendered in minutes.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 5944
+}

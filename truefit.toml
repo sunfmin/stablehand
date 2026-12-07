@@ -7,8 +7,8 @@
 [contract]
 standins = ["tests/contract/fake-*"]
 
-# claude-code's reader (src/readers/claude_code.rs) asks
-# api.anthropic.com/api/oauth/usage through curl (src/curl.rs), the bearer on
+# claude-code's reader (crates/stablehand-service/src/readers/claude_code.rs) asks
+# api.anthropic.com/api/oauth/usage through curl (crates/stablehand-service/src/curl.rs), the bearer on
 # curl's stdin. Both sides answer through usage-shape, which keeps only what
 # the reader reads: curl's exit, the HTTP status, the windows' shape or the
 # error's. The real side swaps the stand-in bearers for real ones. The
@@ -87,7 +87,7 @@ env = { CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-not-a-token" }
 args = ["-p", "--model", "haiku", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--setting-sources", "", "--system-prompt", "Answer with one word.", "quota"]
 
 # The organization a claude-code token's answers name
-# (src/readers/claude_code.rs `organization`), which `account add` keeps and
+# (crates/stablehand-service/src/readers/claude_code.rs `organization`), which `account add` keeps and
 # compares with the bound logins' (a `claude setup-token` token is refused
 # user:profile): `POST /v1/messages` of an empty request through curl, the
 # bearer on curl's stdin, refused HTTP 400 before any turn. The usage
@@ -125,7 +125,7 @@ header = "anthropic-beta: oauth-2025-04-20"
 header = "anthropic-version: 2023-06-01"
 """
 
-# agy's reader (src/readers/agy.rs) runs `agy -p /usage --output-format json`
+# agy's reader (crates/stablehand-service/src/readers/agy.rs) runs `agy -p /usage --output-format json`
 # in the account's home, then `agy models` there. Both sides answer through
 # agy-shape, which keeps only what the reader reads: the exit, the status,
 # the error, each group's description's and bucket's shape; of `models`,
@@ -170,8 +170,8 @@ name = "a-home-signed-out-lists-no-model"
 fault = "signed-out"
 args = ["models"]
 env = { AGY_SHAPE_HOME = "signed-out" }
-# kimi's reader (src/readers/kimi.rs) asks api.kimi.com/coding/v1/usages
-# through curl (src/curl.rs), the bearer on curl's stdin. Both sides answer
+# kimi's reader (crates/stablehand-service/src/readers/kimi.rs) asks api.kimi.com/coding/v1/usages
+# through curl (crates/stablehand-service/src/curl.rs), the bearer on curl's stdin. Both sides answer
 # through kimi-usages-shape, which keeps only what the reader reads: curl's
 # exit, the HTTP status, the windows' shape or the error's. The real side
 # swaps the stand-in bearer for this user's Kimi Code login.
@@ -210,7 +210,7 @@ stdin = """
 header = "Authorization: Bearer <login>"
 header = "Accept: application/json"
 """
-# codex's reader (src/readers/chatgpt.rs) asks `codex app-server`
+# codex's reader (crates/stablehand-service/src/readers/chatgpt.rs) asks `codex app-server`
 # `account/rateLimits/read` on its stdin, held open until it answers;
 # codex-shape asks it so, and keeps only what the reader reads: whether primary and
 # secondary are each a window or none, or that an error says a message.
@@ -234,7 +234,7 @@ fault = "logged-out"
 env = { CODEX_HOME = "<empty>" }
 args = ["app-server"]
 
-# pi's reader (src/readers/chatgpt.rs) asks
+# pi's reader (crates/stablehand-service/src/readers/chatgpt.rs) asks
 # chatgpt.com/backend-api/wham/usage through curl, pi's bearer and its
 # login's ChatGPT-Account-Id on curl's stdin. wham-shape keeps only what the
 # reader reads; the real side swaps the stand-ins for pi's login.
@@ -296,7 +296,7 @@ fault = "not-logged-in"
 env = { PI_CODING_AGENT_DIR = "<empty>" }
 args = ["auth", "print-bearer-token", "--provider", "openai-codex"]
 
-# grok's reader (src/readers/grok.rs) asks cli-chat-proxy.grok.com/v1/billing
+# grok's reader (crates/stablehand-service/src/readers/grok.rs) asks cli-chat-proxy.grok.com/v1/billing
 # through curl, the bearer of the grok login on curl's stdin. Both sides
 # answer through grok-shape: curl's exit, the HTTP status, the credit
 # period's and the products' shape or the error's. The real side swaps
@@ -350,81 +350,82 @@ header = "x-grok-client-version: 1.0.92"
 """
 
 # Promises are made where each fact lives: the manual (the doc comments on
-# clap's types in src/main.rs, the refusal codes in src/refusal.rs; `stablehand
-# help all` prints it) and the ADRs. truefit reads src/main.rs as text, so a
+# clap's types in src/lib.rs and crates/stablehand-service/src/lib.rs, the
+# refusal codes in crates/stablehand-service/src/refusal.rs; `stablehand
+# help all` prints it) and the ADRs. truefit reads them as text, so a
 # candidate may carry `///` or code beside it: mark it by its words.
 [promises]
-sources = ["src/main.rs", "src/refusal.rs", "docs/adr/*.md"]
+sources = ["src/lib.rs", "crates/stablehand-service/src/lib.rs", "crates/stablehand-service/src/refusal.rs", "docs/adr/*.md"]
 tests = "cargo test --workspace -- --list"
 
 [[promise]]
 name = "edit-changes-only-the-terms-given"
 says = '''Change an account's terms: only those given change.'''
-source = "src/main.rs:427"
+source = "crates/stablehand-service/src/lib.rs:436"
 check = ["test add_list_show_edit_and_rm"]
 
 [[promise]]
 name = "a-refusal-writes-nothing"
 says = '''A refusal is `{"error": "…", "code": "…"}`, each fault with the line that fixes it, exit 1, and nothing written'''
-source = "src/main.rs:51"
+source = "src/lib.rs:25"
 check = ["test refusals_name_the_fix_and_write_nothing"]
 
 [[promise]]
 name = "rm-twice-same-register"
 says = '''Answers `{"name": …, "removed": true}`, or false when there was none: run twice, the same register.'''
-source = "src/main.rs:472"
+source = "crates/stablehand-service/src/lib.rs:481"
 check = ["test add_list_show_edit_and_rm"]
 why = "twice one after the other, not at once: one rm is one DELETE, and the test runs it twice and reads the register"
 
 [[promise]]
 name = "db-file-0600-dir-0700"
 says = '''the file 0600 and its directory 0700.'''
-source = "src/main.rs:54"
+source = "src/lib.rs:28"
 check = ["test the_store_is_0600_in_a_0700_directory"]
 
 [[promise]]
 name = "bearer-on-curl-s-stdin"
 says = '''A bearer goes to curl on its stdin, never on a command line, where `ps` would show it.'''
-source = "src/main.rs:205"
+source = "crates/stablehand-service/src/lib.rs:214"
 check = ["test read_books_a_bound_login_s_windows_once_an_hour_unless_now"]
 
 # tests/usage.rs read_books_a_bound_login_s_windows_once_an_hour_unless_now,
 # an_agy_account_is_read_in_its_home_a_window_per_model_group (`models`);
-# src/books_tests.rs the_account_s_pace_is_its_worst_window_s and the pace tests
+# crates/stablehand-service/src/books_tests.rs the_account_s_pace_is_its_worst_window_s and the pace tests
 [[promise]]
 name = "status-windows-and-pace"
 says = '''A window's pace is `tight` (at its recent rate it runs out before it resets), `spare` (it resets within a quarter of its length with 20% or more left), `used_up`, or `steady` (neither, or it cannot be told).'''
-source = "src/main.rs:261"
+source = "crates/stablehand-service/src/lib.rs:270"
 check = ["test read_books_a_bound_login_s_windows_once_an_hour_unless_now, an_agy_account_is_read_in_its_home_a_window_per_model_group, the_account_s_pace_is_its_worst_window_s"]
 
 [[promise]]
 name = "guild-pace-rules"
 says = '''A reading over two hours old, or a window under half used, is never tight on its own.'''
-source = "src/main.rs:261"
+source = "crates/stablehand-service/src/lib.rs:270"
 check = ["test a_reading_older_than_two_hours_makes_no_window_tight_on_its_own, a_night_s_burst_in_a_week_under_half_used_is_not_tight"]
 
 [[promise]]
 name = "scan-says-and-keeps-no-identity"
 says = '''read and compared in memory and never said: it answers, and keeps on an account it adds, the identity's hash.'''
-source = "src/main.rs:448"
+source = "crates/stablehand-service/src/lib.rs:457"
 check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones"]
 
 [[promise]]
 name = "statusline-then-byte-for-byte"
 says = '''With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte'''
-source = "src/main.rs:130"
+source = "crates/stablehand-service/src/lib.rs:116"
 check = ["test then_hands_the_same_stdin_to_the_person_s_own_line"]
 
 [[promise]]
 name = "token-on-no-argv"
 says = '''stablehand runs that command each time it needs the token and writes the token nowhere: on no child's command line, in no log, not in the register.'''
-source = "src/main.rs:43"
+source = "src/lib.rs:17"
 check = ["test a_portable_token_is_its_command_s_first_line_and_written_nowhere, a_portable_login_is_read_with_its_command_s_token_and_a_limit_booked_over_it"]
 
 [[promise]]
 name = "a-token-command-refused-names-only-the-command"
 says = '''its command exits non-zero, prints no first line or runs past the bound: the refusal names the command, never what it printed'''
-source = "src/main.rs:87"
+source = "crates/stablehand-service/src/lib.rs:73"
 check = ["test a_token_command_that_fails_prints_nothing_or_hangs_is_refused_naming_it"]
 
 # tests/login.rs a_token_command_s_refusal_is_said_in_the_pick_run_and_credential
@@ -433,43 +434,43 @@ check = ["test a_token_command_that_fails_prints_nothing_or_hangs_is_refused_nam
 [[promise]]
 name = "a-token-command-s-stderr-is-said-never-kept"
 says = '''That is said in the answer only, never booked; of a command that answers a token nothing of its stderr is kept'''
-source = "src/main.rs:87"
+source = "crates/stablehand-service/src/lib.rs:73"
 check = ["test a_token_command_s_refusal_is_said_in_the_pick_run_and_credential, a_token_command_that_succeeds_keeps_nothing_of_its_stderr"]
 
 [[promise]]
 name = "not-logged-in-names-its-login-line"
 says = '''Every refusal of an account not logged in names the line that logs it in'''
-source = "src/main.rs:43"
+source = "src/lib.rs:17"
 check = ["test each_not_logged_in_refusal_names_its_engine_s_login_line"]
 
 [[promise]]
 name = "warns-30-days-ahead"
 says = '''`warning` says from 30 days ahead to make a new token'''
-source = "src/main.rs:420"
+source = "crates/stablehand-service/src/lib.rs:429"
 check = ["test status_counts_the_days_left_and_warns_30_ahead"]
 
 [[promise]]
 name = "credential-portable-token"
 says = '''Portable: the engine's token variable (below), its value the first line the account's `--token-command` prints'''
-source = "src/main.rs:77"
+source = "crates/stablehand-service/src/lib.rs:63"
 check = ["test a_portable_account_starts_with_its_token_from_its_command"]
 
 [[promise]]
 name = "env-value-on-stdout-alone"
 says = '''Written to stdout alone: no file, and no child is given a value on its command line.'''
-source = "src/main.rs:81"
+source = "crates/stablehand-service/src/lib.rs:67"
 check = ["test a_portable_account_starts_with_its_token_from_its_command"]
 
 [[promise]]
 name = "env-refuses-exit-2"
 says = '''`credential` of an account no session may start on here: off, not logged in (its token command answers no token, its home holds no login file), with no home, bound to another machine, or of an engine with no token variable. Exit 2.'''
-source = "src/refusal.rs:15"
+source = "crates/stablehand-service/src/refusal.rs:15"
 check = ["test an_account_no_session_may_start_on_is_refused_with_its_fix"]
 
 [[promise]]
 name = "a-refused-credential-is-not-asked-again"
 says = '''A credential the engine refused (dsh: HTTP 401 or code 40003) is never asked again, `--now` or not, until the account logs in again'''
-source = "src/main.rs:197"
+source = "crates/stablehand-service/src/lib.rs:206"
 check = ["test a_refused_grant_is_not_asked_again_until_a_login, a_portable_login_is_read_with_its_command_s_token_and_a_bound_one_without_its_grant_fails, a_refused_credential_is_held_until_a_login_after_it"]
 
 # optokens is where a portable account's token is kept: its token command is
@@ -502,8 +503,8 @@ stdin = '''
 get STABLEHAND_NO_SUCH_FIELD
 '''
 
-# dsh's reader (src/readers/dsh.rs) asks DeepSeek Platform's
-# get_user_summary through curl (src/curl.rs), the grant and dsh's client
+# dsh's reader (crates/stablehand-service/src/readers/dsh.rs) asks DeepSeek Platform's
+# get_user_summary through curl (crates/stablehand-service/src/curl.rs), the grant and dsh's client
 # headers on curl's stdin. Both sides answer through balance-shape, which
 # keeps only what the reader reads: curl's exit, the HTTP status, the
 # answer's codes and the wallets' shape, never a balance. The real side
@@ -565,7 +566,7 @@ header = "x-client-platform: web"
 [[promise]]
 name = "only-a-scope-refusal-keeps-the-question"
 says = '''Only a token usage refuses its scope (HTTP 403 `oauth_scope_insufficient`: a `claude setup-token` token) is asked the question again next time, not its usage; after any other failure, the next read asks usage first again.'''
-source = "src/main.rs:207"
+source = "crates/stablehand-service/src/lib.rs:216"
 check = ["test a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usage_not_asked_again, usage_failing_otherwise_is_read_by_the_question_for_that_read_only"]
 
 # tests/usage.rs usage_failing_otherwise_is_read_by_the_question_for_that_read_only
@@ -573,31 +574,31 @@ check = ["test a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usa
 [[promise]]
 name = "usage-and-question-both-fail-to-fail"
 says = '''The read fails only if both fail, its `error` naming both, each with its fix.'''
-source = "src/main.rs:207"
+source = "crates/stablehand-service/src/lib.rs:216"
 check = ["test usage_failing_otherwise_is_read_by_the_question_for_that_read_only, a_reader_s_failure_is_booked_and_said_and_the_last_windows_kept_stale"]
 
 [[promise]]
 name = "run-names-the-child-s-account"
 says = '''The account's name, never a value, in `{const:ACCOUNT_VAR}`'''
-source = "src/main.rs:106"
+source = "crates/stablehand-service/src/lib.rs:92"
 check = ["test a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
 [[promise]]
 name = "statusline-account-from-run"
 says = '''With no account, no read starts and the line is empty'''
-source = "src/main.rs:130"
+source = "crates/stablehand-service/src/lib.rs:116"
 check = ["test the_account_is_stablehand_run_s_where_no_account_is_named, with_no_account_the_line_is_empty_of_stablehand_and_books_nothing"]
 
 [[promise]]
 name = "statusline-one-detached-read"
 says = '''At most one such read of an account runs at a time'''
-source = "src/main.rs:134"
+source = "crates/stablehand-service/src/lib.rs:120"
 check = ["test the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none"]
 
 [[promise]]
 name = "a-development-build-opens-no-host-store-unasked"
 says = '''a development build (`cargo build`, any version with `+`) refuses unless `STABLEHAND_CONFIG_DIR` is set'''
-source = "src/main.rs:54"
+source = "src/lib.rs:28"
 check = ["test only_a_released_build_opens_the_host_store_unasked"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
@@ -606,7 +607,7 @@ check = ["test only_a_released_build_opens_the_host_store_unasked"]
 [[promise]]
 name = "scan-looks-in-no-home-of-another-program-s"
 says = '''never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it.'''
-source = "src/main.rs:444"
+source = "crates/stablehand-service/src/lib.rs:453"
 check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones, a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_for_it"]
 
 # tests/scan.rs a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens
@@ -616,7 +617,7 @@ check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new
 [[promise]]
 name = "scan-finds-no-portable-token"
 says = '''A portable token is never found: it is added by hand'''
-source = "src/main.rs:444"
+source = "crates/stablehand-service/src/lib.rs:453"
 check = ["test a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens, scan_finds_one_account_per_subscription_and_add_registers_the_new_ones"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
@@ -625,7 +626,7 @@ check = ["test a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens,
 [[promise]]
 name = "an-unread-identity-is-said-never-guessed"
 says = '''An identity it cannot read is said so (`identity_unknown`), and that login is never a copy.'''
-source = "src/main.rs:448"
+source = "crates/stablehand-service/src/lib.rs:457"
 check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones, a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_for_it"]
 
 # tests/scan.rs scan_finds_one_account_per_subscription_and_add_registers_the_new_ones
@@ -634,13 +635,13 @@ check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new
 [[promise]]
 name = "scan-without-add-writes-nothing-and-renames-no-account"
 says = '''an account kept is never renamed or otherwise changed, nothing is written in a home.'''
-source = "src/main.rs:456"
+source = "crates/stablehand-service/src/lib.rs:465"
 check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones"]
 
 [[promise]]
 name = "credential-hands-the-login-alone"
 says = '''so nothing else of the account's home (a person's settings, hooks, skills) reaches the session.'''
-source = "src/main.rs:77"
+source = "crates/stablehand-service/src/lib.rs:63"
 check = ["test a_bound_account_answers_its_login_files_not_its_home, a_portable_account_starts_with_its_token_from_its_command"]
 
 # tests/credential.rs each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in
@@ -648,7 +649,7 @@ check = ["test a_bound_account_answers_its_login_files_not_its_home, a_portable_
 [[promise]]
 name = "credential-only-reads"
 says = '''It only reads, and logs nothing in.'''
-source = "src/main.rs:75"
+source = "crates/stablehand-service/src/lib.rs:61"
 check = ["test each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in"]
 
 # tests/credential.rs a_bound_account_answers_its_login_files_not_its_home,
@@ -657,56 +658,56 @@ check = ["test each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_h
 [[promise]]
 name = "credential-bound-answers-its-login-files-here-only"
 says = '''Bound: the engine's login file (below) in the account's `--home`, on its machine only'''
-source = "src/main.rs:77"
+source = "crates/stablehand-service/src/lib.rs:63"
 check = ["test a_bound_account_answers_its_login_files_not_its_home, each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in, an_account_no_session_may_start_on_is_refused_with_its_fix"]
 
 [[promise]]
 name = "agy-is-read-in-its-home-on-its-machine-no-turn"
 says = '''agy is read by `agy -p /usage --output-format json` in the account's home (`HOME` set to `--home`; the user's own without it): no model turn, no conversation made.'''
-source = "src/main.rs:215"
+source = "crates/stablehand-service/src/lib.rs:224"
 check = ["test an_agy_account_is_read_in_its_home_a_window_per_model_group, an_agy_account_portable_or_bound_elsewhere_is_not_run"]
 
 [[promise]]
 name = "kimi-is-read-with-the-account-s-bearer"
 says = '''kimi is read as Kimi Code's own `/usage` reads it: `GET api.kimi.com/coding/v1/usages`, the bearer a portable login's from its `--token-command`, a bound one's from `<home>/credentials/kimi-code.json` (its `KIMI_CODE_HOME`).'''
-source = "src/main.rs:211"
+source = "crates/stablehand-service/src/lib.rs:220"
 check = ["test read_and_status_book_a_bound_kimi_login_s_usages, a_portable_kimi_login_is_read_with_its_command_s_token, a_refused_kimi_token_keeps_the_last_windows_stale_and_waits_the_hour, a_refusal_names_its_fix"]
 
 # tests/usage.rs grok_s_credits_are_booked_its_weekly_window_and_one_per_product
 # (an expired token: `grok models` alone runs; the products' windows never
-# tight); src/readers/grok.rs the_period_is_a_window_and_each_product_one_in_its_group
+# tight); crates/stablehand-service/src/readers/grok.rs the_period_is_a_window_and_each_product_one_in_its_group
 [[promise]]
 name = "grok-refreshes-by-itself-and-a-product-is-never-paced"
 says = '''Its windows are the credit period's, `weekly`: the account's, and one per product, the product its `group` (`Api`, `GrokBuild`), each a share of the account's credits, never paced on its own.'''
-source = "src/main.rs:213"
+source = "crates/stablehand-service/src/lib.rs:222"
 check = ["test grok_s_credits_are_booked_its_weekly_window_and_one_per_product, the_period_is_a_window_and_each_product_one_in_its_group"]
 
 [[promise]]
 name = "statusline-never-refuses"
 says = '''It never refuses, so the bar always has a line'''
-source = "src/main.rs:136"
+source = "crates/stablehand-service/src/lib.rs:122"
 check = ["test an_account_it_cannot_book_still_gets_a_line"]
 
-# src/command.rs a_kept_command_is_its_engine_s_program_and_names_no_model
+# crates/stablehand-service/src/command.rs a_kept_command_is_its_engine_s_program_and_names_no_model
 # ('a b' one argument); tests/run.rs
 # an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused
 # (an open quote refused), a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s
 [[promise]]
 name = "a-kept-command-is-split-as-sh-and-run-by-no-shell"
 says = '''A command is split into words as `sh` splits it, never run through a shell.'''
-source = "src/main.rs:355"
+source = "crates/stablehand-service/src/lib.rs:364"
 check = ["test a_kept_command_is_its_engine_s_program_and_names_no_model, an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
 [[promise]]
 name = "pick-passes-over-a-limit-a-stop-and-a-run-out"
 says = '''How many sessions run on an account never passes it over by itself: they count only in that rate.'''
-source = "src/main.rs:284"
+source = "crates/stablehand-service/src/lib.rs:293"
 check = ["test a_limit_that_holds_takes_no_session_until_it_lifts, an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets, the_stop_is_a_setting, the_sessions_running_share_the_rate_one_more_adds_one_share, a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own, a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing, any_number_running_is_judged_only_by_the_windows_and_their_pace, pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out"]
 
 [[promise]]
 name = "pick-takes-the-most-left-no-reading-last-then-by-name"
 says = '''Of equal resets, and of those whose long window's reset is not known (after every one known), the one with the most left of its most used window; one with no reading in force, or only stale ones, after every one with one; of equals, the first by name.'''
-source = "src/main.rs:286"
+source = "crates/stablehand-service/src/lib.rs:295"
 check = ["test of_those_that_may_take_one_the_most_left_is_picked_and_no_reading_last, an_account_read_only_stale_comes_after_every_one_read_fresh, an_account_whose_long_window_s_reset_is_not_known_comes_after_one_known"]
 
 [[promise]]
@@ -716,64 +717,64 @@ source = "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:16"
 check = ["test the_account_whose_long_window_resets_first_is_picked_until_it_stops"]
 
 # tests/usage.rs pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus
-# (each step ranked by src/pick.rs `pick` on its own accounts, src/usage.rs)
+# (each step ranked by crates/stablehand-service/src/pick.rs `pick` on its own accounts, crates/stablehand-service/src/usage.rs)
 [[promise]]
 name = "only-a-step-s-accounts-are-ranked-by-reset"
 says = '''Only the accounts of one step are ranked so: the order across engines and models stays the order's.'''
-source = "src/main.rs:286"
+source = "crates/stablehand-service/src/lib.rs:295"
 check = ["test pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus"]
 
-# src/pick_tests.rs a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop
+# crates/stablehand-service/src/pick_tests.rs a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop
 # (a five_hour near its reset keeps the stop; a stop above 95 holds)
 [[promise]]
 name = "a-long-window-near-its-reset-stops-at-95"
 says = '''A long window (below) within 12 hours of its reset stops at 95% instead, or at `--stop-percent` where that is higher'''
-source = "src/main.rs:281"
+source = "crates/stablehand-service/src/lib.rs:290"
 check = ["test a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop"]
 why = "one pick judges the books it is given at one time; nothing in it runs at once or in an order it does not choose (the word is quota lost at a reset)"
 
-# src/pick_tests.rs a_long_window_that_runs_out_before_its_reset_passes_over_nothing
+# crates/stablehand-service/src/pick_tests.rs a_long_window_that_runs_out_before_its_reset_passes_over_nothing
 # (its five_hour still passes the account over)
 [[promise]]
 name = "a-long-window-that-runs-out-passes-over-nothing"
 says = '''one of whose windows, at its present rate shared by the sessions running and one more, runs out before it resets, its long window aside'''
-source = "src/main.rs:281"
+source = "crates/stablehand-service/src/lib.rs:291"
 check = ["test a_long_window_that_runs_out_before_its_reset_passes_over_nothing"]
 why = "one pick judges the books it is given at one time; nothing in it runs at once or in an order it does not choose (the word is quota lost at a reset)"
 
 [[promise]]
 name = "the-stop-percent-takes-an-account-out-until-it-resets"
 says = '''How much of any window, in percent, takes an account out of the pick until it resets; a long window within 12 hours of its reset, at least 95.'''
-source = "src/main.rs:314"
+source = "crates/stablehand-service/src/lib.rs:324"
 check = ["test an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets, the_stop_is_a_setting, a_long_window_within_hours_of_its_reset_stops_at_its_near_reset_stop"]
 
-# src/books_tests.rs a_reading_days_old_with_nothing_since_is_old_and_its_pace_unknown;
+# crates/stablehand-service/src/books_tests.rs a_reading_days_old_with_nothing_since_is_old_and_its_pace_unknown;
 # tests/usage.rs a_limit_without_a_window_uses_up_the_account_until_the_next_reading (none)
 [[promise]]
 name = "an-old-reading-s-pace-is-unknown"
 says = '''`reading` is `fresh`, `old` (its newest reading is over a day old: nothing it says of the windows is to be taken as now, and its pace is `unknown`; `stablehand read` it) or `none` (never read).'''
-source = "src/main.rs:257"
+source = "crates/stablehand-service/src/lib.rs:266"
 check = ["test a_reading_days_old_with_nothing_since_is_old_and_its_pace_unknown, a_limit_without_a_window_uses_up_the_account_until_the_next_reading"]
 
 [[promise]]
 name = "pick-counts-running-beside-run-s-sessions"
 says = '''`--running` is the caller's count, on this machine or wherever it knows; the sessions `stablehand run` keeps running are counted beside it, and no other.'''
-source = "src/main.rs:300"
+source = "crates/stablehand-service/src/lib.rs:309"
 check = ["test a_session_is_counted_while_it_runs_and_signals_pass_through, pick_takes_the_engine_s_usable_accounts_and_passes_over_each_by_guild_s_rules"]
 
 [[promise]]
 name = "a-model-is-judged-by-its-group-s-windows"
 says = '''an account whose windows are grouped by model (agy: `Gemini Models`, `Claude and GPT models`) is judged only by the windows of the group holding that model'''
-source = "src/main.rs:290"
+source = "crates/stablehand-service/src/lib.rs:299"
 check = ["test a_model_is_judged_by_its_group_s_windows_and_those_in_no_group, a_model_s_windows_carry_a_limit_on_them_and_not_one_on_another_group, pick_of_a_model_judges_an_agy_account_by_its_group_s_windows, pick_walks_the_order_and_a_used_up_gemini_group_falls_to_agy_s_opus"]
 
-# src/pick_tests.rs ungrouped_windows_know_no_model_and_every_one_decides;
+# crates/stablehand-service/src/pick_tests.rs ungrouped_windows_know_no_model_and_every_one_decides;
 # tests/usage.rs pick_of_a_model_judges_an_agy_account_by_its_group_s_windows
 # (gpt-9 in model_in_no_group), pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out
 [[promise]]
 name = "a-model-in-no-group-is-judged-by-every-window"
 says = '''One no group of which holds the model is judged by every window, and named in the answer's `model_in_no_group`.'''
-source = "src/main.rs:290"
+source = "crates/stablehand-service/src/lib.rs:299"
 check = ["test ungrouped_windows_know_no_model_and_every_one_decides, pick_of_a_model_judges_an_agy_account_by_its_group_s_windows, pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out"]
 
 # tests/run.rs a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s
@@ -781,19 +782,19 @@ check = ["test ungrouped_windows_know_no_model_and_every_one_decides, pick_of_a_
 [[promise]]
 name = "run-says-its-choice-in-one-line-never-a-value"
 says = '''stderr gets one line of what was chosen, `stablehand: claude-code on claude-felix (opus)`, and `, kept command` after it where the kept command was used, never a value.'''
-source = "src/main.rs:111"
+source = "crates/stablehand-service/src/lib.rs:97"
 check = ["test a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
 [[promise]]
 name = "read-at-most-once-an-hour-unless-now"
 says = '''An account is read at most once an hour: one read or tried in the last hour waits, unless `--now`.'''
-source = "src/main.rs:197"
+source = "crates/stablehand-service/src/lib.rs:206"
 check = ["test read_books_a_bound_login_s_windows_once_an_hour_unless_now"]
 
 [[promise]]
 name = "statusline-asks-no-engine-and-waits-on-none"
 says = '''It asks no engine and reaches no network itself, and never waits on one.'''
-source = "src/main.rs:120"
+source = "crates/stablehand-service/src/lib.rs:106"
 check = ["test the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none"]
 
 # tests/login.rs a_bound_home_holding_its_engines_login_file_is_logged_in
@@ -801,7 +802,7 @@ check = ["test the_status_line_starts_one_read_where_its_books_are_stale_and_wai
 [[promise]]
 name = "show-only-looks-at-the-login-file"
 says = '''The file is only looked at, never written.'''
-source = "src/main.rs:420"
+source = "crates/stablehand-service/src/lib.rs:429"
 check = ["test a_bound_home_holding_its_engines_login_file_is_logged_in"]
 
 # tests/support/mod.rs reads every answer as one JSON value (serde_json
@@ -809,7 +810,7 @@ check = ["test a_bound_home_holding_its_engines_login_file_is_logged_in"]
 [[promise]]
 name = "one-json-object-on-stdout"
 says = '''Every command but `credential` of a portable login prints one JSON object on stdout.'''
-source = "src/main.rs:51"
+source = "src/lib.rs:25"
 check = ["test help_and_version_are_text_not_refusals"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
@@ -817,13 +818,13 @@ check = ["test help_and_version_are_text_not_refusals"]
 [[promise]]
 name = "add-reads-a-token-only-to-ask-its-organization"
 says = '''the token is never said or kept, only the organization's hash.'''
-source = "src/main.rs:393"
+source = "crates/stablehand-service/src/lib.rs:402"
 check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
 [[promise]]
 name = "tokens-of-one-team-organization-are-never-copies"
 says = '''two tokens of one are no copies.'''
-source = "src/main.rs:393"
+source = "crates/stablehand-service/src/lib.rs:402"
 check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
@@ -832,7 +833,7 @@ check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_s
 [[promise]]
 name = "an-unread-organization-is-never-a-copy"
 says = '''A token whose organization was not read is kept all the same, its `identity` null and never a copy.'''
-source = "src/main.rs:393"
+source = "crates/stablehand-service/src/lib.rs:402"
 check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
 # tests/scan.rs a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so
@@ -841,7 +842,7 @@ check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_s
 [[promise]]
 name = "a-token-of-a-personal-organization-is-its-login-s-copy"
 says = '''a token of a bound login's personal organization is a copy of that login's account'''
-source = "src/main.rs:393"
+source = "crates/stablehand-service/src/lib.rs:402"
 check = ["test a_token_of_a_login_s_personal_organization_is_its_copy_and_list_says_so"]
 
 [[promise]]
@@ -851,13 +852,13 @@ says = '''the model flag is
 source = "docs/adr/0002-run-starts-the-engine-on-the-pick.md:24"
 check = ["test no_command_starts_the_order_s_pick_its_model_flag_added_or_left, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
-# src/pick_tests.rs a_sole_seven_day_is_its_account_s_long_window,
+# crates/stablehand-service/src/pick_tests.rs a_sole_seven_day_is_its_account_s_long_window,
 # a_sole_window_of_unknown_length_ranks_after_every_long_window_known (none,
 # or 12 hours: no long window), a_sole_five_hour_is_no_long_window_and_still_runs_out
 [[promise]]
 name = "a-long-window-is-known-and-over-12-hours"
 says = '''An account's long window is its longest by length (`seven_day`), where that length is known and over 12 hours: a sole `seven_day` is one, a `five_hour` never; a window of unknown length (a reader that gives none) may be the short one.'''
-source = "src/main.rs:285"
+source = "crates/stablehand-service/src/lib.rs:295"
 check = ["test a_sole_seven_day_is_its_account_s_long_window, a_sole_window_of_unknown_length_ranks_after_every_long_window_known, a_sole_five_hour_is_no_long_window_and_still_runs_out"]
 
 [[promise]]
@@ -872,7 +873,7 @@ says = '''An engine whose reader gives no lengths, or only short ones, is picked
 source = "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:48"
 check = ["test an_engine_of_only_short_windows_or_none_of_known_length_is_picked_by_what_is_left"]
 
-# src/books_tests.rs the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try;
+# crates/stablehand-service/src/books_tests.rs the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try;
 # tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
 # (fresh books start none, rate_limits on stdin or not),
 # read_books_a_bound_login_s_windows_once_an_hour_unless_now
@@ -893,7 +894,7 @@ check = ["test the_status_line_books_nothing_and_prints_the_books_in_one_line, t
 
 # tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
 # (a second bar's refresh while the read holds reading-<account>.lock starts
-# none); src/books_tests.rs the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try
+# none); crates/stablehand-service/src/books_tests.rs the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try
 [[promise]]
 name = "a-portable-token-is-asked-about-6-times-an-hour-across-its-bars"
 says = '''A portable token is asked at most about 6 times an hour across all its bars (`reading-<account>.lock`).'''

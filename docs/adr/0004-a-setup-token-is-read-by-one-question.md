@@ -17,7 +17,7 @@ turn is small enough to ask every hour.
 - Where the endpoint fails in any way (any non-2xx status, an answer with
   no window, curl failing), the account is asked the question instead in
   the same read, one turn on the smallest model with no tools, settings,
-  servers or kept session (`QUESTION` in `src/readers/claude_code.rs`), in
+  servers or kept session (`QUESTION` in `crates/stablehand-service/src/readers/claude_code.rs`), in
   a new empty config dir removed after. The read fails only if both fail,
   saying both.
 - Only a token the endpoint refuses its scope (HTTP 403
