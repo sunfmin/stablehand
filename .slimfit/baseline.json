@@ -176,6 +176,15 @@
       "function": "run (closure)",
       "hash": "87a2825036c8300b",
       "reason": "runs only in the forked child between fork and exec (pre_exec), which exec replaces before any coverage profile is written, so no test can record it; what it decides (the child starts with the signal mask stablehand had before hold_signals) is seen only in a real spawned process, never a fast test"
+    },
+    {
+      "suite": "rust",
+      "file": "src/statusline.rs",
+      "start": 157,
+      "end": 159,
+      "function": "start_read (closure)",
+      "hash": "9d51d9f4d4b9345a",
+      "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing; what it decides (the detached read inherits the flock'd descriptor) shows only by spawning a real process, which no fast test may do"
     }
   ],
   "kept_levels": [
