@@ -1,0 +1,53 @@
+{
+  "tree": "f4c8e5a3327bf5f310ebfd999788c90a340e5f05+d1fba762150c532c",
+  "picker": "codex:01a24f8e-54f9-7f12-89f5-7cb4558edc73:default",
+  "author": "claude-code:105e67fa-4648-556c-a9a3-9eadff808a81:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/books.rs:436:44: replace && with || in recent_rate",
+        "why": "The weekly histories use one window name and one reset per case, so accepting a prior reading that matches only one of the two could go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/books.rs:442:22: replace / with * in recent_rate",
+        "why": "Multiplying by elapsed time can inflate the climbing week's projection while preserving its runs-out result and leaving a flat rate at zero.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/books.rs:470:14: replace / with * in at_reset",
+        "why": "The zero-running cases check the decision and reset time, so an inflated projection could pass if the 50% case still runs out.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/books.rs:284:26: replace > with >= in status",
+        "why": "The stale-reading case is already past the cutoff, leaving the treatment of a reading exactly at OLD_AFTER unchecked by the merged cases.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/pick.rs:141:28: replace > with >= in long_window",
+        "why": "The merged fixtures use five-hour and seven-day windows, so they could miss a ranking change for a window exactly at the long-window cutoff.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "src/pick_tests.rs:95: a_window_allows_another_session_while_its_rate_with_it_lasts_to_the_reset",
+      "src/pick_tests.rs:103: a_window_that_one_more_session_would_run_out_names_its_numbers",
+      "src/pick_tests.rs:121: the_sessions_running_share_the_rate_one_more_adds_one_share",
+      "src/pick_tests.rs:133: with_none_running_a_window_allows_one_while_its_present_rate_lasts",
+      "src/pick_tests.rs:400: a_window_climbing_fast_across_two_readings_runs_out",
+      "src/pick_tests.rs:410: a_single_reading_is_paced_by_the_use_since_its_window_opened",
+      "src/pick_tests.rs:418: a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own",
+      "src/pick_tests.rs:425: a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing",
+      "src/pick_tests.rs:437: a_window_flat_across_its_readings_runs_out_of_nothing_however_early_its_use_came"
+    ]
+  },
+  "added_lines": 87
+}
