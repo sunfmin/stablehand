@@ -1,0 +1,34 @@
+{
+  "tree": "133f148961db38d8ffc8468277c24cd1b2520746+d1fba762150c532c",
+  "picker": "codex:01a24fa5-0397-7cd2-bfab-b7e66d25e21e:default",
+  "author": "claude-code:eb1016c1-56ec-5a24-8378-c40b4e21dfd4:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-core/src/time.rs:16:9: delete match arm 4 | 6 | 9 | 11 in days_in",
+        "why": "April 31 would be accepted, and the visible invalid-date cases exercise February and malformed separators.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/time.rs:93:34: replace + with - in utc",
+        "why": "Reversing the century correction shifts the computed year on March 1, 2100, while the UTC fixture stops at February 28.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/time.rs:149:38: replace + with - in offset",
+        "why": "Positive-offset fixtures have zero offset minutes, so they cannot distinguish adding minutes from subtracting them.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/time.rs:160:21: replace || with && in parse",
+        "why": "A full-length timestamp can pass with an invalid date-time separator, which the visible malformed-input cases leave untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 142
+}
