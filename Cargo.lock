@@ -246,6 +246,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "flux-rs"
+version = "0.1.0"
+source = "git+https://github.com/flux-rs/flux.git?rev=6f28665babc3ee1b37868e40e410e635985060ba#6f28665babc3ee1b37868e40e410e635985060ba"
+dependencies = [
+ "flux-attrs",
+]
+
+[[package]]
 name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -468,6 +476,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "stablehand-core"
+version = "0.1.0"
+dependencies = [
+ "flux-rs",
+]
+
+[[package]]
 name = "stablehand-service"
 version = "0.1.0"
 dependencies = [
@@ -480,6 +495,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "shell-words",
+ "stablehand-core",
 ]
 
 [[package]]
