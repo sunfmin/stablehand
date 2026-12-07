@@ -269,6 +269,7 @@ pub fn status(account: &Account, logged_in: bool, today: i64) -> Status {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn a_login_s_file_is_in_its_home_else_in_the_engine_s_default_home() {

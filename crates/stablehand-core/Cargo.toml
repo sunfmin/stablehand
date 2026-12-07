@@ -18,6 +18,3 @@ check-overflow = "strict"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(flux)'] }
-
-[dev-dependencies]
-serde_json.workspace = true

@@ -2,10 +2,13 @@
 //! usage windows (README.md, docs/adr/0001). The binary crate: it parses the
 //! command line into a `Request`, hands it to the effect crate's `handle`
 //! (crates/stablehand-service), and prints the `Answer`.
+mod cli;
+
 use agent_help::Help;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use cli::Command;
 use serde_json::json;
-use stablehand_service::{Answer, Code, Refused, Request};
+use stablehand_service::{Answer, Code, Refused};
 use std::ffi::OsString;
 use std::process::ExitCode;
 
@@ -47,7 +50,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Cmd {
     #[command(flatten)]
-    Request(Request),
+    Request(Command),
     /// Show one topic of this manual, or all of it.
     ///
     /// `stablehand help all` shows the whole manual, every command in full; without a topic it shows what `stablehand --help` does.
@@ -104,7 +107,7 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             };
             answer(text.map_err(|e| Refused::new(Code::Usage, e.to_string())))
         }
-        Cmd::Request(request) => match stablehand_service::handle(request) {
+        Cmd::Request(request) => match stablehand_service::handle(request.into()) {
             Answer::Text(text) => answer(Ok(text)),
             Answer::Refused(r) => answer(Err(r)),
             Answer::Exit(code) => code,

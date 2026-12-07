@@ -33,6 +33,7 @@ edition.workspace = true
 agent-help.workspace = true
 clap.workspace = true
 serde_json.workspace = true
+stablehand-core = { path = "crates/stablehand-core" }
 stablehand-service = { path = "crates/stablehand-service" }
 
 [dev-dependencies]

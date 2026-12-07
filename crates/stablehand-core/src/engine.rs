@@ -58,7 +58,7 @@ impl Engine {
         <Engine as clap::ValueEnum>::value_variants()
             .iter()
             .copied()
-            .find(|e| e.start()[0] == name)
+            .find(|e| e.start().first() == Some(&name))
     }
 
     /// How the engine logs in, its own way (docs/adr/0001 "Logins are the
