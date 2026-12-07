@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "An account's long window is its longest by length (each reader gives the length its engine or the window's name says), where that length is over 12 hours: a sole `seven_day` is one, a `five_hour` (always near its reset) never.",
+  "source": "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:20",
+  "why": "ADR 0007's status line, its translation, its incident and an option considered are context, not behaviour; the rest are what a read and a pick do"
+}
