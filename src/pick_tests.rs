@@ -92,51 +92,55 @@ fn why_of(entries: &[Entry], running: u32) -> String {
 // One more session against a window's rate (Guild's `Funds::runs_out`).
 
 #[test]
-fn a_window_allows_another_session_while_its_rate_with_it_lasts_to_the_reset() {
-    // 20% used in two of five hours: 50% at reset at the present rate, but
-    // under half used it runs on at no rate. One running, one more: none.
-    assert_eq!(passed_over(&five_hour(20.0, 180), 1, NOW), None);
-    assert_eq!(passed_over(&five_hour(20.0, 180), 3, NOW), None);
-}
-
-#[test]
-fn a_window_that_one_more_session_would_run_out_names_its_numbers() {
-    // 50% used in two of five hours: 125% at reset; one more of one running
-    // doubles the rest, 200%.
-    let resets = NOW + 180 * MINUTE;
-    assert_eq!(
-        passed_over(&five_hour(50.0, 180), 1, NOW),
-        Some((Reason::RunsOut, Some(resets)))
-    );
-    let why = why_of(&five_hour(50.0, 180), 1);
-    assert!(
-        why.contains("five_hour is 50% used") && why.contains("1 running") && why.contains("200%"),
-        "{why}"
-    );
-    // Under half used it runs on at no rate: nothing runs out of it.
-    assert_eq!(passed_over(&five_hour(30.0, 180), 1, NOW), None);
-}
-
-#[test]
-fn the_sessions_running_share_the_rate_one_more_adds_one_share() {
-    // 50% used in two of five hours, three running: 125%, one more adds a
-    // third of the rest, 150%.
-    assert!(why_of(&five_hour(50.0, 180), 3).contains("150%"));
-    // 54% two hours from reset, three hours open: 90% at its rate; three
-    // running, one more adds a third of the rest, 102%. Under half used,
-    // none.
-    assert!(passed_over(&five_hour(54.0, 120), 3, NOW).is_some());
-    assert_eq!(passed_over(&five_hour(40.0, 120), 3, NOW), None);
-}
-
-#[test]
-fn with_none_running_a_window_allows_one_while_its_present_rate_lasts() {
-    // The first session runs at the window's whole rate: 75% at reset.
-    assert_eq!(passed_over(&five_hour(30.0, 180), 0, NOW), None);
-    assert_eq!(
-        passed_over(&five_hour(50.0, 180), 0, NOW).map(|p| p.0),
-        Some(Reason::RunsOut)
-    );
+fn one_more_session_is_judged_by_the_window_s_rate_shared_among_those_running() {
+    // (case, five_hour's use, minutes to its reset, sessions running, what
+    // its why says where one more runs it out; none where it is picked).
+    type Case = (&'static str, f64, u64, u32, Option<&'static [&'static str]>);
+    let cases: [Case; 9] = [
+        // 20% used in two of five hours: 50% at reset at the present rate,
+        // but under half used it runs on at no rate.
+        ("20%, one running", 20.0, 180, 1, None),
+        ("20%, three running", 20.0, 180, 3, None),
+        // 50% used in two of five hours: 125% at reset; one more of one
+        // running doubles the rest, 200%.
+        (
+            "50%, one running",
+            50.0,
+            180,
+            1,
+            Some(&["five_hour is 50% used", "1 running", "200%"]),
+        ),
+        // Under half used it runs on at no rate: nothing runs out of it.
+        ("30%, one running", 30.0, 180, 1, None),
+        // Three running: one more adds a third of the rest, 150%.
+        ("50%, three running", 50.0, 180, 3, Some(&["150%"])),
+        // 54% two hours from reset, three hours open: 90% at its rate; three
+        // running, one more adds a third of the rest, 102%. Under half used,
+        // none.
+        ("54%, three running", 54.0, 120, 3, Some(&[])),
+        ("40%, three running", 40.0, 120, 3, None),
+        // None running: the first session runs at the window's whole rate,
+        // 75% at reset.
+        ("30%, none running", 30.0, 180, 0, None),
+        ("50%, none running", 50.0, 180, 0, Some(&[])),
+    ];
+    for (case, used, minutes, running, says) in cases {
+        let book = five_hour(used, minutes);
+        let resets = NOW + minutes * MINUTE;
+        let Some(says) = says else {
+            assert_eq!(passed_over(&book, running, NOW), None, "{case}");
+            continue;
+        };
+        assert_eq!(
+            passed_over(&book, running, NOW),
+            Some((Reason::RunsOut, Some(resets))),
+            "{case}"
+        );
+        let why = why_of(&book, running);
+        for said in says {
+            assert!(why.contains(said), "{case}: {why}");
+        }
+    }
 }
 
 #[test]
@@ -397,52 +401,65 @@ fn week_runs_out(book: &[Entry], now: u64) -> Option<f64> {
 }
 
 #[test]
-fn a_window_climbing_fast_across_two_readings_runs_out() {
+fn a_week_runs_out_only_at_a_fresh_pace_of_more_than_half_used() {
     let resets = NOW + 140 * 60 * MINUTE;
-    let book = [
-        said(NOW - 130 * MINUTE, &[("seven_day", 54.0, resets)]),
-        said(NOW - 10 * MINUTE, &[("seven_day", 64.0, resets)]),
-    ];
-    assert!(week_runs_out(&book, NOW).is_some());
-}
-
-#[test]
-fn a_single_reading_is_paced_by_the_use_since_its_window_opened() {
-    // 54% used 25 hours into the week: 359% at reset.
-    let resets = NOW + 143 * 60 * MINUTE;
-    let book = [said(NOW - 10 * MINUTE, &[("seven_day", 54.0, resets)])];
-    assert!(week_runs_out(&book, NOW).is_some());
-}
-
-#[test]
-fn a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own() {
-    let resets = NOW + 140 * 60 * MINUTE;
-    let book = [said(NOW - 3 * 60 * MINUTE, &[("seven_day", 64.0, resets)])];
-    assert_eq!(week_runs_out(&book, NOW), None);
-}
-
-#[test]
-fn a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing() {
-    // 15% to 24% in 7h, 78h left of a week: 108% at reset by the burst run
-    // on, yet only 24% used (sunfmin/control#1358).
-    let resets = NOW + 78 * 60 * MINUTE;
-    let book = [
-        said(NOW - 420 * MINUTE, &[("seven_day", 15.0, resets)]),
-        said(NOW - MINUTE, &[("seven_day", 24.0, resets)]),
-    ];
-    assert_eq!(week_runs_out(&book, NOW), None);
-}
-
-#[test]
-fn a_window_flat_across_its_readings_runs_out_of_nothing_however_early_its_use_came() {
     // A real account's book: seven_day at 34%, 25 hours into its week, flat.
     const WEEK_RESETS: u64 = 1_795_345_200;
-    let book = [
-        said(1_794_829_689, &[("seven_day", 34.0, WEEK_RESETS)]),
-        said(1_794_830_114, &[("seven_day", 34.0, WEEK_RESETS)]),
-        said(1_794_830_770, &[("seven_day", 34.0, WEEK_RESETS)]),
+    // (case, the week's book, read at, whether it runs out first).
+    let cases: [(&str, Vec<Entry>, u64, bool); 5] = [
+        (
+            "climbing fast across two readings",
+            vec![
+                said(NOW - 130 * MINUTE, &[("seven_day", 54.0, resets)]),
+                said(NOW - 10 * MINUTE, &[("seven_day", 64.0, resets)]),
+            ],
+            NOW,
+            true,
+        ),
+        // 54% used 25 hours into the week: 359% at reset.
+        (
+            "a single reading, paced by the use since its window opened",
+            vec![said(
+                NOW - 10 * MINUTE,
+                &[("seven_day", 54.0, NOW + 143 * 60 * MINUTE)],
+            )],
+            NOW,
+            true,
+        ),
+        (
+            "a reading older than two hours, on its own",
+            vec![said(NOW - 3 * 60 * MINUTE, &[("seven_day", 64.0, resets)])],
+            NOW,
+            false,
+        ),
+        // 15% to 24% in 7h, 78h left of a week: 108% at reset by the burst
+        // run on, yet only 24% used (sunfmin/control#1358).
+        (
+            "a night's burst in a week under half used",
+            vec![
+                said(
+                    NOW - 420 * MINUTE,
+                    &[("seven_day", 15.0, NOW + 78 * 60 * MINUTE)],
+                ),
+                said(NOW - MINUTE, &[("seven_day", 24.0, NOW + 78 * 60 * MINUTE)]),
+            ],
+            NOW,
+            false,
+        ),
+        (
+            "flat across its readings, however early its use came",
+            vec![
+                said(1_794_829_689, &[("seven_day", 34.0, WEEK_RESETS)]),
+                said(1_794_830_114, &[("seven_day", 34.0, WEEK_RESETS)]),
+                said(1_794_830_770, &[("seven_day", 34.0, WEEK_RESETS)]),
+            ],
+            1_794_830_770 + 10 * MINUTE,
+            false,
+        ),
     ];
-    assert_eq!(week_runs_out(&book, 1_794_830_770 + 10 * MINUTE), None);
+    for (case, book, now, runs_out) in cases {
+        assert_eq!(week_runs_out(&book, now).is_some(), runs_out, "{case}");
+    }
 }
 
 // A session of a model, of an account whose windows are grouped (agy's).
@@ -713,6 +730,29 @@ fn a_sole_five_hour_is_no_long_window_and_still_runs_out() {
     assert!(books::runs_out(&a.status.windows[0], 0, NOW).is_some());
     let picked = pick(&[a], STOP_PERCENT, NOW);
     assert!(matches!(&picked, Pick::None { why, .. } if why[0].reason == Reason::RunsOut));
+}
+
+#[test]
+fn an_engine_of_only_short_windows_or_none_of_known_length_is_picked_by_what_is_left() {
+    // Read three hours ago, so no rate decides; the one resetting first
+    // has least left, and waits.
+    for minutes in [Some(300), None] {
+        let short = |name: &'static str, used: f64, resets_in: u64| {
+            let mut w = window("five_hour", used, NOW + resets_in * MINUTE);
+            w.minutes = minutes;
+            let entries = [Entry {
+                at: NOW - 180 * MINUTE,
+                what: What::Read(vec![w]),
+            }];
+            acct(name, &entries, NOW)
+        };
+        let accounts = [short("soon", 60.0, 30), short("later", 20.0, 110)];
+        assert_eq!(
+            pick(&accounts, STOP_PERCENT, NOW),
+            Pick::Account("later".into()),
+            "{minutes:?}"
+        );
+    }
 }
 
 #[test]

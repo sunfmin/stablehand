@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "A portable token is asked at most about 6 times an hour across all its bars (`reading-<account>.lock`).",
+  "source": "docs/adr/0007-a-reading-is-only-the-server-s.md:46",
+  "why": "ADR 0007's status line, its translation, its incident and an option considered are context, not behaviour; the rest are what a read and a pick do"
+}

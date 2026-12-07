@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6254,
-      "test_lines": 6121,
-      "tests": 188,
+      "prod_lines": 6329,
+      "test_lines": 6127,
+      "tests": 182,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4671,
+      "covered_lines": 4733,
       "uncovered_lines": 3
     }
   },
@@ -147,6 +147,14 @@
       "commits_90d": 13,
       "commits_total": 13,
       "reason": "pick_tests.rs is pick's rule book, not a shallow module (stablehand#113): its 28 tests go through pick.rs's small pure interface only, pick (Candidate, stop percent, now -> Pick) and spent (Status, model), with the three constants; the two assertions that read the private left_percent now judge the most left through pick's ranking, so none reaches past the interface. Its helpers (window, said, five_hour, steady, acct, passed_over, why_of, limit, agy, agy_pick, week_left) only build books and read one Passed. Its size is the count of rules pick keeps (rate with one more session, the stop and the near-reset stop, limits, bars, the ranking by long window reset then most left, stale and unknown readings, model groups), each tested at its bound; its churn is each rule landing with its test. pick.rs itself (259 lines, two functions over Candidate/Pick hiding passed, long_window, left_percent and the rank) is already deep. Splitting the tests would move rules apart, not deepen anything; as books_tests.rs was kept."
+    },
+    {
+      "suite": "rust",
+      "file": "src/books.rs",
+      "prod_lines": 374,
+      "commits_90d": 15,
+      "commits_total": 15,
+      "reason": "Deep already: the books' every rule (limits, staleness, recent rate, pace, read-again) sits behind status/runs_out/read_next/read_after over plain data, with no I/O; its tests go only through that interface. Its 90-day churn added domain facts (balances, read_by, window groups and models, reading age), each landing inside status() without widening the interface; nothing shallow, pass-through or scattered to deepen."
     }
   ],
   "kept_spans": [
@@ -176,6 +184,15 @@
       "function": "run (closure)",
       "hash": "87a2825036c8300b",
       "reason": "runs only in the forked child between fork and exec (pre_exec), which exec replaces before any coverage profile is written, so no test can record it; what it decides (the child starts with the signal mask stablehand had before hold_signals) is seen only in a real spawned process, never a fast test"
+    },
+    {
+      "suite": "rust",
+      "file": "src/statusline.rs",
+      "start": 157,
+      "end": 159,
+      "function": "start_read (closure)",
+      "hash": "9d51d9f4d4b9345a",
+      "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing; what it decides (the detached read inherits the flock'd descriptor) shows only by spawning a real process, which no fast test may do"
     }
   ],
   "kept_levels": [
@@ -184,12 +201,18 @@
       "metric": "uncovered_lines",
       "level": 98.0,
       "reason": "The rise from 22 to 98 bought every feature landed since 2026-11-24 (readers for claude-code, chatgpt, kimi, grok, dsh, agy; pick; run; statusline; scan): src grew from 844 to 9131 lines, so the uncovered share fell from ~2.6% to ~1.1%. What stays uncovered is error-mapping closures on IO faults, panic arms in tests' failure branches, and code that runs only against the real host (hostname, signal re-raise); the uncovered idle task works the spans down one by one."
+    },
+    {
+      "suite": "rust",
+      "metric": "test_seconds",
+      "level": 7.138,
+      "reason": "The rise is day one: stablehand#1-#21 on 2026-11-24 built the tool and its suite, 2 tests/0.004s to 127 tests/~7s (most of them integration tests that spawn the binary against engine stand-ins, ~37ms each). Since 2026-11-25 it peaked at 13.3s (174 tests), came back to 6.3-7.1s and has held there for 12 days at 184-189 tests; the reference window is that bootstrap day, not a regression. The slowest test is 0.38s of 7s, so no single test carries it."
     }
   ],
   "measured": {
     "rust": {
       "uncovered_lines": 90,
-      "test_seconds": 7.138
+      "test_seconds": 9.267
     }
   }
 }

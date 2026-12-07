@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "A reading is only what the engine's server answers, through its reader (`stablehand read`: the usage endpoint, else the question of ADR 0004).",
+  "source": "docs/adr/0007-a-reading-is-only-the-server-s.md:31",
+  "why": "ADR 0007's status line, its translation, its incident and an option considered are context, not behaviour; the rest are what a read and a pick do"
+}
