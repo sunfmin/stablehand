@@ -147,6 +147,14 @@
       "commits_90d": 13,
       "commits_total": 13,
       "reason": "pick_tests.rs is pick's rule book, not a shallow module (stablehand#113): its 28 tests go through pick.rs's small pure interface only, pick (Candidate, stop percent, now -> Pick) and spent (Status, model), with the three constants; the two assertions that read the private left_percent now judge the most left through pick's ranking, so none reaches past the interface. Its helpers (window, said, five_hour, steady, acct, passed_over, why_of, limit, agy, agy_pick, week_left) only build books and read one Passed. Its size is the count of rules pick keeps (rate with one more session, the stop and the near-reset stop, limits, bars, the ranking by long window reset then most left, stale and unknown readings, model groups), each tested at its bound; its churn is each rule landing with its test. pick.rs itself (259 lines, two functions over Candidate/Pick hiding passed, long_window, left_percent and the rank) is already deep. Splitting the tests would move rules apart, not deepen anything; as books_tests.rs was kept."
+    },
+    {
+      "suite": "rust",
+      "file": "src/books.rs",
+      "prod_lines": 374,
+      "commits_90d": 15,
+      "commits_total": 15,
+      "reason": "Deep already: the books' every rule (limits, staleness, recent rate, pace, read-again) sits behind status/runs_out/read_next/read_after over plain data, with no I/O; its tests go only through that interface. Its 90-day churn added domain facts (balances, read_by, window groups and models, reading age), each landing inside status() without widening the interface; nothing shallow, pass-through or scattered to deepen."
     }
   ],
   "kept_spans": [
