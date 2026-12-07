@@ -850,3 +850,52 @@ says = '''the model flag is
   added only where the command names no model.'''
 source = "docs/adr/0002-run-starts-the-engine-on-the-pick.md:24"
 check = ["test no_command_starts_the_order_s_pick_its_model_flag_added_or_left, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
+
+# src/pick_tests.rs a_sole_seven_day_is_its_account_s_long_window,
+# a_sole_window_of_unknown_length_ranks_after_every_long_window_known (none,
+# or 12 hours: no long window), a_sole_five_hour_is_no_long_window_and_still_runs_out
+[[promise]]
+name = "a-long-window-is-known-and-over-12-hours"
+says = '''An account's long window is its longest by length (`seven_day`), where that length is known and over 12 hours: a sole `seven_day` is one, a `five_hour` never; a window of unknown length (a reader that gives none) may be the short one.'''
+source = "src/main.rs:285"
+check = ["test a_sole_seven_day_is_its_account_s_long_window, a_sole_window_of_unknown_length_ranks_after_every_long_window_known, a_sole_five_hour_is_no_long_window_and_still_runs_out"]
+
+[[promise]]
+name = "a-long-window-is-the-longest-over-12-hours"
+says = '''An account's long window is its longest by length (each reader gives the length its engine or the window's name says), where that length is over 12 hours: a sole `seven_day` is one, a `five_hour` (always near its reset) never.'''
+source = "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:20"
+check = ["test a_sole_seven_day_is_its_account_s_long_window, a_sole_window_of_unknown_length_ranks_after_every_long_window_known, a_sole_five_hour_is_no_long_window_and_still_runs_out"]
+
+[[promise]]
+name = "no-long-window-is-picked-by-what-is-left"
+says = '''An engine whose reader gives no lengths, or only short ones, is picked by what is left, as before.'''
+source = "docs/adr/0005-a-pick-spends-first-the-quota-that-resets-soonest.md:48"
+check = ["test an_engine_of_only_short_windows_or_none_of_known_length_is_picked_by_what_is_left"]
+
+# src/books_tests.rs the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try;
+# tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
+# (fresh books start none, rate_limits on stdin or not),
+# read_books_a_bound_login_s_windows_once_an_hour_unless_now
+[[promise]]
+name = "a-token-is-asked-once-an-hour-the-status-line-every-ten-minutes"
+says = '''It is asked at most once an hour (`stablehand read`'s wait), unless `--now`; the status line, which books nothing itself (ADR 0007), starts one such read at most every ten minutes, whatever its stdin gives'''
+source = "docs/adr/0004-a-setup-token-is-read-by-one-question.md:30"
+check = ["test the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try, the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none, read_books_a_bound_login_s_windows_once_an_hour_unless_now"]
+
+# tests/statusline.rs the_status_line_books_nothing_and_prints_the_books_in_one_line
+# (rate_limits on stdin: no entry booked, the line the books');
+# tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
+[[promise]]
+name = "a-reading-is-only-the-server-s"
+says = '''A reading is only what the engine's server answers, through its reader'''
+source = "docs/adr/0007-a-reading-is-only-the-server-s.md:31"
+check = ["test the_status_line_books_nothing_and_prints_the_books_in_one_line, the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none"]
+
+# tests/usage.rs the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none
+# (a second bar's refresh while the read holds reading-<account>.lock starts
+# none); src/books_tests.rs the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try
+[[promise]]
+name = "a-portable-token-is-asked-about-6-times-an-hour-across-its-bars"
+says = '''A portable token is asked at most about 6 times an hour across all its bars (`reading-<account>.lock`).'''
+source = "docs/adr/0007-a-reading-is-only-the-server-s.md:46"
+check = ["test the_status_line_starts_one_read_where_its_books_are_stale_and_waits_on_none, the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try"]

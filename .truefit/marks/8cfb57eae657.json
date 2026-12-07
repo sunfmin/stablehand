@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Status: accepted, 2026-12-06 (Felix, control-center session: \"我觉得这个量只从服务端读取了。\"",
+  "source": "docs/adr/0007-a-reading-is-only-the-server-s.md:3",
+  "why": "ADR 0007's status line, its translation, its incident and an option considered are context, not behaviour; the rest are what a read and a pick do"
+}

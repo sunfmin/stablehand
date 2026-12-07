@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "On 2026-12-06 a pick started a session on `claude-nate-ultra` at 12:02:14Z, and its first turn answered `You've hit your weekly limit`. Its books, the seven_day window's `resets_at` the same in every row:",
+  "source": "docs/adr/0007-a-reading-is-only-the-server-s.md:12",
+  "why": "ADR 0007's status line, its translation, its incident and an option considered are context, not behaviour; the rest are what a read and a pick do"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "/// /// Of the rest, the one whose long window resets first: quota that expires soonest is spent first (docs/adr/0005). An account's long window is its longest by length (`seven_day`), where that length is known and over 12 hours: a sole `seven_day` is one, a `five_hour` never; a window of unknown length (a reader that gives none) may be the short one.",
+  "source": "src/main.rs:285",
+  "why": "ADR 0007's status line, its translation, its incident and an option considered are context, not behaviour; the rest are what a read and a pick do"
+}
