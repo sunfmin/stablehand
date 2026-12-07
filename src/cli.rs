@@ -560,4 +560,13 @@ mod tests {
                    "home": null, "bare": true, "line": ["claude", "-p", "hi"]})
         );
     }
+
+    #[test]
+    fn a_running_count_names_its_account_and_a_number() {
+        for bad in ["=2", "a", "a=x"] {
+            let parsed = Cli::try_parse_from(["stablehand", "pick", "--running", bad]);
+            let refused = parsed.err().map(|e| e.to_string()).unwrap_or_default();
+            assert!(refused.contains("is no count"), "{bad}: {refused}");
+        }
+    }
 }
