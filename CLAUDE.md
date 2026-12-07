@@ -3,8 +3,11 @@
 One home for agent engine accounts: their logins and their usage windows.
 See `README.md`; the words are in `GLOSSARY.md`, the decisions in `docs/adr/`.
 
-`./gate.sh` (fmt, clippy, tests via `slimfit check`, the release dry run,
-`truefit contract`) must pass before anything lands.
+`./gate.sh` (fmt, Flux via `./verify.sh --gate`, clippy, tests via `slimfit
+check`, the release dry run, `truefit contract`) must pass before anything
+lands. What is decided with no I/O lives in a pure crate under `crates/`,
+every function of it proved by Flux: none trusted or ignored
+(`agent-cli help flux`).
 
 Each change follows `slimfit next`'s loop and the rule for its mutants in
 `slimfit help factorium` (run `slimfit help` for the rest). Each engine

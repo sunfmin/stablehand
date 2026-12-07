@@ -3,7 +3,10 @@
 set -e
 cd "$(dirname "$0")"
 cargo fmt --all --check
-cargo clippy --all-targets --quiet -- -D warnings
+# Flux, first and alone: every function of every pure crate checked, none
+# trusted or ignored (verify.sh's own comment says how).
+./verify.sh --gate
+cargo clippy --workspace --all-targets --quiet -- -D warnings
 # The tests, measured against .slimfit/baseline.json.
 slimfit check
 # The release build: both arches, universal, the formula.

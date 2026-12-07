@@ -14,7 +14,7 @@ mod run;
 mod scan;
 mod statusline;
 mod store;
-mod time;
+use stablehand_core::time;
 mod usage;
 // build.rs runs it to stamp the version; compiled here too, for its tests.
 #[cfg_attr(not(test), allow(dead_code))]
