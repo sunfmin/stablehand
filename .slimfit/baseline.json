@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 5985,
-      "test_lines": 6523,
-      "tests": 182,
+      "prod_lines": 6181,
+      "test_lines": 6590,
+      "tests": 184,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4437,
+      "covered_lines": 4489,
       "uncovered_lines": 3
     }
   },
@@ -161,24 +161,6 @@
     },
     {
       "suite": "rust",
-      "file": "crates/stablehand-service/src/run.rs",
-      "start": 322,
-      "end": 331,
-      "function": "passed_on",
-      "hash": "e54af99de07184b6",
-      "reason": "The signal path of passed_on: it raises the child's ending signal on stablehand itself, so the process dies before coverage is written, and an in-process test would kill the test runner. The binary test a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs) asserts what it decides: stablehand ends by the child's SIGTERM."
-    },
-    {
-      "suite": "rust",
-      "file": "crates/stablehand-service/src/run.rs",
-      "start": 122,
-      "end": 124,
-      "function": "run (closure)",
-      "hash": "87a2825036c8300b",
-      "reason": "runs only in the forked child between fork and exec (pre_exec), which exec replaces before any coverage profile is written, so no test can record it; what it decides (the child starts with the signal mask stablehand had before hold_signals) is seen only in a real spawned process, never a fast test"
-    },
-    {
-      "suite": "rust",
       "file": "crates/stablehand-service/src/statusline.rs",
       "start": 157,
       "end": 159,
@@ -203,8 +185,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 84,
-      "test_seconds": 7.734
+      "uncovered_lines": 83,
+      "test_seconds": 8.713
     }
   }
 }

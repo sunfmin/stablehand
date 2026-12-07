@@ -1,0 +1,10 @@
+{
+  "tree": "10255c44ad4bfa4f0f28b434855f137cf02d23cd+fa0c87766138e986",
+  "lines": 202,
+  "serves": "stablehand#186",
+  "considered": "Keeping clap's derives on the core Request (one tree, no conversion), as commit 25610f7 did; deriving the core types from the clap ones by a macro; declaring a [[departure]] from handle instead",
+  "reviewer": "codex:01a2507b-1827-7623-bfca-3b0aa54be707:default",
+  "author": "claude-code:aeb1c925-50ee-5e25-839f-2e3bdb80dce5:opus",
+  "cut": "In crates/stablehand-core/src/request.rs, reuse the clap enums and --running parser from src/cli.rs, adding the Serde derives and tags to those same enums as the change already does for Asked and Terms. In src/cli.rs, delete the duplicate enums and From conversions. In src/lib.rs, parse the shared Request directly and pass it to handle, preserving the CLI help, flag behavior, and JSON shape.",
+  "answer": "Not made: it is the change's first version (25610f7), and ./verify.sh --gate refuses it: Flux fails with an internal compiler error on clap's Subcommand derive (update_from_arg_matches_mut of OrderCmd, CommandCmd, AccountCmd; still so with their unit variants made Show {} / List {}), and the gate allows no trusted or ignored function nor code hidden behind not(flux). So clap's tree stays in the binary and maps to the serde-only core Request, as agent-cli's own skeleton does; Asked, Terms, Engine and Field keep clap's Args/ValueEnum derives in core, which Flux checks (332 checked, 0 trusted)."
+}

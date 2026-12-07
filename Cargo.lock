@@ -472,6 +472,7 @@ dependencies = [
  "libc",
  "rusqlite",
  "serde_json",
+ "stablehand-core",
  "stablehand-service",
 ]
 
@@ -479,7 +480,9 @@ dependencies = [
 name = "stablehand-core"
 version = "0.1.0"
 dependencies = [
+ "clap",
  "flux-rs",
+ "serde",
 ]
 
 [[package]]

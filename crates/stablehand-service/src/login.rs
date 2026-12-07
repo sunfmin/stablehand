@@ -130,7 +130,7 @@ pub fn written(path: &Path) -> Option<u64> {
 }
 
 /// Where `a`'s engine's login file is in `home`: the one list of login
-/// files ([`crate::account::Login::file`]), read by [`login_file`] and
+/// files ([`stablehand_core::engine::Login::file`]), read by [`login_file`] and
 /// [`credential`] alike.
 fn in_home(a: &Account, home: &str) -> std::path::PathBuf {
     Path::new(home).join(a.engine.login().file)

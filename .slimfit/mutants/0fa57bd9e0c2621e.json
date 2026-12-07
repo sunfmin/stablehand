@@ -1,0 +1,34 @@
+{
+  "tree": "10255c44ad4bfa4f0f28b434855f137cf02d23cd+fa0c87766138e986",
+  "picker": "codex:01a2507a-bebb-79e3-b89b-2d4fe5f339ce:default",
+  "author": "claude-code:aeb1c925-50ee-5e25-839f-2e3bdb80dce5:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-core/src/engine.rs:61:41: replace == with != in Engine::of_program",
+        "why": "The moved lookup now compares the first start word, and tests that supply an explicit engine can miss wrong inference from an executable path.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/engine.rs:46:9: replace Engine::model_flags -> &'static[&'static str] with Vec::leak(Vec::new())",
+        "why": "A child can still launch when the model flag is silently omitted, so exit-only checks can miss that the picked model never reaches it.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/engine.rs:107:30: replace == with != in Engine::login",
+        "why": "Bound login tests can pass without checking that Claude Code alone gets a portable token variable.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/engine.rs:22:9: replace Engine::name -> String with \"xyzzy\".into()",
+        "why": "The new request JSON tests use Serde's engine spelling directly and can pass while names produced for CLI output are wrong.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 491
+}
