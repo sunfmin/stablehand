@@ -1,0 +1,18 @@
+[package]
+name = "stablehand-core"
+description = "What stablehand decides with no I/O: the calendar"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+flux-rs.workspace = true
+
+# `cargo flux` (through ../../verify.sh) checks every function of this crate,
+# and ../../gate.sh fails unless none is trusted or ignored.
+[package.metadata.flux]
+enabled = true
+check-overflow = "strict"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(flux)'] }
