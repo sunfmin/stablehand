@@ -347,7 +347,8 @@ mod tests {
 
     #[test]
     fn the_question_s_windows_are_its_last_rate_limit_event_s_unified_windows() {
-        let recorded = include_str!("../../tests/contract/recorded/claude-code-question.jsonl");
+        let recorded =
+            include_str!("../../../../tests/contract/recorded/claude-code-question.jsonl");
         let got = stream(Some(0), recorded, &portable(), ReadBy::Question).unwrap();
         let shown: Vec<_> = got
             .iter()

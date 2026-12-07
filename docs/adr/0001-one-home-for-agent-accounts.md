@@ -8,7 +8,7 @@ An agent account's facts had four homes: mytokens' `agent-account-*`
 entries, factorium's account code, Guild's ledger crate, and afkconvoy's
 window readers, each reading a different part. On 2026-11-24 every engine
 Felix uses answered its usage on this Mac, live, with no model turn
-(`src/readers/`), by endpoints none documents for outside use.
+(`crates/stablehand-service/src/readers/`), by endpoints none documents for outside use.
 
 ## Decision
 

@@ -460,6 +460,18 @@ name = "stablehand"
 version = "0.1.0"
 dependencies = [
  "agent-help",
+ "clap",
+ "libc",
+ "rusqlite",
+ "serde_json",
+ "stablehand-service",
+]
+
+[[package]]
+name = "stablehand-service"
+version = "0.1.0"
+dependencies = [
+ "agent-help",
  "base64",
  "clap",
  "libc",
