@@ -2,10 +2,11 @@
 
 [gate]
 fast = "./gate.sh"
-# Set as `agent-cli help gate` says. Measured 2026-12-08: 120s cold, from an
-# empty target under `factorium worker exclusive`, at load 411 to 351; the
-# slowest of the last 60 landings' gates 165s, at load 414 to 335. The limit
-# is about twice the slower.
+# Set as `agent-cli help gate` says. Measured 2026-12-08, the load average in %
+# of the 18 cores (factorium's `load`): 120s cold, from an empty target under
+# `factorium worker exclusive`, at 411% to 351% (74 to 63 in `uptime`); the
+# slowest of the last 60 landings' gates 165s, at 414% to 335% (75 to 60). The
+# limit is about twice the slower.
 fast_limit = 360
 slow = "./gate.sh"
 slow_limit = 360
