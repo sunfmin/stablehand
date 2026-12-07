@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6254,
+      "prod_lines": 6275,
       "test_lines": 6121,
-      "tests": 188,
+      "tests": 181,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4671,
+      "covered_lines": 4696,
       "uncovered_lines": 3
     }
   },
@@ -97,6 +97,30 @@
       "test": "stablehand::bin/stablehand::books::tests::the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try",
       "hash": "e80a55b8842863f5",
       "reason": "Asserts read_after with a 10-minute interval for the status line; the other test asserts read_next's hour: a different function and bound, no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::bin/stablehand::pick::tests::a_sole_window_of_unknown_length_ranks_after_every_long_window_known",
+      "hash": "841a803d9a4155c5",
+      "reason": "Its assertion (an account whose only window is of unknown or 12h length ranks after a known week) is in no other test; its setup (a sole short window against a week_left) shares nothing with a_sole_seven_day's three-account step, so a merge would only bundle two ranking rules and hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::bin/stablehand::pick::tests::an_account_read_only_stale_comes_after_every_one_read_fresh",
+      "hash": "46e1041b09462972",
+      "reason": "Its assertion (an account whose last reading failed ranks after a fresh one, however much it has left) is in no other test; its setup (a stale book against a steady one, picked among two) shares nothing with the one-account session-pacing test it was paired with."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::bin/stablehand::pick::tests::of_several_windows_that_run_out_the_soonest_to_reset_is_said",
+      "hash": "e2f4eda57f49f863",
+      "reason": "Its assertion (of a five_hour and a week both running out, the sooner reset is the until said) is in no other test; a_sole_five_hour checks one window running out, so folding them would mix two rules and hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::bin/stablehand::pick::tests::the_account_whose_long_window_resets_first_is_picked_until_it_stops",
+      "hash": "8d3d57abfe6a8196",
+      "reason": "Its assertions (Felix's 2026-11-28 step: the earliest week reset is picked until it stops, three steps) are in no other test; a_sole_seven_day builds a different account set (accounts with no five_hour), so the setups conflict and a merge would hide which step failed."
     }
   ],
   "kept_files": [
@@ -189,7 +213,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 90,
-      "test_seconds": 7.138
+      "test_seconds": 6.997
     }
   }
 }
