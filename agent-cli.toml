@@ -1,0 +1,8 @@
+# stablehand is a tool made by hand, before `agent-cli new`: no skeleton, no
+# capability (`agent-cli help alignment`). Its SQLite register is its own,
+# kept on rusqlite, not the runtime's store. It is released for macOS alone:
+# `packaging/release.sh` builds the two Apple targets and its formula
+# `depends_on :macos`.
+name = "stablehand"
+with = []
+release = "macos"
