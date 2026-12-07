@@ -184,6 +184,12 @@
       "metric": "uncovered_lines",
       "level": 98.0,
       "reason": "The rise from 22 to 98 bought every feature landed since 2026-11-24 (readers for claude-code, chatgpt, kimi, grok, dsh, agy; pick; run; statusline; scan): src grew from 844 to 9131 lines, so the uncovered share fell from ~2.6% to ~1.1%. What stays uncovered is error-mapping closures on IO faults, panic arms in tests' failure branches, and code that runs only against the real host (hostname, signal re-raise); the uncovered idle task works the spans down one by one."
+    },
+    {
+      "suite": "rust",
+      "metric": "test_seconds",
+      "level": 7.138,
+      "reason": "The rise is day one: stablehand#1-#21 on 2026-11-24 built the tool and its suite, 2 tests/0.004s to 127 tests/~7s (most of them integration tests that spawn the binary against engine stand-ins, ~37ms each). Since 2026-11-25 it peaked at 13.3s (174 tests), came back to 6.3-7.1s and has held there for 12 days at 184-189 tests; the reference window is that bootstrap day, not a regression. The slowest test is 0.38s of 7s, so no single test carries it."
     }
   ],
   "measured": {
