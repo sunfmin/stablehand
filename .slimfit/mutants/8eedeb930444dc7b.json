@@ -1,0 +1,46 @@
+{
+  "tree": "eb55ae617cf1e50d7ac8b663e732033d4e648ae0+d1fba762150c532c",
+  "picker": "codex:01a25637-5ba1-7be3-a584-08868c542f35:default",
+  "author": "claude-code:63d45d92-1d99-5620-9ce4-62f359ca612d:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-service/src/login.rs:125:5: replace written -> Option<u64> with None",
+        "why": "The merged credential test checks the file path and alias, and account show checks the path and login state, leaving the file's write timestamp unasserted.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline.rs:177:28: replace > with >= in line",
+        "why": "The merged account-selection cases strip clock text, leaving the rendering decision at exact equality exposed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-core/src/time.rs:112:24: replace > with >= in until",
+        "why": "The refusal assertions cover a lift far in the future and a missing lift time, leaving a lift exactly at the current time untested by those cases.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/books.rs:467:39: replace < with <= in at_reset",
+        "why": "The pace cases described in the diff leave room for the at-reset projection to take the wrong branch at exact equality.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/books.rs:284:26: replace > with >= in status",
+        "why": "The merged status-line fixture uses a fresh reading, so it would miss a reading becoming old one tick early at exactly OLD_AFTER.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/credential.rs:56: a_bound_account_answers_its_login_files_not_its_home",
+      "tests/statusline.rs:124: the_account_is_stablehand_run_s_where_no_account_is_named"
+    ]
+  },
+  "added_lines": 0
+}
