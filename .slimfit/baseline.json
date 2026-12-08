@@ -176,6 +176,15 @@
       "function": "passed_on",
       "hash": "e54af99de07184b6",
       "reason": "The child ended by a signal, so stablehand raises it on itself and dies of it: a process that dies of a signal writes no coverage. What it decides is asserted through the binary by a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs: stablehand's own status is SIGTERM); in the test's process it would end the test."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/stablehand-service/src/run.rs",
+      "start": 96,
+      "end": 98,
+      "function": "run (closure)",
+      "hash": "87a2825036c8300b",
+      "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing. What it decides (the signals held are the child's again) is asserted by a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s (tests/run.rs: got=USR2)."
     }
   ],
   "kept_levels": [
