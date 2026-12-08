@@ -449,8 +449,20 @@ fn a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_
         "{}",
         r.stderr()
     );
-    // An engine with no kept command starts as today.
-    assert_eq!(run(&r, &["codex"], &[]).0, 0);
+    // An engine with no kept command starts as today. Its session, which the
+    // store here refuses to drop, is said to be kept; the exit is the child's.
+    let db = rusqlite::Connection::open(r.dir.join("stablehand.db")).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER held BEFORE DELETE ON sessions BEGIN SELECT RAISE(FAIL, 'held'); END",
+    )
+    .unwrap();
+    assert_eq!(run(&r, &["codex"], &[("FAKE_EXIT", "5")]).0, 5);
     let line = started(&r);
     assert!(line.starts_with("codex  CODEX_HOME="), "{line}");
+    let said = r.stderr();
+    let last = said.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("stablehand: its session is still kept") && last.contains("held"),
+        "{said}"
+    );
 }
