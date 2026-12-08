@@ -1,17 +1,21 @@
 #!/bin/sh
 # A stand-in of each program packaging/release.sh's cut runs (gh, git, rustup,
-# cargo, lipo, ruby, sleep, curl, codesign), linked under the program's name. Appends its
+# cargo, lipo, ruby, sleep, date, curl, codesign), linked under the program's name. Appends its
 # argv to $FAKE_ARGV_LOG; its state is files in $FAKE_STATE: `tag` while
-# origin holds the tag, `dispatched` once release.yml was run, and `views`,
-# the answers `gh run view` gives, one a poll (the last one again once
+# origin holds the tag, `clock`, the seconds `sleep` adds to and `date` reads,
+# `run`, the newest run's id (42, and one more each time release.yml is run
+# again), and `views`, the answers `gh run view` gives, one a poll (the last one again once
 # they are used up): `500` fails as GitHub's API does, any other line is
-# what `--jq` would print. What the tap published is stablehand 1.2.3, signed,
+# what `--jq` would print. $FAKE_JOBS is what `--jq` prints of any run's jobs, a
+# line each: id, runner's id, steps run; its first read fails. What the tap published is stablehand 1.2.3, signed,
 # but for what $FAKE_PUBLISHED names: `old` (the formula still says 1.2.2),
 # `other` (the formula's sha256 is another archive's), `unsigned` (ad hoc).
 me=$(basename "$0")
-[ "$me" = sleep ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
+[ "$me" = sleep ] || [ "$me" = date ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
 state=${FAKE_STATE:?}
 case "$me $1 $2" in
+"sleep "*) echo $(($(cat "$state/clock") + $1)) >"$state/clock" ;;
+"date "*) cat "$state/clock" ;;
 "rustup which"*) echo "$(dirname "$0")/cargo" ;;
 "cargo build"*)
     for a; do
@@ -55,8 +59,17 @@ case "$me $1 $2" in
         printf 'Authority=Developer ID Application: Example (ABCDE12345)\nTeamIdentifier=ABCDE12345\n' >&2
     fi
     ;;
-"gh workflow run"*) : >"$state/dispatched" ;;
-"gh run list"*) [ ! -e "$state/dispatched" ] || echo 42 ;;
+"gh api repos/sunfmin/homebrew-tap/actions/runs/"*)
+    [ -e "$state/read" ] || {
+        : >"$state/read"
+        echo "HTTP 502: Bad Gateway" >&2
+        exit 1
+    }
+    [ -z "${FAKE_JOBS:-}" ] || echo "$FAKE_JOBS"
+    ;;
+"gh api repos/sunfmin/homebrew-tap/check-runs/"*) echo "release: failure: what GitHub says of $2" ;;
+"gh workflow run"*) echo $(($(cat "$state/run" 2>/dev/null || echo 41) + 1)) >"$state/run" ;;
+"gh run list"*) [ ! -e "$state/run" ] || cat "$state/run" ;;
 "gh run view"*)
     case "$*" in *--log-failed*) exit 0 ;; esac
     answer=$(head -n1 "$state/views")
