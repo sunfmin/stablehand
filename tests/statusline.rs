@@ -48,6 +48,16 @@ fn the_status_line_books_nothing_and_prints_the_books_in_one_line() {
             (0, "claude-felix · 5h 24% · 7d 41%\n")
         );
     }
+    // With no --account, the account is the one `stablehand run` names.
+    let env = [("STABLEHAND_ACCOUNT", "claude-felix")];
+    for stdin in [RATE_LIMITS, "{}"] {
+        let (code, line) = r.raw(&["statusline"], &env, stdin);
+        assert_eq!(
+            (code, unclocked(&line).as_str()),
+            (0, "claude-felix · 5h 24% · 7d 41%\n"),
+            "$STABLEHAND_ACCOUNT's, on {stdin}"
+        );
+    }
     assert_eq!(rows(&r.dir, "claude-felix"), 1);
     let used: Vec<_> = (status(&r, "claude-felix")["windows"].as_array().unwrap())
         .iter()
@@ -56,9 +66,11 @@ fn the_status_line_books_nothing_and_prints_the_books_in_one_line() {
     assert_eq!(used, [json!(23.5), json!(41.2)]);
 
     // An account with no books yet: its name alone, and rate_limits on
-    // stdin book nothing for it either.
+    // stdin book nothing for it either. --account outranks
+    // $STABLEHAND_ACCOUNT.
     r.ok(&["account", "add", "claude-new", "--engine", "claude-code"]);
-    let (code, line) = r.raw(&["statusline", "--account", "claude-new"], &[], RATE_LIMITS);
+    let named = ["statusline", "--account", "claude-new"];
+    let (code, line) = r.raw(&named, &env, RATE_LIMITS);
     assert_eq!((code, line.as_str()), (0, "claude-new\n"));
     assert_eq!(status(&r, "claude-new")["windows"], json!([]));
 }
@@ -118,28 +130,6 @@ fn an_account_it_cannot_book_still_gets_a_line() {
         stdin,
     );
     assert_eq!((code, line.as_str()), (0, "mine\n"));
-}
-
-#[test]
-fn the_account_is_stablehand_run_s_where_no_account_is_named() {
-    let r = Register::new("statusline-env");
-    r.ok(&["account", "add", "claude-felix", "--engine", "claude-code"]);
-    read_now(&r, "claude-felix");
-    let env = [("STABLEHAND_ACCOUNT", "claude-felix")];
-    let (code, line) = r.raw(&["statusline"], &env, RATE_LIMITS);
-    assert_eq!(
-        (code, unclocked(&line).as_str()),
-        (0, "claude-felix · 5h 24% · 7d 41%\n")
-    );
-    let (code, line) = r.raw(&["statusline"], &env, "{}");
-    assert_eq!(
-        (code, unclocked(&line).as_str()),
-        (0, "claude-felix · 5h 24% · 7d 41%\n")
-    );
-    // --account outranks it.
-    r.ok(&["account", "add", "claude-other", "--engine", "claude-code"]);
-    let (code, line) = r.raw(&["statusline", "--account", "claude-other"], &env, "{}");
-    assert_eq!((code, line.as_str()), (0, "claude-other\n"));
 }
 
 #[test]

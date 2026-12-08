@@ -52,35 +52,6 @@ fn a_portable_account_starts_with_its_token_from_its_command() {
     );
 }
 
-#[test]
-fn a_bound_account_answers_its_login_files_not_its_home() {
-    let r = Register::new("credential-bound");
-    let home = r.path("homes/it's chatgpt");
-    r.ok(&[
-        "account",
-        "add",
-        "chatgpt",
-        "--engine",
-        "codex",
-        "--machine",
-        "mini",
-        "--home",
-        &home,
-    ]);
-    std::fs::create_dir_all(&home).unwrap();
-    std::fs::write(format!("{home}/auth.json"), "{}").unwrap();
-    let files = json!([{"path": format!("{home}/auth.json"), "as": "auth.json"}]);
-    let want = json!({"name": "chatgpt", "login": "bound", "files": files});
-    // No `export` lines: the session's home is its caller's, so there is no
-    // variable to set; the answer is the same object with or without --json.
-    for args in [
-        &["credential", "chatgpt"][..],
-        &["credential", "chatgpt", "--json"],
-    ] {
-        assert_eq!(r.ok(args), want, "{args:?}");
-    }
-}
-
 /// Each engine's login file, under its home, as the engines' login facts
 /// name it: what a caller links, and what makes a bound home logged in.
 const LOGIN_FILES: &[(&str, &str)] = &[
@@ -98,7 +69,7 @@ fn each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in() {
     let r = Register::new("credential-files");
     let help = r.raw(&["credential", "--help"], &[], "").1;
     for (engine, file) in LOGIN_FILES {
-        let home = r.path(&format!("homes/{engine}"));
+        let home = r.path(&format!("homes/it's {engine}"));
         let add = ["account", "add", engine, "--engine", engine];
         r.ok(&[&add[..], &["--machine", "mini", "--home", &home]].concat());
         // Its home without the file: not logged in, and no credential.
@@ -112,11 +83,15 @@ fn each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in() {
         let show = r.ok(&["account", "show", engine]);
         assert_eq!(show["logged_in"], true, "{engine}: {show}");
         assert_eq!(show["login_file"]["path"], path, "{engine}");
-        assert_eq!(
-            r.ok(&["credential", engine])["files"],
-            json!([{"path": path, "as": file}]),
-            "{engine}"
-        );
+        // The files and nothing else: no `export` lines, no variable to set,
+        // as the session's home is its caller's.
+        let files = json!([{"path": path, "as": file}]);
+        let want = json!({"name": engine, "login": "bound", "files": files});
+        assert_eq!(r.ok(&["credential", engine]), want, "{engine}");
+        if *engine == "codex" {
+            let json = r.ok(&["credential", engine, "--json"]);
+            assert_eq!(json, want, "the same object with --json");
+        }
         assert!(
             help.contains(&format!("login file `{file}`")),
             "{engine}: {help}"

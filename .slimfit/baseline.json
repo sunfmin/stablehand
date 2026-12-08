@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 6181,
-      "test_lines": 6590,
-      "tests": 184,
+      "test_lines": 6622,
+      "tests": 183,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4489,
+      "covered_lines": 4494,
       "uncovered_lines": 3
     }
   },
@@ -97,6 +97,36 @@
       "test": "stablehand-service::books::tests::the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try",
       "hash": "e80a55b8842863f5",
       "reason": "Asserts read_after with a 10-minute interval for the status line; the other test asserts read_next's hour: a different function and bound, no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::tests::the_manual_is_whole",
+      "hash": "976b1ca688656275",
+      "reason": "No assertion maps: clap's debug_assert, agent_help::check over the whole manual, and no {const:} left unfilled in it. help_and_version_are_text_not_refusals reads some commands' text through the binary and checks none of these; CLAUDE.md names this test as the manual's check."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::bounded::tests::a_program_s_stderr_is_kept_by_its_tail",
+      "hash": "33dd88b072773af0",
+      "reason": "No assertion maps: run_saying keeps exactly the last STDERR_KEPT bytes of a longer stderr, beside its exit and stdout, and run leaves stderr as the command sets it. The usage test only runs over these lines, with a stand-in engine, and asserts readings and counts of calls."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::books::tests::a_night_s_burst_in_a_week_under_half_used_is_not_tight",
+      "hash": "aa2daa0f0bcda67d",
+      "reason": "Two fresh readings climbing in a week under half used are Steady (the half-used rule); the other test asserts one 3h-old reading is Steady (the freshness rule): different setups, and a merge hides which rule of pace failed. The promise guild-pace-rules names both."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::books::tests::a_reading_an_hour_old_or_fresher_is_not_read_again",
+      "hash": "52fa7c45c4e7ecf0",
+      "reason": "Asserts when a reading at READ_AGAIN, and one 10 minutes old, may be read next (the times answered); the other asserts only that one past the bound is read now: the other side of the bound, unmapped."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::books::tests::a_single_reading_is_paced_by_the_use_since_its_window_opened",
+      "hash": "9cf435b1c212dc88",
+      "reason": "A reading 10 minutes old is paced by its use since the window opened; the other asserts the edge of the freshness bound, REPORT_FRESH old: one fails when the rate from the opening breaks, the other alone when the bound does."
     }
   ],
   "kept_files": [
@@ -167,6 +197,33 @@
       "function": "start_read (closure)",
       "hash": "9d51d9f4d4b9345a",
       "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing; what it decides (the detached read inherits the flock'd descriptor) shows only by spawning a real process, which no fast test may do"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/stablehand-service/src/run.rs",
+      "start": 296,
+      "end": 305,
+      "function": "passed_on",
+      "hash": "e54af99de07184b6",
+      "reason": "The child ended by a signal, so stablehand raises it on itself and dies of it: a process that dies of a signal writes no coverage. What it decides is asserted through the binary by a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs: stablehand's own status is SIGTERM); in the test's process it would end the test."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/stablehand-service/src/run.rs",
+      "start": 96,
+      "end": 98,
+      "function": "run (closure)",
+      "hash": "87a2825036c8300b",
+      "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing. What it decides (the signals held are the child's again) is asserted by a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s (tests/run.rs: got=USR2)."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/stablehand-service/src/curl.rs",
+      "start": 61,
+      "end": 62,
+      "function": "run (closure)",
+      "hash": "0742b1bbb23177aa",
+      "reason": "Runs only when curl quits before it has read its stdin, so the write meets a closed pipe: for headers that fit the pipe's buffer, whether the write fails is a race with curl's exit, and the text passed on is the OS's. Only a spawned curl can reach it, and no fast test can assert it steadily."
     }
   ],
   "kept_levels": [
@@ -185,8 +242,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 83,
-      "test_seconds": 8.713
+      "uncovered_lines": 78,
+      "test_seconds": 7.923
     }
   }
 }

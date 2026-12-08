@@ -158,6 +158,11 @@ fn a_token_command_s_refusal_is_said_in_the_pick_run_and_credential() {
     let (code, out) = r.raw(&["run", "claude"], &[("PATH", path.as_str())], "");
     assert_ne!(code, 0, "{out}");
     assert!(out.contains(said), "{out}");
+    // Nothing in the books lifts it: no time to wait for.
+    let none: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(none["until"].is_null(), "{out}");
+    let error = none["error"].as_str().unwrap();
+    assert!(error.contains("(none says when)"), "{out}");
     assert_eq!(r.argv(), "", "no engine ran");
 
     // Said in the answer only: a reader's failed try, booked, keeps the
