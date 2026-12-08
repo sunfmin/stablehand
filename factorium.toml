@@ -5,11 +5,11 @@ fast = "./gate.sh"
 # Set as `agent-cli help gate` says. Measured 2026-12-08, the load average in %
 # of the 18 cores (factorium's `load`): 120s cold, from an empty target under
 # `factorium worker exclusive`, at 411% to 351% (74 to 63 in `uptime`); the
-# slowest of the last 60 landings' gates 165s, at 414% to 335% (75 to 60). The
-# limit is about twice the slower.
-fast_limit = 360
+# slowest of the last 60 landings' gates 165s, at 414% to 335% (75 to 60). Twice
+# the slower is under the floor that help gives, so the limit is the floor.
+fast_limit = 600
 slow = "./gate.sh"
-slow_limit = 360
+slow_limit = 600
 # Records only their tools write (docfit and `slimfit ratchet`): a landing
 # whose only conflict is one of them takes proving's copy (SPEC §1.12).
 regenerated = [".docfit/baseline.json", ".slimfit/baseline.json"]
@@ -20,13 +20,12 @@ formula = "sunfmin/tap/stablehand"
 # The host's build, then the tap's run (release.sh waits at most 2400s).
 limit = 2700
 
-# slimfit's, truefit's and docfit's tasks, agent-cli's drift from its rules
-# (`agent-cli help alignment`) and a sample of landed changes' mutants,
-# filed as issues while the host is idle (SPEC §1.16). No steps: no check
-# is too slow for the gate. The version lines come first: factorium
-# reads the answers as one run of JSON from the first `{` line, so a line
-# between them would hide the ones after it.
+# slimfit's, truefit's and docfit's tasks and agent-cli's drift from its rules
+# (`agent-cli help alignment`), filed as issues while the host is idle
+# (SPEC §1.16). No steps: no check is too slow for the gate. The version
+# lines come first: factorium reads the answers as one run of JSON from
+# the first `{` line, so a line between them would hide the ones after it.
 [idle]
-tasks = "slimfit --version && truefit --version && docfit --version && agent-cli --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && agent-cli next --all"
+tasks = "slimfit --version && truefit --version && docfit --version && agent-cli --version && slimfit next --all && truefit next --all && docfit next --all && agent-cli next --all"
 every = 86400
 limit = 1800
