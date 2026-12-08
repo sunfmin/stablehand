@@ -642,7 +642,7 @@ check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new
 name = "credential-hands-the-login-alone"
 says = '''so nothing else of the account's home (a person's settings, hooks, skills) reaches the session.'''
 source = "crates/stablehand-service/src/lib.rs:63"
-check = ["test a_bound_account_answers_its_login_files_not_its_home, a_portable_account_starts_with_its_token_from_its_command"]
+check = ["test each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in, a_portable_account_starts_with_its_token_from_its_command"]
 
 # tests/credential.rs each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in
 # (no engine ran)
@@ -652,14 +652,13 @@ says = '''It only reads, and logs nothing in.'''
 source = "crates/stablehand-service/src/lib.rs:61"
 check = ["test each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in"]
 
-# tests/credential.rs a_bound_account_answers_its_login_files_not_its_home,
-# each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in,
+# tests/credential.rs each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in,
 # an_account_no_session_may_start_on_is_refused_with_its_fix (bound elsewhere)
 [[promise]]
 name = "credential-bound-answers-its-login-files-here-only"
 says = '''Bound: the engine's login file (below) in the account's `--home`, on its machine only'''
 source = "crates/stablehand-service/src/lib.rs:63"
-check = ["test a_bound_account_answers_its_login_files_not_its_home, each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in, an_account_no_session_may_start_on_is_refused_with_its_fix"]
+check = ["test each_engine_s_login_file_is_both_what_is_linked_and_what_logs_a_home_in, an_account_no_session_may_start_on_is_refused_with_its_fix"]
 
 [[promise]]
 name = "agy-is-read-in-its-home-on-its-machine-no-turn"
