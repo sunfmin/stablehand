@@ -701,7 +701,7 @@ check = ["test a_kept_command_is_its_engine_s_program_and_names_no_model, an_eng
 name = "pick-passes-over-a-limit-a-stop-and-a-run-out"
 says = '''How many sessions run on an account never passes it over by itself: they count only in that rate.'''
 source = "crates/stablehand-service/src/lib.rs:293"
-check = ["test a_limit_that_holds_takes_no_session_until_it_lifts, an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets, the_stop_is_a_setting, the_sessions_running_share_the_rate_one_more_adds_one_share, a_reading_older_than_two_hours_runs_out_of_nothing_on_its_own, a_night_s_burst_in_a_week_under_half_used_runs_out_of_nothing, any_number_running_is_judged_only_by_the_windows_and_their_pace, pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out"]
+check = ["test a_limit_that_holds_takes_no_session_until_it_lifts, an_account_ninety_percent_used_of_a_window_takes_no_new_session_until_it_resets, the_stop_is_a_setting, one_more_session_is_judged_by_the_window_s_rate_shared_among_those_running, a_week_runs_out_only_at_a_fresh_pace_of_more_than_half_used, any_number_running_is_judged_only_by_the_windows_and_their_pace, pick_stops_an_account_at_its_stop_percent_and_one_whose_window_would_run_out"]
 
 [[promise]]
 name = "pick-takes-the-most-left-no-reading-last-then-by-name"
