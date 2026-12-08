@@ -1,11 +1,13 @@
 #!/bin/sh
 # A stand-in of each program packaging/release.sh's cut runs (gh, git, rustup,
-# cargo, lipo, ruby, sleep), linked under the program's name. Appends its
+# cargo, lipo, ruby, sleep, curl, codesign), linked under the program's name. Appends its
 # argv to $FAKE_ARGV_LOG; its state is files in $FAKE_STATE: `tag` while
 # origin holds the tag, `dispatched` once release.yml was run, and `views`,
 # the answers `gh run view` gives, one a poll (the last one again once
 # they are used up): `500` fails as GitHub's API does, any other line is
-# what `--jq` would print.
+# what `--jq` would print. What the tap published is stablehand 1.2.3, signed,
+# but for what $FAKE_PUBLISHED names: `old` (the formula still says 1.2.2),
+# `other` (the formula's sha256 is another archive's), `unsigned` (ad hoc).
 me=$(basename "$0")
 [ "$me" = sleep ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
 state=${FAKE_STATE:?}
@@ -29,6 +31,29 @@ case "$me $1 $2" in
     :*) rm -f "$state/tag" ;;
     *) : >"$state/tag" ;;
     esac
+    ;;
+"gh api repos/sunfmin/homebrew-tap/contents/Formula/stablehand.rb")
+    echo signed >"$state/stablehand"
+    tar -czf "$state/macos.tar.gz" -C "$state" stablehand
+    version=1.2.3 sha=$(shasum -a 256 "$state/macos.tar.gz" | cut -d' ' -f1)
+    case "${FAKE_PUBLISHED:-}" in
+    old) version=1.2.2 ;;
+    other) sha=0000 ;;
+    esac
+    printf '  url "https://tap.example/macos.tar.gz"\n  sha256 "%s"\n  version "%s"\n' "$sha" "$version"
+    ;;
+"curl "*)
+    for a; do
+        [ "$prev" = -o ] && cp "$state/macos.tar.gz" "$a"
+        prev=$a
+    done
+    ;;
+"codesign -dv"*)
+    if [ "${FAKE_PUBLISHED:-}" = unsigned ]; then
+        printf 'Signature=adhoc\nTeamIdentifier=not set\n' >&2
+    else
+        printf 'Authority=Developer ID Application: Example (ABCDE12345)\nTeamIdentifier=ABCDE12345\n' >&2
+    fi
     ;;
 "gh workflow run"*) : >"$state/dispatched" ;;
 "gh run list"*) [ ! -e "$state/dispatched" ] || echo 42 ;;
