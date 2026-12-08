@@ -97,6 +97,12 @@
       "test": "stablehand-service::books::tests::the_status_line_reads_again_past_ten_minutes_of_a_reading_or_a_try",
       "hash": "e80a55b8842863f5",
       "reason": "Asserts read_after with a 10-minute interval for the status line; the other test asserts read_next's hour: a different function and bound, no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::tests::the_manual_is_whole",
+      "hash": "976b1ca688656275",
+      "reason": "No assertion maps: clap's debug_assert, agent_help::check over the whole manual, and no {const:} left unfilled in it. help_and_version_are_text_not_refusals reads some commands' text through the binary and checks none of these; CLAUDE.md names this test as the manual's check."
     }
   ],
   "kept_files": [
