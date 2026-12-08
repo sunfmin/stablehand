@@ -185,6 +185,15 @@
       "function": "run (closure)",
       "hash": "87a2825036c8300b",
       "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing. What it decides (the signals held are the child's again) is asserted by a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s (tests/run.rs: got=USR2)."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/stablehand-service/src/curl.rs",
+      "start": 61,
+      "end": 62,
+      "function": "run (closure)",
+      "hash": "0742b1bbb23177aa",
+      "reason": "Runs only when curl quits before it has read its stdin, so the write meets a closed pipe: for headers that fit the pipe's buffer, whether the write fails is a race with curl's exit, and the text passed on is the OS's. Only a spawned curl can reach it, and no fast test can assert it steadily."
     }
   ],
   "kept_levels": [
