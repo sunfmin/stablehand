@@ -109,6 +109,24 @@
       "test": "stablehand-service::bounded::tests::a_program_s_stderr_is_kept_by_its_tail",
       "hash": "33dd88b072773af0",
       "reason": "No assertion maps: run_saying keeps exactly the last STDERR_KEPT bytes of a longer stderr, beside its exit and stdout, and run leaves stderr as the command sets it. The usage test only runs over these lines, with a stand-in engine, and asserts readings and counts of calls."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::books::tests::a_night_s_burst_in_a_week_under_half_used_is_not_tight",
+      "hash": "aa2daa0f0bcda67d",
+      "reason": "Two fresh readings climbing in a week under half used are Steady (the half-used rule); the other test asserts one 3h-old reading is Steady (the freshness rule): different setups, and a merge hides which rule of pace failed. The promise guild-pace-rules names both."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::books::tests::a_reading_an_hour_old_or_fresher_is_not_read_again",
+      "hash": "52fa7c45c4e7ecf0",
+      "reason": "Asserts when a reading at READ_AGAIN, and one 10 minutes old, may be read next (the times answered); the other asserts only that one past the bound is read now: the other side of the bound, unmapped."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::books::tests::a_single_reading_is_paced_by_the_use_since_its_window_opened",
+      "hash": "9cf435b1c212dc88",
+      "reason": "A reading 10 minutes old is paced by its use since the window opened; the other asserts the edge of the freshness bound, REPORT_FRESH old: one fails when the rate from the opening breaks, the other alone when the bound does."
     }
   ],
   "kept_files": [
