@@ -103,6 +103,12 @@
       "test": "stablehand::tests::the_manual_is_whole",
       "hash": "976b1ca688656275",
       "reason": "No assertion maps: clap's debug_assert, agent_help::check over the whole manual, and no {const:} left unfilled in it. help_and_version_are_text_not_refusals reads some commands' text through the binary and checks none of these; CLAUDE.md names this test as the manual's check."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::bounded::tests::a_program_s_stderr_is_kept_by_its_tail",
+      "hash": "33dd88b072773af0",
+      "reason": "No assertion maps: run_saying keeps exactly the last STDERR_KEPT bytes of a longer stderr, beside its exit and stdout, and run leaves stderr as the command sets it. The usage test only runs over these lines, with a stand-in engine, and asserts readings and counts of calls."
     }
   ],
   "kept_files": [
