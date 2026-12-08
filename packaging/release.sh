@@ -18,8 +18,14 @@
 #                             default 2400); a `gh` poll that fails is logged
 #                             and tried again on the next poll. A cut that ends
 #                             early cancels the run it dispatched before it
-#                             takes its tag away; publishes nothing from this
-#                             host
+#                             takes its tag away. Then the archive the tap's
+#                             formula now names is downloaded, and the cut
+#                             fails unless it is this version's, at the
+#                             formula's sha256, and `signed` takes its binary.
+#                             Publishes nothing from this host
+#   release.sh signed <file>  exit 0 if the file is universal and its signature
+#                             verifies, with Developer ID Application authority
+#                             and a TeamIdentifier; else 1, saying why
 #   release.sh check-tag <vX.Y.Z>  exit 0 if cut would take the version, 2 if not
 #   release.sh dry            what the gate runs: build at the development form
 #                             X.Y.Z+<commits>.g<commit>[.dirty], check the
@@ -41,7 +47,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | dry | check-tag <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | signed <file> | dry | check-tag <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -120,6 +126,54 @@ FORMULA
     ruby -c "$2/stablehand.rb" >/dev/null
 }
 
+# signed <file>: fails, saying why, unless the file is universal, its
+# signature verifies, and `codesign -dv` names Developer ID Application
+# authority and a TeamIdentifier.
+signed() {
+    archs=$(lipo -archs "$1" 2>&1) || archs=
+    said=$(codesign -dv --verbose=4 "$1" 2>&1) || true
+    if [ "$archs" = "x86_64 arm64" ] && codesign --verify --strict "$1" 2>/dev/null &&
+        echo "$said" | grep -q '^Authority=Developer ID Application: ' &&
+        echo "$said" | grep -Eqx 'TeamIdentifier=[A-Z0-9]{10}'; then
+        echo "release: $1 is universal and signed with Developer ID Application"
+        return 0
+    fi
+    echo "release: $1 is not a universal binary signed with Developer ID Application: lipo -archs says '$archs', codesign -dv --verbose=4 says:" >&2
+    echo "$said" | grep -E '^(Authority|TeamIdentifier|Signature|CodeDirectory)|not signed' >&2 || true
+    return 1
+}
+
+# published <version> <dir>: what Homebrew installs now, downloaded into
+# <dir>: fails, saying why, unless the tap's formula says <version>, the
+# archive it names is at its sha256, and `signed` takes the binary in it.
+published() {
+    rm -rf "$2"
+    mkdir -p "$2"
+    until gh api "repos/$TAP/contents/Formula/stablehand.rb" -H 'Accept: application/vnd.github.raw' >"$2/stablehand.rb"; do
+        [ $(($(date +%s) - started)) -lt "$limit" ] || {
+            echo "release: $TAP's Formula/stablehand.rb cannot be read after ${limit}s" >&2
+            return 1
+        }
+        echo "release: gh api failed; trying again" >&2
+        sleep 15
+    done
+    grep -qF "version \"$1\"" "$2/stablehand.rb" || {
+        echo "release: $TAP's Formula/stablehand.rb is not stablehand $1" >&2
+        return 1
+    }
+    url=$(sed -n 's/^ *url "\(.*\)"$/\1/p' "$2/stablehand.rb")
+    want=$(sed -n 's/^ *sha256 "\(.*\)"$/\1/p' "$2/stablehand.rb")
+    curl -fsSL --retry 3 --max-time 60 -o "$2/macos.tar.gz" "$url" || {
+        echo "release: $url cannot be downloaded" >&2
+        return 1
+    }
+    [ "$(shasum -a 256 "$2/macos.tar.gz" | cut -d' ' -f1)" = "$want" ] || {
+        echo "release: $url is not the sha256 $want the formula names" >&2
+        return 1
+    }
+    tar -xzf "$2/macos.tar.gz" -C "$2" stablehand && signed "$2/stablehand"
+}
+
 # push_tag <tag>: origin has <tag> on HEAD. factorium's own tag step tags
 # HEAD after the cut and fails on a tag origin already holds, so a tag this
 # cut pushed is taken away again when the cut ends, however it ends (end_cut).
@@ -188,6 +242,11 @@ dry)
     echo "release: dry ok (stablehand $version, universal, $DIST)"
     exit 0
     ;;
+signed)
+    [ $# -eq 2 ] || usage
+    signed "$2" || exit 1
+    exit 0
+    ;;
 cut) [ $# -eq 2 ] || usage ;;
 *) usage ;;
 esac
@@ -197,6 +256,13 @@ started=$(date +%s)
 limit=${RELEASE_WAIT_LIMIT:-2400}
 pushed= dispatched= ended= run= before=
 trap end_cut EXIT
+
+for tool in gh curl ruby lipo codesign; do
+    command -v "$tool" >/dev/null || {
+        echo "release: $tool is not installed: brew install $tool (lipo and codesign: xcode-select --install)" >&2
+        exit 1
+    }
+done
 
 # Built here first: a tag goes out only on a commit that builds at its version.
 build "${tag#v}" "$DIST"
@@ -242,4 +308,5 @@ while :; do
     }
     sleep 15
 done
+published "$version" "$DIST/published" || exit 1
 echo "release: stablehand $tag is published ($(($(date +%s) - started))s)"
