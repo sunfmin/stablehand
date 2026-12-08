@@ -150,16 +150,22 @@ fn what_it_refuses_starts_nothing() {
         );
     }
     // None picked: pick's why and until, nothing started.
-    r.ok(&["off", "claude-felix", "--reason", "card declined"]);
-    let (exit, out) = run(&r, &["claude"], &[]);
+    let lifts = "2999-01-01T00:00:00Z";
+    r.ok(&["limit", "codex", "--resets-at", lifts]);
+    let (exit, out) = run(&r, &["codex"], &[]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(
         (exit, json["code"].as_str()),
         (1, Some("none_picked")),
         "{out}"
     );
-    assert_eq!(json["why"][0]["reason"], "off", "{out}");
-    assert!(json["until"].is_null(), "{out}");
+    assert_eq!(json["why"][0]["reason"], "limit", "{out}");
+    assert_eq!(json["until"], lifts, "{out}");
+    let error = json["error"].as_str().unwrap();
+    assert!(
+        error.contains(&format!("(the earliest lifts at {lifts})")),
+        "{out}"
+    );
     assert_eq!(r.argv(), added, "a refused run ran something");
 }
 
