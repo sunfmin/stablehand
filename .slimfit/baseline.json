@@ -167,6 +167,15 @@
       "function": "start_read (closure)",
       "hash": "9d51d9f4d4b9345a",
       "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing; what it decides (the detached read inherits the flock'd descriptor) shows only by spawning a real process, which no fast test may do"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/stablehand-service/src/run.rs",
+      "start": 296,
+      "end": 305,
+      "function": "passed_on",
+      "hash": "e54af99de07184b6",
+      "reason": "The child ended by a signal, so stablehand raises it on itself and dies of it: a process that dies of a signal writes no coverage. What it decides is asserted through the binary by a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs: stablehand's own status is SIGTERM); in the test's process it would end the test."
     }
   ],
   "kept_levels": [
