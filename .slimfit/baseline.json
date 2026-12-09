@@ -145,6 +145,18 @@
       "test": "stablehand-service::pick::tests::the_account_whose_long_window_resets_first_is_picked_until_it_stops",
       "hash": "8d3d57abfe6a8196",
       "reason": "Asserts the ranking by long-window reset of accounts holding both five_hour and seven_day, stopping each in turn at STOP_PERCENT; a_sole_seven_day_is_its_account_s_long_window checks accounts with no five_hour. Different books, different rule; a table would hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::account::tests::a_copy_gives_way_only_to_an_account_on_here",
+      "hash": "db4492556492a3b5",
+      "reason": "Asserts copy_on over nine accounts: a copy gives way only to its account on here, not off, not bound elsewhere, and of three copies the next to none; the scan test runs one personal-organization token through list and status, none of these cases."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::account::tests::an_account_whose_identity_is_another_s_names_it",
+      "hash": "dee79753c4bad93a",
+      "reason": "Asserts copy_of for bound logins, team and personal organizations, and codex/pi sharing one ChatGPT identity; the scan test only reaches one claude_max token. Unit and binary setups cannot be folded into one."
     }
   ],
   "kept_files": [
