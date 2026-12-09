@@ -157,6 +157,12 @@
       "test": "stablehand-service::account::tests::an_account_whose_identity_is_another_s_names_it",
       "hash": "dee79753c4bad93a",
       "reason": "Asserts copy_of for bound logins, team and personal organizations, and codex/pi sharing one ChatGPT identity; the scan test only reaches one claude_max token. Unit and binary setups cannot be folded into one."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::command::tests::a_command_set_says_every_fault_or_keeps_every_command",
+      "hash": "edff85e4af2e09b5",
+      "reason": "Asserts that parse says every fault of one set at once (two of three arguments) and keeps a path ending in the engine's program, split as sh would; tests/run.rs only refuses one fault at a time through the binary."
     }
   ],
   "kept_files": [
