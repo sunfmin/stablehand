@@ -495,7 +495,7 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    use super::{Connection, MIGRATIONS, Store, config_dir, migrate};
+    use super::{Connection, MIGRATIONS, Store, config_dir, migrate, prepare};
     use crate::account::{self, Change, Engine, Terms};
     use crate::books::{Entry, What};
     use std::path::PathBuf;
@@ -621,5 +621,19 @@ mod tests {
         assert!(fault.contains("STABLEHAND_CONFIG_DIR"), "{fault}");
         let set = config_dir(Some("/s".into()), home, None).unwrap();
         assert_eq!(set, PathBuf::from("/s"));
+    }
+
+    #[test]
+    fn a_store_dir_that_cannot_be_made_is_named() {
+        let tmp = std::env::temp_dir().join(format!("stablehand-prepare-{}", std::process::id()));
+        std::fs::write(&tmp, "").unwrap();
+        // A file where the store's dir would be made.
+        let dir = tmp.join("config");
+        let fault = prepare(&dir.join("stablehand.db")).unwrap_err();
+        std::fs::remove_file(&tmp).unwrap();
+        assert!(
+            fault.starts_with(&format!("{}: ", dir.display())),
+            "{fault}"
+        );
     }
 }
