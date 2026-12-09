@@ -1,0 +1,7 @@
+{
+  "tree": "7eb82ed9c74c231b230a27cc82446c82da9e300e+d1fba762150c532c",
+  "picker": "codex:01a25aca-54af-7272-ad47-296373a99f30:default",
+  "author": "claude-code:e8d447de-cfd5-5791-9e44-c4e725cefa22:opus",
+  "none": "Replacing the entire manual could fail an existing help check without testing whether the new build topic is registered.",
+  "added_lines": 8
+}
