@@ -175,6 +175,18 @@
       "test": "stablehand-service::order::tests::the_walk_takes_each_engine_s_models_in_turn_narrowed_to_what_is_named",
       "hash": "957b7a0c84debd53",
       "reason": "Asserts walk's steps for every narrowing (none, engines named, a model, engines outside the order, nothing left); the gemini/agy pick test walks one order, one way."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-core::time::tests::a_day_counts_from_1970",
+      "hash": "50db38e3a3477493",
+      "reason": "Asserts the day counts themselves (0, -1, 11017, ...), a day past month's end, and a full timestamp refused; a_date_is_a_real_calendar_day only asks whether a date is valid, never its count."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-core::time::tests::utc_says_the_calendar_time",
+      "hash": "6a8dbb1ea5ecfbb5",
+      "reason": "Asserts utc's exact text across 1970, 2000-02-29 and 2100's non-leap February; the statusline test only reads a rendered time in one output."
     }
   ],
   "kept_files": [
