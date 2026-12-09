@@ -652,4 +652,22 @@ mod tests {
         assert!(fault.contains("later"), "{fault}");
         assert_eq!(store.list().unwrap_err(), fault);
     }
+
+    #[test]
+    fn an_entry_this_stablehand_cannot_read_is_a_fault_not_dropped() {
+        let store = Store::in_memory();
+        let a = account::new("c", Engine::Codex, Change::default()).unwrap();
+        let entry = Entry {
+            at: 1,
+            what: What::LoggedIn,
+        };
+        store.put_booking(&a, Some(&entry)).unwrap();
+        store
+            .conn
+            .execute("UPDATE books SET what = '{\"later\": 1}'", [])
+            .unwrap();
+        let fault = store.entries("c").unwrap_err();
+        assert!(fault.contains("index: 1"), "{fault}");
+        assert!(fault.contains("later"), "{fault}");
+    }
 }
