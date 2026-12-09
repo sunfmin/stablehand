@@ -187,6 +187,15 @@
       "test": "stablehand-core::time::tests::utc_says_the_calendar_time",
       "hash": "6a8dbb1ea5ecfbb5",
       "reason": "Asserts utc's exact text across 1970, 2000-02-29 and 2100's non-leap February; the statusline test only reads a rendered time in one output."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::release::only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag",
+      "kind": "slow-test",
+      "hash": "659ce8d39d245833",
+      "seconds": 1.346,
+      "suite_seconds": 9.883,
+      "reason": "Its time is packaging/release.sh itself run end to end, six times, once per branch of its rerun decision (lost, lost late, a step failed, cancelled, startup failure, failure with no job), each a process tree of sh and the stand-ins; sleep and date are already stubbed, so fewer cuts would test fewer branches."
     }
   ],
   "kept_files": [
