@@ -127,6 +127,24 @@
       "test": "stablehand-service::books::tests::a_single_reading_is_paced_by_the_use_since_its_window_opened",
       "hash": "9cf435b1c212dc88",
       "reason": "A reading 10 minutes old is paced by its use since the window opened; the other asserts the edge of the freshness bound, REPORT_FRESH old: one fails when the rate from the opening breaks, the other alone when the bound does."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::pick::tests::a_sole_window_of_unknown_length_ranks_after_every_long_window_known",
+      "hash": "841a803d9a4155c5",
+      "reason": "Asserts that a window of unknown length, or of 12 hours, ranks after a known long window; a_sole_seven_day_is_its_account_s_long_window only ranks seven_day windows, known length. Merging would hide which rule failed."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::pick::tests::of_several_windows_that_run_out_the_soonest_to_reset_is_said",
+      "hash": "e2f4eda57f49f863",
+      "reason": "Asserts passed_over's reset is the soonest of two windows that run out (five_hour before seven_day); a_sole_five_hour_is_no_long_window_and_still_runs_out has one window, so says nothing of which reset is said."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::pick::tests::the_account_whose_long_window_resets_first_is_picked_until_it_stops",
+      "hash": "8d3d57abfe6a8196",
+      "reason": "Asserts the ranking by long-window reset of accounts holding both five_hour and seven_day, stopping each in turn at STOP_PERCENT; a_sole_seven_day_is_its_account_s_long_window checks accounts with no five_hour. Different books, different rule; a table would hide which failed."
     }
   ],
   "kept_files": [
