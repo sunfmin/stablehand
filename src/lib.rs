@@ -4,13 +4,15 @@
 //! (crates/stablehand-service), and prints the `Answer`.
 mod cli;
 
-use agent_help::Help;
+use agent_help::{Help, Topic};
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use cli::Command;
 use serde_json::json;
 use stablehand_service::{Answer, Code, Refused};
 use std::ffi::OsString;
 use std::process::ExitCode;
+
+agent_help::binary!("stablehand");
 
 /// The manual itself.
 const LEARN: &str = "Learn";
@@ -62,10 +64,25 @@ enum Cmd {
     },
 }
 
+/// How stablehand is built, for an agent changing it or holding another tool up to it: where each part is, so no file need be read to find it.
+///
+/// It is the workspace `agent-cli help crates` describes, made by hand before `agent-cli new` (`agent-cli.toml`): no skeleton, no capability, its SQLite register its own, on `rusqlite`, not the runtime's store; released for macOS alone.
+///
+/// - The binary crate, `src/`: `main.rs` is one line calling `stablehand::main` in `src/lib.rs`, which parses, hands the command to `handle` and prints its answer. `src/cli.rs` is the command line as clap reads it, its doc comments this manual, each command converted to a `Request`.
+/// - The pure crate, `crates/stablehand-core` (Flux, `./verify.sh`): `request.rs`, the `Request` enum `handle` takes, one variant per command (`credential`, `run`, `statusline`, and the rest as `Register`); `engine.rs`, the engines and their logins; `time.rs`, the clock's arithmetic, the time given as an argument.
+/// - The effect crate, `crates/stablehand-service`: `lib.rs` holds `handle(Request) -> Answer` and its dispatch, `Answer` being the text to print, a refusal, or the exit of a command that wrote its own (`run`, `statusline`). One module per part: `store.rs` the SQLite file, `login.rs` the logins, `readers/` each engine's usage reader, `pick.rs` and `order.rs` the pick, `refusal.rs` the refusal codes.
+///
+/// A write answers the state it left, as `show` or `list` would: `account add`, `edit`, `off` and `on` the account, `order set` the order, `command set` the commands, `account rm` `{"name", "removed"}`. No answer carries a `changed` flag or an undo: a write is undone by the command that writes the state back (`on` after `off`, `order set` with the order it answered before).
+#[derive(Topic)]
+#[topic(name = "build")]
+struct Build;
+
 /// The manual: the doc comments on the parsed types, both crates', with
 /// their tables and constants.
 fn manual() -> Help {
-    let help = Help::new(Cli::command()).table::<Code>("refusal");
+    let help = Help::new(Cli::command())
+        .table::<Code>("refusal")
+        .topic::<Build>();
     let constants = stablehand_service::constants().into_iter();
     constants.fold(help, |help, (name, value)| help.constant(name, value))
 }
