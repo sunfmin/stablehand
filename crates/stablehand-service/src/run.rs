@@ -81,7 +81,12 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
     let (line, used) = command::line(engine, &asked.command, &kept, added);
     let mut child = Command::new(&line[0]);
     child.args(&line[1..]);
-    hand_login(&mut child, &a, asked.home.as_deref())?;
+    hand_login(
+        &mut child,
+        &a,
+        login::credential(&a)?,
+        asked.home.as_deref(),
+    )?;
     child.env(crate::statusline::ACCOUNT_VAR, &a.name);
     let said = model.map_or(String::new(), |m| format!(" ({m})"));
     let kept = if used { ", kept command" } else { "" };
@@ -135,14 +140,19 @@ fn none(mut picked: Value) -> ExitCode {
     ExitCode::from(code.exit())
 }
 
-/// Sets `child`'s environment to `a`'s login: a portable token in its
+/// Sets `child`'s environment to `a`'s login, `credential`: a portable token in its
 /// engine's token variable; a bound home in its engine's home variable,
 /// the token variable cleared so one in stablehand's own environment does
 /// not stand in for it. With `home`, the home variable is `home`, a bound
 /// login's files linked into it.
-fn hand_login(child: &mut Command, a: &Account, home: Option<&str>) -> Result<(), Refused> {
+fn hand_login(
+    child: &mut Command,
+    a: &Account,
+    credential: Credential,
+    home: Option<&str>,
+) -> Result<(), Refused> {
     let login = a.engine.login();
-    match login::credential(a)? {
+    match credential {
         Credential::Token { var, token } => {
             child.env(var, token);
             if let Some(home) = home {
@@ -303,4 +313,40 @@ fn passed_on(status: ExitStatus) -> ExitCode {
     // raise returns only for a signal whose default ends nothing, and no
     // such signal ended the child.
     ExitCode::FAILURE
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::account::{Change, new};
+
+    #[test]
+    fn a_portable_token_on_a_home_given_is_handed_that_home_made() {
+        let a = new("claude-felix", Engine::ClaudeCode, Change::default()).unwrap();
+        let login = a.engine.login();
+        let var = login.token_var.unwrap();
+        let home = std::env::temp_dir().join(format!("stablehand-run-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let home = home.display().to_string();
+        let token = || Credential::Token {
+            var,
+            token: "t".into(),
+        };
+        let env = |child: &Command, var: &str| {
+            child
+                .get_envs()
+                .find(|(k, _)| *k == var)
+                .and_then(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+        };
+        let mut child = Command::new("x");
+        hand_login(&mut child, &a, token(), Some(&home)).unwrap();
+        assert_eq!(env(&child, var).as_deref(), Some("t"));
+        assert_eq!(env(&child, login.home_var), Some(home.clone()));
+        assert!(Path::new(&home).is_dir(), "{home} was not made");
+        std::fs::remove_dir_all(&home).unwrap();
+        // Without a home given, the engine's own home is left to it.
+        let mut child = Command::new("x");
+        hand_login(&mut child, &a, token(), None).unwrap();
+        assert_eq!(env(&child, login.home_var), None);
+    }
 }

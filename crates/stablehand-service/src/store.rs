@@ -495,7 +495,7 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    use super::{Connection, MIGRATIONS, Store, config_dir, migrate};
+    use super::{Connection, MIGRATIONS, Store, config_dir, migrate, prepare};
     use crate::account::{self, Change, Engine, Terms};
     use crate::books::{Entry, What};
     use std::path::PathBuf;
@@ -621,5 +621,53 @@ mod tests {
         assert!(fault.contains("STABLEHAND_CONFIG_DIR"), "{fault}");
         let set = config_dir(Some("/s".into()), home, None).unwrap();
         assert_eq!(set, PathBuf::from("/s"));
+    }
+
+    #[test]
+    fn a_store_dir_that_cannot_be_made_is_named() {
+        let tmp = std::env::temp_dir().join(format!("stablehand-prepare-{}", std::process::id()));
+        std::fs::write(&tmp, "").unwrap();
+        // A file where the store's dir would be made.
+        let dir = tmp.join("config");
+        let fault = prepare(&dir.join("stablehand.db")).unwrap_err();
+        std::fs::remove_file(&tmp).unwrap();
+        assert!(
+            fault.starts_with(&format!("{}: ", dir.display())),
+            "{fault}"
+        );
+    }
+
+    #[test]
+    fn an_engine_this_stablehand_does_not_know_is_a_fault_naming_it() {
+        // A store a later stablehand wrote, of an engine added since.
+        let store = Store::in_memory();
+        let a = account::new("c", Engine::Codex, Change::default()).unwrap();
+        store.put(&a).unwrap();
+        store
+            .conn
+            .execute("UPDATE accounts SET engine = 'later'", [])
+            .unwrap();
+        let fault = store.get("c").unwrap_err();
+        assert!(fault.contains("index: 1"), "{fault}");
+        assert!(fault.contains("later"), "{fault}");
+        assert_eq!(store.list().unwrap_err(), fault);
+    }
+
+    #[test]
+    fn an_entry_this_stablehand_cannot_read_is_a_fault_not_dropped() {
+        let store = Store::in_memory();
+        let a = account::new("c", Engine::Codex, Change::default()).unwrap();
+        let entry = Entry {
+            at: 1,
+            what: What::LoggedIn,
+        };
+        store.put_booking(&a, Some(&entry)).unwrap();
+        store
+            .conn
+            .execute("UPDATE books SET what = '{\"later\": 1}'", [])
+            .unwrap();
+        let fault = store.entries("c").unwrap_err();
+        assert!(fault.contains("index: 1"), "{fault}");
+        assert!(fault.contains("later"), "{fault}");
     }
 }
