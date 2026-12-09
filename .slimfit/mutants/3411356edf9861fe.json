@@ -1,0 +1,27 @@
+{
+  "tree": "8165e1525ecca1351eb2df6caac2cebb5467edba+d1fba762150c532c",
+  "picker": "codex:01a25b64-1960-7e13-bac6-b1671cdd7133:default",
+  "author": "claude-code:43fcbfd5-34c0-5d76-867a-5af38a69ea99:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-service/src/run.rs:26:5: replace run -> Result<ExitCode, Refused> with Ok(Default::default())",
+        "why": "The new test calls hand_login directly, so it can pass even if run returns success without resolving credentials or launching a child.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/command.rs:66:5: replace named_model -> Option<String> with None",
+        "why": "The merged test uses commands without model flags, so its assertions would still pass if a kept command that explicitly selects a model were accepted.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/stablehand-service/src/command.rs:260: a_kept_command_is_its_engine_s_program_and_names_no_model"
+    ]
+  },
+  "added_lines": 13
+}

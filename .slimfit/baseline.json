@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6187,
-      "test_lines": 6675,
-      "tests": 184,
+      "prod_lines": 6197,
+      "test_lines": 6747,
+      "tests": 187,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4496,
+      "covered_lines": 4517,
       "uncovered_lines": 3
     }
   },
@@ -269,9 +269,18 @@
     },
     {
       "suite": "rust",
+      "file": "crates/stablehand-service/src/curl.rs",
+      "start": 61,
+      "end": 62,
+      "function": "run (closure)",
+      "hash": "0742b1bbb23177aa",
+      "reason": "Runs only when curl quits before it has read its stdin, so the write meets a closed pipe: for headers that fit the pipe's buffer, whether the write fails is a race with curl's exit, and the text passed on is the OS's. Only a spawned curl can reach it, and no fast test can assert it steadily."
+    },
+    {
+      "suite": "rust",
       "file": "crates/stablehand-service/src/run.rs",
-      "start": 296,
-      "end": 305,
+      "start": 306,
+      "end": 315,
       "function": "passed_on",
       "hash": "e54af99de07184b6",
       "reason": "The child ended by a signal, so stablehand raises it on itself and dies of it: a process that dies of a signal writes no coverage. What it decides is asserted through the binary by a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs: stablehand's own status is SIGTERM); in the test's process it would end the test."
@@ -279,20 +288,11 @@
     {
       "suite": "rust",
       "file": "crates/stablehand-service/src/run.rs",
-      "start": 96,
-      "end": 98,
+      "start": 101,
+      "end": 103,
       "function": "run (closure)",
       "hash": "87a2825036c8300b",
       "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing. What it decides (the signals held are the child's again) is asserted by a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s (tests/run.rs: got=USR2)."
-    },
-    {
-      "suite": "rust",
-      "file": "crates/stablehand-service/src/curl.rs",
-      "start": 61,
-      "end": 62,
-      "function": "run (closure)",
-      "hash": "0742b1bbb23177aa",
-      "reason": "Runs only when curl quits before it has read its stdin, so the write meets a closed pipe: for headers that fit the pipe's buffer, whether the write fails is a race with curl's exit, and the text passed on is the OS's. Only a spawned curl can reach it, and no fast test can assert it steadily."
     }
   ],
   "kept_levels": [
@@ -311,8 +311,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 78,
-      "test_seconds": 9.236
+      "uncovered_lines": 67,
+      "test_seconds": 9.883
     }
   }
 }
