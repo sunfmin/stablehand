@@ -257,16 +257,13 @@ mod tests {
     }
 
     #[test]
-    fn a_kept_command_is_its_engine_s_program_and_names_no_model() {
+    fn a_command_set_says_every_fault_or_keeps_every_command() {
+        // A kept command's program is its engine's, or a path ending in it,
+        // its words split as sh would.
         assert_eq!(
             kept("grok=/opt/grok --always-approve 'a b'"),
             Ok((Grok, s(&["/opt/grok", "--always-approve", "a b"])))
         );
-        assert_eq!(kept("codex="), Ok((Codex, vec![])));
-    }
-
-    #[test]
-    fn a_command_set_says_every_fault_or_keeps_every_command() {
         let given = parse(&s(&["codex=", "grok=grok -x"]));
         assert_eq!(given, Ok(vec![(Codex, vec![]), (Grok, s(&["grok", "-x"]))]));
         let faults = parse(&s(&["nope", "codex=", "grok=claude"])).unwrap_err();
