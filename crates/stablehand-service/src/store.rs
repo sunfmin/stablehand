@@ -636,4 +636,20 @@ mod tests {
             "{fault}"
         );
     }
+
+    #[test]
+    fn an_engine_this_stablehand_does_not_know_is_a_fault_naming_it() {
+        // A store a later stablehand wrote, of an engine added since.
+        let store = Store::in_memory();
+        let a = account::new("c", Engine::Codex, Change::default()).unwrap();
+        store.put(&a).unwrap();
+        store
+            .conn
+            .execute("UPDATE accounts SET engine = 'later'", [])
+            .unwrap();
+        let fault = store.get("c").unwrap_err();
+        assert!(fault.contains("index: 1"), "{fault}");
+        assert!(fault.contains("later"), "{fault}");
+        assert_eq!(store.list().unwrap_err(), fault);
+    }
 }
