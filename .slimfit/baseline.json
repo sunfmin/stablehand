@@ -163,6 +163,18 @@
       "test": "stablehand-service::command::tests::a_command_set_says_every_fault_or_keeps_every_command",
       "hash": "edff85e4af2e09b5",
       "reason": "Asserts that parse says every fault of one set at once (two of three arguments) and keeps a path ending in the engine's program, split as sh would; tests/run.rs only refuses one fault at a time through the binary."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::order::tests::a_spec_is_an_engine_and_its_models_highest_first",
+      "hash": "581c873f8a2f230d",
+      "reason": "Asserts the parsed rank's models highest first, four faults said at once, and agy models not asked when no agy model is kept; usage.rs refuses each fault alone through the binary."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::order::tests::the_walk_takes_each_engine_s_models_in_turn_narrowed_to_what_is_named",
+      "hash": "957b7a0c84debd53",
+      "reason": "Asserts walk's steps for every narrowing (none, engines named, a model, engines outside the order, nothing left); the gemini/agy pick test walks one order, one way."
     }
   ],
   "kept_files": [
