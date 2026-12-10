@@ -196,6 +196,36 @@
       "seconds": 1.346,
       "suite_seconds": 9.883,
       "reason": "Its time is packaging/release.sh itself run end to end, six times, once per branch of its rerun decision (lost, lost late, a step failed, cancelled, startup failure, failure with no job), each a process tree of sh and the stand-ins; sleep and date are already stubbed, so fewer cuts would test fewer branches."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::store::tests::a_store_from_before_the_steps_were_kept_records_none_when_a_step_fails",
+      "hash": "d04c58eaac0d1abe",
+      "reason": "Its other test fails a step on a fresh store; this one fails it on a store from before schema_steps, whose earlier steps are recorded without running, and asserts that the rolled-back step leaves no schema_steps table and the version at 2. No assertion of the fresh-store test checks that path, and folding the two stores into one test would hide which one failed."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::agy::tests::each_window_books_its_group_s_model_ids_by_their_names",
+      "hash": "3abdfd418ec447d9",
+      "reason": "It pins how a group's description names are matched to model ids: a name with a suffix in parentheses, spaces around a name, a line with no tab or no id, a Pro model and a Carbon orchestrator that are not the group's, a group with no description. The CLI test reads one stand-in agy and asserts none of these; folding the edge cases into its stand-in would change what its windows and log check."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::claude_code::tests::the_question_s_windows_are_its_last_rate_limit_event_s_unified_windows",
+      "hash": "4137e2f608a0cd87",
+      "reason": "It parses the stream recorded from the real claude (tests/contract/recorded), asserting each window's minutes and read_by too; the CLI test runs a fake claude whose stream is one hand-made rate_limit_event and asserts neither. Only this test holds the reader to the recorded real stream."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::grok::tests::the_period_is_a_window_and_each_product_one_in_its_group",
+      "hash": "6b6e554cb0084a83",
+      "reason": "It asserts the product windows: one per product in its group, an integer percent read as a number, an entry with no product skipped, each resetting with the period. Its other test's body is a period just begun, with productUsage left out as proto3 drops it; adding products to that body would change what it checks."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::scan::tests::one_account_per_identity_the_newest_or_the_kept_one",
+      "hash": "0399d3ea69bb7703",
+      "reason": "It decides judge's rules over one table: the newest login of an identity wins, a kept account's home wins though older, an unknown identity is new, a name taken elsewhere gets a suffix, and on another machine a kept home is not this one's. The CLI scan test (2% of its lines) asserts none of the kept-older-wins or other-machine cases."
     }
   ],
   "kept_files": [
@@ -312,7 +342,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 67,
-      "test_seconds": 9.883
+      "test_seconds": 10.223
     }
   }
 }
