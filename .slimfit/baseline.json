@@ -214,6 +214,12 @@
       "test": "stablehand-service::readers::claude_code::tests::the_question_s_windows_are_its_last_rate_limit_event_s_unified_windows",
       "hash": "4137e2f608a0cd87",
       "reason": "It parses the stream recorded from the real claude (tests/contract/recorded), asserting each window's minutes and read_by too; the CLI test runs a fake claude whose stream is one hand-made rate_limit_event and asserts neither. Only this test holds the reader to the recorded real stream."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::grok::tests::the_period_is_a_window_and_each_product_one_in_its_group",
+      "hash": "6b6e554cb0084a83",
+      "reason": "It asserts the product windows: one per product in its group, an integer percent read as a number, an entry with no product skipped, each resetting with the period. Its other test's body is a period just begun, with productUsage left out as proto3 drops it; adding products to that body would change what it checks."
     }
   ],
   "kept_files": [
