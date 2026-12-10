@@ -208,6 +208,12 @@
       "test": "stablehand-service::readers::agy::tests::each_window_books_its_group_s_model_ids_by_their_names",
       "hash": "3abdfd418ec447d9",
       "reason": "It pins how a group's description names are matched to model ids: a name with a suffix in parentheses, spaces around a name, a line with no tab or no id, a Pro model and a Carbon orchestrator that are not the group's, a group with no description. The CLI test reads one stand-in agy and asserts none of these; folding the edge cases into its stand-in would change what its windows and log check."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::claude_code::tests::the_question_s_windows_are_its_last_rate_limit_event_s_unified_windows",
+      "hash": "4137e2f608a0cd87",
+      "reason": "It parses the stream recorded from the real claude (tests/contract/recorded), asserting each window's minutes and read_by too; the CLI test runs a fake claude whose stream is one hand-made rate_limit_event and asserts neither. Only this test holds the reader to the recorded real stream."
     }
   ],
   "kept_files": [
