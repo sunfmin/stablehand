@@ -220,6 +220,12 @@
       "test": "stablehand-service::readers::grok::tests::the_period_is_a_window_and_each_product_one_in_its_group",
       "hash": "6b6e554cb0084a83",
       "reason": "It asserts the product windows: one per product in its group, an integer percent read as a number, an entry with no product skipped, each resetting with the period. Its other test's body is a period just begun, with productUsage left out as proto3 drops it; adding products to that body would change what it checks."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::scan::tests::one_account_per_identity_the_newest_or_the_kept_one",
+      "hash": "0399d3ea69bb7703",
+      "reason": "It decides judge's rules over one table: the newest login of an identity wins, a kept account's home wins though older, an unknown identity is new, a name taken elsewhere gets a suffix, and on another machine a kept home is not this one's. The CLI scan test (2% of its lines) asserts none of the kept-older-wins or other-machine cases."
     }
   ],
   "kept_files": [
@@ -336,7 +342,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 67,
-      "test_seconds": 9.883
+      "test_seconds": 10.223
     }
   }
 }
