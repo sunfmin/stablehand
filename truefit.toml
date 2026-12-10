@@ -687,7 +687,7 @@ says = '''It never refuses, so the bar always has a line'''
 source = "crates/stablehand-service/src/lib.rs:122"
 check = ["test an_account_it_cannot_book_still_gets_a_line"]
 
-# crates/stablehand-service/src/command.rs a_kept_command_is_its_engine_s_program_and_names_no_model
+# crates/stablehand-service/src/command.rs a_command_set_says_every_fault_or_keeps_every_command
 # ('a b' one argument); tests/run.rs
 # an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused
 # (an open quote refused), a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s
@@ -695,7 +695,7 @@ check = ["test an_account_it_cannot_book_still_gets_a_line"]
 name = "a-kept-command-is-split-as-sh-and-run-by-no-shell"
 says = '''A command is split into words as `sh` splits it, never run through a shell.'''
 source = "crates/stablehand-service/src/lib.rs:364"
-check = ["test a_kept_command_is_its_engine_s_program_and_names_no_model, an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
+check = ["test a_command_set_says_every_fault_or_keeps_every_command, an_engine_s_command_is_kept_shown_and_dropped_and_a_foreign_one_refused, a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
 
 [[promise]]
 name = "pick-passes-over-a-limit-a-stop-and-a-run-out"
