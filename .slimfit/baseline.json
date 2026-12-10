@@ -202,6 +202,12 @@
       "test": "stablehand-service::store::tests::a_store_from_before_the_steps_were_kept_records_none_when_a_step_fails",
       "hash": "d04c58eaac0d1abe",
       "reason": "Its other test fails a step on a fresh store; this one fails it on a store from before schema_steps, whose earlier steps are recorded without running, and asserts that the rolled-back step leaves no schema_steps table and the version at 2. No assertion of the fresh-store test checks that path, and folding the two stores into one test would hide which one failed."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::agy::tests::each_window_books_its_group_s_model_ids_by_their_names",
+      "hash": "3abdfd418ec447d9",
+      "reason": "It pins how a group's description names are matched to model ids: a name with a suffix in parentheses, spaces around a name, a line with no tab or no id, a Pro model and a Carbon orchestrator that are not the group's, a group with no description. The CLI test reads one stand-in agy and asserts none of these; folding the edge cases into its stand-in would change what its windows and log check."
     }
   ],
   "kept_files": [
