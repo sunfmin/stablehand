@@ -196,6 +196,12 @@
       "seconds": 1.346,
       "suite_seconds": 9.883,
       "reason": "Its time is packaging/release.sh itself run end to end, six times, once per branch of its rerun decision (lost, lost late, a step failed, cancelled, startup failure, failure with no job), each a process tree of sh and the stand-ins; sleep and date are already stubbed, so fewer cuts would test fewer branches."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::store::tests::a_store_from_before_the_steps_were_kept_records_none_when_a_step_fails",
+      "hash": "d04c58eaac0d1abe",
+      "reason": "Its other test fails a step on a fresh store; this one fails it on a store from before schema_steps, whose earlier steps are recorded without running, and asserts that the rolled-back step leaves no schema_steps table and the version at 2. No assertion of the fresh-store test checks that path, and folding the two stores into one test would hide which one failed."
     }
   ],
   "kept_files": [
