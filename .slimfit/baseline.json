@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 6197,
-      "test_lines": 6747,
-      "tests": 187,
+      "test_lines": 6737,
+      "tests": 186,
       "failures": 0,
       "test_seconds": 0.004,
       "covered_lines": 4517,
@@ -226,6 +226,12 @@
       "test": "stablehand-service::scan::tests::one_account_per_identity_the_newest_or_the_kept_one",
       "hash": "0399d3ea69bb7703",
       "reason": "It decides judge's rules over one table: the newest login of an identity wins, a kept account's home wins though older, an unknown identity is new, a name taken elsewhere gets a suffix, and on another machine a kept home is not this one's. The CLI scan test (2% of its lines) asserts none of the kept-older-wins or other-machine cases."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::usage::tests::each_window_says_how_long_until_it_resets_at_the_time_asked",
+      "hash": "72fbb9954c9263f6",
+      "reason": "No assertion maps: it pins NOW and asserts each window's resets_in and resets_in_s, which the agy binary test (real clock, through the CLI) never asserts; folding a pinned clock into that test would change what it checks."
     }
   ],
   "kept_files": [
@@ -342,7 +348,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 67,
-      "test_seconds": 10.223
+      "test_seconds": 9.626
     }
   }
 }
