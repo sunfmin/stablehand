@@ -1,0 +1,22 @@
+{
+  "tree": "b120f32df3b5d1c0ec05fdc4e378719121eed224+d1fba762150c532c",
+  "picker": "codex:01a265d3-63de-7b03-b59b-967e04795e9f:default",
+  "author": "claude-code:9a6148d1-c751-526a-95b6-7053634528fa:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-service/src/statusline.rs:191:16: replace < with <= in age",
+        "why": "This changes the output only at exactly two days, a boundary the diff shows no assertion for.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/stablehand-service/src/statusline.rs:205: the_line_names_each_window_short_where_it_knows_it",
+      "crates/stablehand-service/src/statusline.rs:243: a_booked_window_shows_its_age_past_ten_minutes_and_a_reset_one_no_use"
+    ]
+  },
+  "added_lines": 0
+}

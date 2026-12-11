@@ -202,20 +202,6 @@ mod tests {
     }
 
     #[test]
-    fn the_line_names_each_window_short_where_it_knows_it() {
-        let windows = [
-            w("five_hour", Some(23.5), None),
-            w("seven_day", Some(41.2), None),
-            w("seven_day_opus", Some(9.0), None),
-        ];
-        assert_eq!(
-            line("a", &windows, 0),
-            "a · 5h 24% · 7d 41% · seven_day_opus 9%"
-        );
-        assert_eq!(line("a", &[], 0), "a");
-    }
-
-    #[test]
     fn a_window_shows_how_long_until_it_resets_where_it_says() {
         const NOW: u64 = 1_800_000_000;
         let windows = [
@@ -240,17 +226,20 @@ mod tests {
     }
 
     #[test]
-    fn a_booked_window_shows_its_age_past_ten_minutes_and_a_reset_one_no_use() {
+    fn the_line_names_windows_short_rounds_use_shows_age_past_ten_minutes_and_a_reset_one_no_use() {
+        assert_eq!(line("a", &[], 0), "a");
         let windows = [
             w("five_hour", None, Some(3 * 3_600 + 59)),
             w("seven_day", Some(70.0), Some(25 * 60)),
             w("seven_day_opus", Some(1.0), Some(3 * 86_400)),
             w("fresh", Some(2.0), Some(600)),
             w("just_past", Some(3.0), Some(601)),
+            w("rounded", Some(23.5), None),
+            w("rounded_down", Some(41.2), None),
         ];
         assert_eq!(
             line("a", &windows, 0),
-            "a · 5h reset (3h ago) · 7d 70% (25m ago) · seven_day_opus 1% (3d ago) · fresh 2% · just_past 3% (10m ago)"
+            "a · 5h reset (3h ago) · 7d 70% (25m ago) · seven_day_opus 1% (3d ago) · fresh 2% · just_past 3% (10m ago) · rounded 24% · rounded_down 41%"
         );
         assert_eq!(age(3_599), "59m");
         assert_eq!(age(3_600), "1h");
