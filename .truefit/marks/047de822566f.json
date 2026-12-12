@@ -1,5 +1,0 @@
-{
-  "mark": "not",
-  "sentence": "So the endpoint answers a host a call or two, then holds it off for up to an hour; stablehand's own reads on the host (each account at most once an hour, `READ_AGAIN`) spend the same allowance.",
-  "source": "docs/adr/0008-the-usage-endpoint-s-contract-is-one-call-an-hour.md:26"
-}
