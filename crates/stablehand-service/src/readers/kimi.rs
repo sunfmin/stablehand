@@ -3,7 +3,8 @@
 //! account's bearer. Its windows are the answer's `usages`, each under Kimi's
 //! own name (`limit_5h`, `limit_7d`, `limit_month_total`, `limit_month_code`,
 //! and any other it lists) with a `used_ratio` from 0 to 1 (a number or a
-//! numeric string) and an RFC 3339 `reset_time`.
+//! numeric string) and an RFC 3339 `reset_time`. A login of an account with
+//! no Kimi Code plan is answered `200 {}`: no `usages` at all.
 //!
 //! A bound login's access token lasts 15 minutes and only Kimi Code refreshes
 //! it, in a session (docs/adr/0001: stablehand runs no vendor's OAuth
@@ -105,6 +106,14 @@ fn windows(status: u16, body: &str, account: &Account) -> Result<Vec<Window>, St
         };
         return Err(format!("{USAGES} answered HTTP {status}: {said}: {fix}"));
     }
+    if answer.get("usages").is_none() {
+        // Kimi Code's own client takes an answer with no `usages` as no
+        // quota: so it answers a login of an account on Kimi's free level.
+        return Err(format!(
+            "{USAGES} answered no usages: the login's Kimi account has no Kimi Code plan: subscribe it to one at kimi.com, or give this account a login of one that has: {}",
+            login::login_line(account)
+        ));
+    }
     let found: Vec<Window> = answer["usages"]
         .as_object()
         .into_iter()
@@ -188,5 +197,16 @@ mod tests {
         );
         let fault = windows(200, r#"{"usages":{}}"#, &account()).unwrap_err();
         assert!(fault.contains("answered no window"), "{fault}");
+    }
+
+    #[test]
+    fn an_answer_without_usages_is_a_login_without_a_plan() {
+        let fault = windows(200, "{}", &account()).unwrap_err();
+        assert!(
+            fault.contains("answered no usages: the login's Kimi account has no Kimi Code plan")
+                && fault.contains("--token-command"),
+            "{fault}"
+        );
+        assert!(!fault.contains("truefit"), "{fault}");
     }
 }

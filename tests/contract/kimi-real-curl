@@ -1,7 +1,11 @@
 #!/bin/sh
 # The real curl, its stdin's stand-in bearer `<login>` swapped for this
 # user's Kimi Code login (~/.kimi-code/credentials/kimi-code.json, or
-# $KIMI_CODE_HOME's), never printed.
-creds="${KIMI_CODE_HOME:-$HOME/.kimi-code}/credentials/kimi-code.json"
+# $KIMI_CODE_HOME's), never printed. A case with KIMI_CONTRACT_LOGIN=no-plan
+# takes the login of an account with no Kimi Code plan instead, in
+# $STABLEHAND_CONTRACT_KIMI_NO_PLAN_HOME (else the same home).
+home="${KIMI_CODE_HOME:-$HOME/.kimi-code}"
+[ "$KIMI_CONTRACT_LOGIN" = no-plan ] && home="${STABLEHAND_CONTRACT_KIMI_NO_PLAN_HOME:-$home}"
+creds="$home/credentials/kimi-code.json"
 login=$(jq -r '.access_token // empty' "$creds" 2>/dev/null)
 sed "s|<login>|$login|" | curl "$@"
