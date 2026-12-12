@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "truefit (0.1.48, `truefit contract --help`) runs a stand-in's cases in a row with no wait between them; a case whose `ready` fails makes the whole real run `not run`; a real run of some cases only records nothing.",
+  "source": "docs/adr/0008-the-usage-endpoint-s-contract-is-one-call-an-hour.md:31"
+}
