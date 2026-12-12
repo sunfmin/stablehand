@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ready for the kimi case `a-login-without-a-plan`: a fresh Kimi Code login
+# (in $STABLEHAND_CONTRACT_KIMI_NO_PLAN_HOME, else $KIMI_CODE_HOME or
+# ~/.kimi-code) whose account has no Kimi Code plan: coding/v1/me says its
+# user_level_name is "Free". The bearer goes to curl on its stdin, never printed.
+home="${STABLEHAND_CONTRACT_KIMI_NO_PLAN_HOME:-${KIMI_CODE_HOME:-$HOME/.kimi-code}}"
+creds="$home/credentials/kimi-code.json"
+command -v curl >/dev/null && command -v jq >/dev/null &&
+    jq -e --argjson now "$(date +%s)" '.access_token and .expires_at > $now + 60' "$creds" >/dev/null 2>&1 &&
+    jq -r '"header = \"Authorization: Bearer \(.access_token)\""' "$creds" |
+    curl --silent --max-time 8 --config - https://api.kimi.com/coding/v1/me |
+        jq -e '.user_level_name == "Free"' >/dev/null 2>&1

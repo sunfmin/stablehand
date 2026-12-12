@@ -5,7 +5,8 @@
 # api.kimi.com/coding/v1/usages as the real endpoint does (truefit.toml,
 # standin "kimi"): the body, a newline, the HTTP status.
 #
-# FAKE_CURL_FAULT: unreachable (curl exits 6), unauthorized (401).
+# FAKE_CURL_FAULT: unreachable (curl exits 6), unauthorized (401), no-plan
+#   (200 `{}`: a login of an account with no Kimi Code plan).
 #   FAKE_CURL_BODY: a file whose body a 200 answers instead of the one
 #   below, whose resets are far ahead so that no test of it runs out on
 #   the clock. FAKE_CURL_LOG: a file each call appends to: its arguments on one
@@ -24,6 +25,10 @@ unreachable)
     ;;
 unauthorized)
     printf '%s\n401' '{"error":{"message":"The API Key appears to be invalid or may have expired. Please verify your credentials and try again.","type":"invalid_authentication_error"}}'
+    exit 0
+    ;;
+no-plan)
+    printf '%s\n200' '{}'
     exit 0
     ;;
 esac

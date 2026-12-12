@@ -189,3 +189,17 @@ fn a_portable_kimi_login_is_read_with_its_command_s_token() {
     assert_eq!(read["outcome"], "read", "{read}");
     assert!(k.log().contains(&format!("Bearer {PORTABLE_TOKEN}")));
 }
+
+#[test]
+fn a_kimi_login_without_a_plan_is_told_so_not_that_the_answer_changed() {
+    let (k, _) = Kimi::bound("kimi-no-plan", None);
+    let read = k.read(&["kimi-mini"], "no-plan");
+    assert_eq!(read["outcome"], "failed", "{read}");
+    let error = read["error"].as_str().unwrap();
+    assert!(
+        error.contains("answered no usages: the login's Kimi account has no Kimi Code plan")
+            && error.contains("`kimi login` on mini")
+            && !error.contains("truefit"),
+        "{error}"
+    );
+}

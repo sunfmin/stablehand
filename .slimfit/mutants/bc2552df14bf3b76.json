@@ -1,0 +1,7 @@
+{
+  "tree": "8d2f487f069f807bc5c27d7228846ac72df088f4+d1fba762150c532c",
+  "picker": "codex:01a26c1e-3771-7241-b3bb-09812b6b58a1:default",
+  "author": "claude-code:cbf0a3af-b249-5611-952a-b167c0d217b8:opus",
+  "none": "Both candidates replace the reader with a successful return, which the new unit test rejects when it requires an error for a response without usages.",
+  "added_lines": 6
+}

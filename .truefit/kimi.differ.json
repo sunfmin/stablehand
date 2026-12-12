@@ -1,0 +1,25 @@
+{
+  "by": "truefit 0.1.48",
+  "cases": {
+    "a-host-not-reached": "agree",
+    "a-login-s-windows": "differ",
+    "a-login-without-a-plan": "agree",
+    "a-refused-bearer": "agree"
+  },
+  "date": "2026-12-12",
+  "differ": {
+    "a-login-s-windows": [
+      "stdout"
+    ]
+  },
+  "digest": "2bd14ad2725b2df8dcfbd8741c05d2fd5a7012ee2c87029ec7e3e60a74f86251",
+  "inputs": {
+    "tests/contract/kimi-fake-curl": "32c6cf504710b1b261348d553a1a6ec2bedbd23f2811a0d338c73effd34f4acc",
+    "tests/contract/kimi-no-plan-ready": "6edb1a72e258dcf2959276e6e37c0012ea762309908243fe3fb4d4aac5e0f1f5",
+    "tests/contract/kimi-real-curl-ready": "617804244abfa8cac922dd28b8e0d5a88a8320b7c06f0f2fbdf99d16f2f9f4e4",
+    "tests/contract/kimi-usages-shape": "f9c962313f120ba5fcb18dd8da3d4602f1d6b001da92614de005ed8c695cd46a",
+    "truefit.toml [[standin]]": "7d731e3c4308f4540ac9d560ef04f186cd46fbe83977679752e8a08d72f379cd"
+  },
+  "target": null,
+  "version": "curl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0"
+}
