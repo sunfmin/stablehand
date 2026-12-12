@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "truefit 0.1.48 runs a stand-in's cases back to back, and records a real run only when every case ran and agreed.",
+  "source": "docs/adr/0008-the-usage-endpoint-s-contract-is-one-call-an-hour.md:24"
+}

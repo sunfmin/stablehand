@@ -1,11 +1,12 @@
 #!/bin/sh
 # usage-shape <fake-curl|real-curl> <args>...: runs that curl, beside this
-# script (the stand-in or the real one), as stablehand does,|real-curl> <args>...: runs that curl, beside this
-# script (the stand-in or the real one),
-# as stablehand does, its headers on stdin, and prints what stablehand reads
-# of the answer (src/readers/claude_code.rs, src/curl.rs), and no more:
-# curl's exit, the HTTP status, and, of a 200, the windows' shape; of any
-# other, the error's type, whether it says a message, and its error_code.
+# script (the stand-in or the real one), as stablehand does, its headers on
+# stdin, and prints what stablehand reads of the answer
+# (src/readers/claude_code.rs, src/curl.rs), and no more: curl's exit, the
+# HTTP status, and, of a 200, the windows' shape (`five_hour` and
+# `seven_day` alike whether a window the reader reads or `null`, as a
+# window goes unused for its span), and whether it reads any; of any other,
+# the error's type, whether it says a message, and its error_code.
 program="$(dirname "$0")/$1"
 shift
 if [ ! -x "$program" ]; then
@@ -23,10 +24,14 @@ if [ "$status" = 200 ]; then
     printf '%s' "$body" | jq -r '
         def kind: if . == null or type == "string" then "time or none" else type end;
         def window: "utilization \(.utilization | type), resets_at \(.resets_at | kind)";
-        "five_hour: \(.five_hour | window)",
-        "seven_day: \(.seven_day | window)",
+        def named: if . == null or window == "utilization number, resets_at time or none"
+            then "a window or none" else window end;
+        "five_hour: \(.five_hour | named)",
+        "seven_day: \(.seven_day | named)",
         "every window: \([to_entries[] | .value | objects | select(has("utilization") and has("resets_at")) | window]
-            | all(. == "utilization number, resets_at time or none"))"'
+            | all(. == "utilization number, resets_at time or none"))",
+        "any window: \([.[] | objects | select(has("resets_at") and (.utilization | type) == "number")]
+            | length > 0)"'
 else
     printf '%s' "$body" | jq -r '
         "error.type \(.error.type)",

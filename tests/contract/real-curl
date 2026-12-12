@@ -4,8 +4,43 @@
 # (~/.claude/.credentials.json), `<setup-token>` for a `claude setup-token`
 # token, CLAUDE_CODE_OAUTH_TOKEN of the optokens profile
 # $STABLEHAND_CONTRACT_SETUP_TOKEN (default claude-theplant-jp).
-login=$(jq -r '.claudeAiOauth.accessToken // empty' "$HOME/.claude/.credentials.json" 2>/dev/null)
+#
+# api.anthropic.com/api/oauth/usage answers a host about once an hour, then
+# HTTP 429 (docs/adr/0008): each call of it is kept in $held (when, and the
+# answer's headers, which hold no token).
+#
+# real-curl --ready [login] [setup-token]: whether a real run of the usage
+# endpoint can run: curl and jq on PATH, each bearer named there to swap in,
+# and no call of it kept in $held under an hour ago, nor one answered 429
+# whose retry-after has not passed.
+usage=https://api.anthropic.com/api/oauth/usage
+held=${XDG_STATE_HOME:-$HOME/.local/state}/stablehand-contract
 profile=${STABLEHAND_CONTRACT_SETUP_TOKEN:-claude-theplant-jp}
+login() {
+    jq -r '.claudeAiOauth.accessToken // empty' "$HOME/.claude/.credentials.json" 2>/dev/null
+}
+if [ "$1" = --ready ]; then
+    shift
+    command -v curl >/dev/null && command -v jq >/dev/null || exit 1
+    for need; do
+        case "$need" in
+        login) [ -n "$(login)" ] || exit 1 ;;
+        setup-token) "$(dirname "$0")/setup-token-ready" curl || exit 1 ;;
+        esac
+    done
+    [ -f "$held/usage.at" ] || exit 0
+    at=$(cat "$held/usage.at")
+    retry=$(tr -d '\r' <"$held/usage.headers" 2>/dev/null |
+        sed -n 's/^[Rr]etry-[Aa]fter: *\([0-9][0-9]*\)$/\1/p')
+    until=$((at + 3600))
+    [ -n "$retry" ] && [ $((at + retry)) -gt "$until" ] && until=$((at + retry))
+    now=$(date +%s)
+    if [ "$now" -lt "$until" ]; then
+        echo "real-curl: the usage endpoint was called from here $((now - at))s ago; ready in $((until - now))s" >&2
+        exit 1
+    fi
+    exit 0
+fi
 config=$(cat)
 case "$config" in
 *"<setup-token>"*)
@@ -13,4 +48,11 @@ case "$config" in
     config=$(printf '%s' "$config" | sed "s|<setup-token>|$setup|")
     ;;
 esac
-printf '%s\n' "$config" | sed "s|<login>|$login|" | curl "$@"
+config=$(printf '%s\n' "$config" | sed "s|<login>|$(login)|")
+for url; do :; done
+if [ "$url" = "$usage" ]; then
+    mkdir -p "$held" && date +%s >"$held/usage.at"
+    printf '%s\n' "$config" | curl --dump-header "$held/usage.headers" "$@"
+else
+    printf '%s\n' "$config" | curl "$@"
+fi
