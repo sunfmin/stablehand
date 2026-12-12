@@ -232,6 +232,15 @@
       "test": "stablehand-service::usage::tests::each_window_says_how_long_until_it_resets_at_the_time_asked",
       "hash": "72fbb9954c9263f6",
       "reason": "No assertion maps: it pins NOW and asserts each window's resets_in and resets_in_s, which the agy binary test (real clock, through the CLI) never asserts; folding a pinned clock into that test would change what it checks."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::release::a_cut_fails_unless_the_tap_published_this_version_at_its_sha256_signed",
+      "kind": "slow-test",
+      "hash": "ccf9d50b31444792",
+      "seconds": 0.627,
+      "suite_seconds": 8.914,
+      "reason": "runs the real packaging/release.sh cut once per way a tap can publish the wrong thing (old version, other sha256, unsigned): its time is the real script's process spawns, shasum, tar and the stand-ins it checks, three distinct refusals each needing its own cut"
     }
   ],
   "kept_files": [
