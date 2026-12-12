@@ -235,13 +235,15 @@ fn home_links_a_bound_login_into_it_but_not_claude_code_s() {
     assert!(!line.contains("token_sha"), "{line}");
 }
 
-/// The pid the stand-in wrote to `file`, once it has.
-fn pid_in(file: &str) -> i32 {
+/// The pid the stand-in wrote to `file`, once it has and the register
+/// keeps its session: stablehand books it only after the child starts.
+fn pid_in(r: &Register, file: &str) -> i32 {
     let at = Instant::now();
     loop {
         if let Some(pid) = std::fs::read_to_string(file)
             .ok()
             .and_then(|s| s.trim().parse().ok())
+            .filter(|_| sessions_kept(r) == 1)
         {
             return pid;
         }
@@ -279,7 +281,7 @@ fn a_session_is_counted_while_it_runs_and_signals_pass_through() {
     // A TERM to stablehand reaches the child; the child's end is stablehand's.
     std::fs::write(&hold, "").unwrap();
     let mut it = r.spawn(&["run", "claude"], &env);
-    let child = pid_in(&pids);
+    let child = pid_in(&r, &pids);
     assert!(
         !takes(&r),
         "a session runs: one more would run its window out"
@@ -299,7 +301,7 @@ fn a_session_is_counted_while_it_runs_and_signals_pass_through() {
     // dropped once its pid is found dead.
     std::fs::remove_file(&pids).unwrap();
     let mut it = r.spawn(&["run", "claude"], &env);
-    let child = pid_in(&pids);
+    let child = pid_in(&r, &pids);
     it.kill().unwrap();
     it.wait().unwrap();
     assert!(!takes(&r), "its child still runs");
