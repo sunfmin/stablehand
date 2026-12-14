@@ -148,6 +148,7 @@ mod tests {
             Ran::Exited(Some(3), b"hi\n".to_vec())
         );
         assert!(run(Command::new("/no/such/program"), ten).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

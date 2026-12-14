@@ -15,10 +15,10 @@ case "$program" in [!/]*/*) program="$(cd "$(dirname "$0")/../.." && pwd)/$progr
 if [ "$AGY_SHAPE_HOME" = signed-out ]; then
     HOME=$(mktemp -d)
     export HOME
+    trap 'rm -rf "$HOME"' EXIT
 fi
 out=$("$program" "$@" </dev/null 2>/dev/null)
 echo "exit $?"
-[ "$AGY_SHAPE_HOME" = signed-out ] && rm -rf "$HOME"
 if [ "$1" = models ]; then
     printf '%s\n' "$out" | awk -F '\t' '
         NF == 2 && $1 ~ /^[a-z0-9.-]+$/ && $2 != "" { ok++; next }

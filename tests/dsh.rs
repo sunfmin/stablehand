@@ -2,8 +2,9 @@
 //! balance and no window, run through the binary against the stand-ins of
 //! curl (tests/contract/fake-curl-dsh) and dsh, first on PATH; a portable
 //! grant is the first line of a file its token command prints.
+mod support;
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 /// The grant dsh keeps in a bound login's home, and the one a portable
@@ -12,16 +13,13 @@ const GRANT: &str = "dsh-standin-grant";
 const PORTABLE_TOKEN: &str = "dsh-standin-portable";
 
 struct Dsh {
-    root: PathBuf,
+    root: support::Scratch,
     env: Vec<(String, String)>,
 }
 
 impl Dsh {
     fn new(name: &str) -> Dsh {
-        let root = std::env::temp_dir()
-            .join(format!("stablehand-dsh-{}", std::process::id()))
-            .join(name);
-        let _ = std::fs::remove_dir_all(&root);
+        let root = support::Scratch::new("dsh", name);
         let bin = root.join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");

@@ -6,6 +6,7 @@
 //! something else than this version, signed, fails. Every build: the formula's
 //! desc is Cargo.toml's description, checked, and it is marked an agent tool
 //! exactly when the repo holds its skill.
+mod support;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -16,6 +17,7 @@ struct Ran {
     said: String,
     argv: String,
     repo: PathBuf,
+    _root: support::Scratch,
 }
 
 /// `release.sh <args>` in a copy of the repo named `name`, whose `gh run view`
@@ -27,10 +29,7 @@ fn release(
     env: &[(&str, &str)],
     edit: impl FnOnce(&Path),
 ) -> Ran {
-    let root = std::env::temp_dir()
-        .join(format!("stablehand-release-{}", std::process::id()))
-        .join(name);
-    let _ = std::fs::remove_dir_all(&root);
+    let root = support::Scratch::new("release", name);
     let (repo, bin, state) = (root.join("repo"), root.join("bin"), root.join("state"));
     for d in [
         repo.join("packaging"),
@@ -61,7 +60,7 @@ fn release(
     let out = Command::new(repo.join("packaging/release.sh"))
         .args(args)
         .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
-        .env("HOME", &root)
+        .env("HOME", &*root)
         .env("FAKE_STATE", &state)
         .env("FAKE_ARGV_LOG", &log)
         .envs(env.iter().copied())
@@ -79,6 +78,7 @@ fn release(
         said,
         argv,
         repo,
+        _root: root,
     }
 }
 

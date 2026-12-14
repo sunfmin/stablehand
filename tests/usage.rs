@@ -4,7 +4,7 @@
 mod support;
 use serde_json::{Value, json};
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -13,7 +13,7 @@ const LOGIN_TOKEN: &str = "sk-ant-oat01-standin-login";
 const PORTABLE_TOKEN: &str = "sk-ant-oat01-standin-portable";
 
 struct Books {
-    root: PathBuf,
+    root: support::Scratch,
     env: RefCell<Vec<(String, String)>>,
 }
 
@@ -35,10 +35,7 @@ fn rfc3339(secs: u64) -> String {
 
 impl Books {
     fn new(name: &str) -> Books {
-        let root = std::env::temp_dir()
-            .join(format!("stablehand-usage-{}", std::process::id()))
-            .join(name);
-        let _ = std::fs::remove_dir_all(&root);
+        let root = support::Scratch::new("usage", name);
         let bin = root.join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let contract = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract");
