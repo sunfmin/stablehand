@@ -32,6 +32,12 @@
 #                             X.Y.Z+<commits>.g<commit>[.dirty], check the
 #                             formula, publish nothing
 #
+# The formula's desc is Cargo.toml's [package] description, its one home; every
+# build refuses one Homebrew's list would show badly (check_desc). The repo
+# holds skills/stablehand/SKILL.md, so the formula says `# audience: agent` and
+# `# agent-when: <the skill's description>`, which the owner's global
+# CLAUDE.md lists agent tools by.
+#
 # DIST names another directory than dist/.
 set -eu
 cd "$(dirname "$0")/.."
@@ -79,10 +85,54 @@ toolchain() {
     export PATH
 }
 
+# desc: Cargo.toml's [package] description.
+desc() {
+    awk '/^\[/ { p = ($0 == "[package]") }
+        p && /^description *= *"/ { sub(/^description *= *"/, ""); sub(/"$/, ""); print; exit }' Cargo.toml
+}
+
+# check_desc <desc>: fails, naming the rule it breaks, unless the desc is a
+# sentence of what the tool does: not empty, at most 80 characters (Homebrew's
+# cap), not starting with the tool's name, without implementation words
+# (`binary`, `parses a command`), no period at its end, no `"` or `\`.
+check_desc() {
+    why=
+    case "$1" in
+    '') why="is empty" ;;
+    [Ss]tablehand*) why="starts with the tool's name" ;;
+    *binary* | *"parses a command"*) why="says 'binary' or 'parses a command': say what the tool does" ;;
+    *.) why="ends with a period" ;;
+    *'"'* | *\\*) why="holds a '\"' or a '\\'" ;;
+    esac
+    [ -n "$why" ] || [ ${#1} -le 80 ] || why="is longer than 80 characters"
+    [ -z "$why" ] || {
+        echo "release: Cargo.toml's description '$1' $why" >&2
+        exit 1
+    }
+}
+
+# skill_when: the agent skill's description, or nothing when the repo holds no
+# skill; fails unless it begins with `Use when`.
+skill_when() {
+    [ -f skills/stablehand/SKILL.md ] || return 0
+    when=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
+        NR > 1 && sub(/^description: */, "") { print; exit }' skills/stablehand/SKILL.md)
+    case "$when" in
+    "Use when"*) echo "$when" ;;
+    *)
+        echo "release: skills/stablehand/SKILL.md's description does not begin with 'Use when': '$when'" >&2
+        exit 1
+        ;;
+    esac
+}
+
 # build <release or empty> <outdir>: the universal binary and the formula in
 # <outdir>; answers (in $version) the version the binary says. An empty
 # release builds the development form.
 build() {
+    formula_desc=$(desc)
+    check_desc "$formula_desc"
+    when=$(skill_when)
     toolchain
     # crates/stablehand-service/build.rs takes a set STABLEHAND_RELEASE, even an empty one, as the version.
     if [ -n "$1" ]; then export STABLEHAND_RELEASE="$1"; else unset STABLEHAND_RELEASE; fi
@@ -105,9 +155,13 @@ build() {
         echo "release: $2/stablehand --version says 'stablehand $version', not 'stablehand $1'" >&2
         exit 1
     }
+    marker=
+    [ -z "$when" ] || marker="  # audience: agent
+  # agent-when: $when
+"
     cat >"$2/stablehand.rb" <<FORMULA
 class Stablehand < Formula
-  desc "One home for agent engine accounts: their logins and usage windows"
+${marker}  desc "$formula_desc"
   homepage "$REPO"
   url "@URL@"
   sha256 "@SHA256@"
