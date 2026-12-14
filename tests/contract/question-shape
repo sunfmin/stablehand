@@ -14,11 +14,11 @@ if [ ! -x "$program" ]; then
     exit 2
 fi
 dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
 CLAUDE_CONFIG_DIR=$dir
 export CLAUDE_CONFIG_DIR
 out=$(cd "$dir" && env -u ANTHROPIC_API_KEY "$program" "$@" </dev/null 2>/dev/null)
 code=$?
-rm -rf "$dir"
 echo "exit $code"
 printf '%s\n' "$out" | jq -rs '
     def window: "utilization \(.utilization | type), resetsAt \(.resetsAt | type)";

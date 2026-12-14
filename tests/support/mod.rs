@@ -5,12 +5,41 @@
 #![allow(dead_code)]
 use serde_json::Value;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub struct Register {
     pub dir: PathBuf,
-    root: PathBuf,
+    root: Scratch,
+}
+
+/// A test's own directory under $TMPDIR, made empty, and removed as the
+/// test ends, passed or failed: a run leaves nothing in the shared
+/// temporary directory.
+pub struct Scratch(PathBuf);
+
+impl Scratch {
+    /// `stablehand-<kind>-<pid>-<name>` under $TMPDIR, made empty.
+    pub fn new(kind: &str, name: &str) -> Scratch {
+        let root =
+            std::env::temp_dir().join(format!("stablehand-{kind}-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        Scratch(root)
+    }
+}
+
+impl std::ops::Deref for Scratch {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 pub struct Out {
@@ -20,10 +49,7 @@ pub struct Out {
 
 impl Register {
     pub fn new(name: &str) -> Register {
-        let root = std::env::temp_dir()
-            .join(format!("stablehand-test-{}", std::process::id()))
-            .join(name);
-        let _ = std::fs::remove_dir_all(&root);
+        let root = Scratch::new("test", name);
         let bin = root.join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let tests = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests");
