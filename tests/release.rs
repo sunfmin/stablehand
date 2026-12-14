@@ -1,26 +1,54 @@
-//! `packaging/release.sh cut`, run from a copy of the repo's packaging/
-//! against tests/release/stand-in for gh, git and the build's programs: a
-//! poll GitHub's API fails is tried again, a run GitHub never gave a runner is
-//! run again and no other, a cut that ends early cancels its
-//! run before it takes its tag away, and one whose tap published something
-//! else than this version, signed, fails.
-use std::path::PathBuf;
+//! `packaging/release.sh`, run from a copy of the repo's packaging/,
+//! Cargo.toml and skills/ against tests/release/stand-in for gh, git and the
+//! build's programs. A cut: a poll GitHub's API fails is tried again, a run
+//! GitHub never gave a runner is run again and no other, a cut that ends early
+//! cancels its run before it takes its tag away, and one whose tap published
+//! something else than this version, signed, fails. Every build: the formula's
+//! desc is Cargo.toml's description, checked, and it is marked an agent tool
+//! exactly when the repo holds its skill.
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// A cut of v1.2.3 whose `gh run view` answers `views` in turn, with `env`:
-/// its exit code, what it printed (stdout, then stderr), and the argv each stand-in was run with.
-fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
+/// What a run of release.sh left: its exit code, what it printed (stdout, then
+/// stderr), the argv each stand-in was run with, and the copy of the repo.
+struct Ran {
+    code: i32,
+    said: String,
+    argv: String,
+    repo: PathBuf,
+}
+
+/// `release.sh <args>` in a copy of the repo named `name`, whose `gh run view`
+/// answers `views` in turn, with `env`; `edit` changes the copy first.
+fn release(
+    name: &str,
+    args: &[&str],
+    views: &[&str],
+    env: &[(&str, &str)],
+    edit: impl FnOnce(&Path),
+) -> Ran {
     let root = std::env::temp_dir()
         .join(format!("stablehand-release-{}", std::process::id()))
         .join(name);
     let _ = std::fs::remove_dir_all(&root);
     let (repo, bin, state) = (root.join("repo"), root.join("bin"), root.join("state"));
-    for d in [repo.join("packaging"), bin.clone(), state.clone()] {
+    for d in [
+        repo.join("packaging"),
+        repo.join("skills/stablehand"),
+        bin.clone(),
+        state.clone(),
+    ] {
         std::fs::create_dir_all(d).unwrap();
     }
     let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let script = repo.join("packaging/release.sh");
-    std::fs::copy(here.join("packaging/release.sh"), &script).unwrap();
+    for file in [
+        "packaging/release.sh",
+        "Cargo.toml",
+        "skills/stablehand/SKILL.md",
+    ] {
+        std::fs::copy(here.join(file), repo.join(file)).unwrap();
+    }
+    edit(&repo);
     for tool in [
         "gh", "git", "rustup", "cargo", "lipo", "ruby", "sleep", "date", "curl", "codesign",
     ] {
@@ -30,8 +58,8 @@ fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String
     std::fs::write(state.join("views"), lines).unwrap();
     std::fs::write(state.join("clock"), "1000\n").unwrap();
     let log = root.join("argv.log");
-    let out = Command::new(&script)
-        .args(["cut", "v1.2.3"])
+    let out = Command::new(repo.join("packaging/release.sh"))
+        .args(args)
         .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
         .env("HOME", &root)
         .env("FAKE_STATE", &state)
@@ -45,7 +73,101 @@ fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String
         "the tag is left on origin:\n{argv}"
     );
     let said = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
-    (out.status.code().unwrap_or(-1), said, argv)
+    let code = out.status.code().unwrap_or(-1);
+    Ran {
+        code,
+        said,
+        argv,
+        repo,
+    }
+}
+
+/// A cut of v1.2.3 whose `gh run view` answers `views` in turn, with `env`:
+/// its exit code, what it printed (stdout, then stderr), and the argv each stand-in was run with.
+fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
+    let ran = release(name, &["cut", "v1.2.3"], views, env, |_| {});
+    (ran.code, ran.said, ran.argv)
+}
+
+/// Cargo.toml's [package] description in `repo` made `desc`.
+fn describe(repo: &Path, desc: &str) {
+    let toml = repo.join("Cargo.toml");
+    let text = std::fs::read_to_string(&toml).unwrap();
+    let line = text
+        .lines()
+        .find(|l| l.starts_with("description = "))
+        .unwrap();
+    let text = text.replace(line, &format!("description = \"{desc}\""));
+    std::fs::write(toml, text).unwrap();
+}
+
+#[test]
+fn the_formula_takes_its_desc_from_cargo_toml_and_says_it_is_an_agent_tool() {
+    let ran = release("formula", &["build", "v1.2.3", "out"], &[], &[], |_| {});
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    let formula = std::fs::read_to_string(ran.repo.join("out/stablehand.rb")).unwrap();
+    let desc = "Logs agent engine accounts in, tracks their usage and picks the next one to use";
+    assert!(
+        formula.contains(&format!("\n  desc \"{desc}\"\n")),
+        "{formula}"
+    );
+    assert_eq!(formula.matches("# audience: agent").count(), 1, "{formula}");
+    assert!(
+        formula.starts_with(
+            "class Stablehand < Formula\n  # audience: agent\n  # agent-when: Use when "
+        ),
+        "{formula}"
+    );
+}
+
+#[test]
+fn a_repo_without_its_skill_gives_a_formula_with_no_agent_marker() {
+    let ran = release("no-skill", &["build", "v1.2.3", "out"], &[], &[], |repo| {
+        std::fs::remove_dir_all(repo.join("skills")).unwrap();
+    });
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    let formula = std::fs::read_to_string(ran.repo.join("out/stablehand.rb")).unwrap();
+    assert!(!formula.contains("# audience"), "{formula}");
+    assert!(!formula.contains("# agent-when"), "{formula}");
+}
+
+#[test]
+fn the_dry_run_refuses_a_desc_that_breaks_a_rule_naming_it() {
+    let long = "x".repeat(81);
+    for (desc, why) in [
+        (
+            "The x binary: parses a command",
+            "says 'binary' or 'parses a command'",
+        ),
+        ("", "is empty"),
+        (long.as_str(), "is longer than 80 characters"),
+        ("stablehand logs accounts in", "starts with the tool's name"),
+        ("Logs accounts in.", "ends with a period"),
+    ] {
+        let ran = release("bad-desc", &["dry"], &[], &[], |repo| describe(repo, desc));
+        assert_eq!(ran.code, 1, "{desc}: {}", ran.said);
+        assert!(ran.said.contains(why), "{desc}: {}", ran.said);
+        assert!(!ran.argv.contains("cargo build"), "{desc}: {}", ran.argv);
+    }
+}
+
+#[test]
+fn a_skill_whose_description_is_not_use_when_is_refused() {
+    let ran = release("skill-when", &["dry"], &[], &[], |repo| {
+        let skill = repo.join("skills/stablehand/SKILL.md");
+        let text = std::fs::read_to_string(&skill).unwrap();
+        std::fs::write(
+            &skill,
+            text.replacen("description: Use when", "description: For", 1),
+        )
+        .unwrap();
+    });
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert!(
+        ran.said.contains("does not begin with 'Use when'"),
+        "{}",
+        ran.said
+    );
 }
 
 #[test]

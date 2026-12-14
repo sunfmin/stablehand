@@ -26,6 +26,7 @@ flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "6f28665babc3ee1b
 # (`agent-cli help crates`); crates/stablehand-service acts.
 [package]
 name = "stablehand"
+description = "Logs agent engine accounts in, tracks their usage and picks the next one to use"
 version.workspace = true
 edition.workspace = true
 
