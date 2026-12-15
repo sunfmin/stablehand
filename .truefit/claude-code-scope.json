@@ -1,0 +1,16 @@
+{
+  "by": "truefit 0.1.52",
+  "cases": {
+    "a-setup-token-is-given-no-usage": "agree"
+  },
+  "date": "2026-12-15",
+  "digest": "802e0e7eeaa386a7d18566ab1815cfb6f0e1e675d91b76b23026eeb17f46f416",
+  "inputs": {
+    "tests/contract/fake-curl": "6bea5606ff5c68b76a55e9a661a68c217baba01e74a09bb2688cd6e9d7345782",
+    "tests/contract/real-curl": "fb5f7ab6edfbdcb3751cb0ad67d2ffb0c119c527d6ee8a1992ef70e27e3c513a",
+    "tests/contract/usage-shape": "6af76fff39fb4170dffd006d3d9b8f7340125a8dd58476d61099fc926f71490b",
+    "truefit.toml [[standin]]": "2fe043e66d1a8777d8f7d696d46827434e5d6f946d0b32d2239bde4ba93c9e01"
+  },
+  "target": null,
+  "version": "curl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0"
+}
