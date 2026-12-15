@@ -1,4 +1,19 @@
 {
-  "date": "2026-12-08",
+  "by": "truefit 0.1.52",
+  "cases": {
+    "a-host-not-reached": "agree",
+    "a-login-s-credits": "agree",
+    "a-period-just-begun": "agree",
+    "a-refused-bearer": "agree"
+  },
+  "date": "2026-12-15",
+  "digest": "c71eeec5b906ba66a794a5953b3422a99f8b3064d1f3123d7abdd416b337cf6b",
+  "inputs": {
+    "tests/contract/fake-curl": "6bea5606ff5c68b76a55e9a661a68c217baba01e74a09bb2688cd6e9d7345782",
+    "tests/contract/grok-shape": "4bfe1aa901db06bd0582d81fba994d515527f9a5d1e8a0f239cb3dca360fbb0c",
+    "tests/contract/real-grok-curl": "7201150deb55ed5a03c25ed60b7d69929c8ac23912edf3639bf6145e6c9d6489",
+    "truefit.toml [[standin]]": "f7c71d7870c1904ff42086ca89fd02bf62fc8f665e9e4ab8354b6213ab416ab5"
+  },
+  "target": null,
   "version": "grok 1.0.104 (c886b8920efa) [stable]"
 }

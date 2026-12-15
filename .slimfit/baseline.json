@@ -241,6 +241,12 @@
       "seconds": 0.627,
       "suite_seconds": 8.914,
       "reason": "runs the real packaging/release.sh cut once per way a tap can publish the wrong thing (old version, other sha256, unsigned): its time is the real script's process spawns, shasum, tar and the stand-ins it checks, three distinct refusals each needing its own cut"
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::pick::tests::a_sole_seven_day_is_its_account_s_long_window",
+      "hash": "38efadb84d140c80",
+      "reason": "its three assertions are that an account with only a seven_day window is ranked by that week's reset, and passed over for the next when it stops; the overlapping test asserts only that a sole window of unknown or 12-hour length is not a long one, so ranks last: opposite outcomes of long_window on different accounts. No assertion maps, and a merge would hide which side of long_window failed"
     }
   ],
   "kept_files": [
