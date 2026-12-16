@@ -213,6 +213,20 @@ fn a_run_still_queued_at_the_limit_is_cancelled_before_the_tag_is_taken_away() {
 }
 
 #[test]
+fn a_run_whose_dispatch_failed_is_cancelled_before_the_tag_is_taken_away() {
+    // The first dispatch, and the one after a run never given a runner.
+    for run in ["42", "43"] {
+        let env = [("FAKE_UNANSWERED", run), ("FAKE_JOBS", "900 0 0")];
+        let (code, said, argv) = cut("unanswered", &["completed failure"], &env);
+        assert_eq!(code, 1, "{run}: {said}");
+        assert_eq!(argv.matches("gh run cancel").count(), 1, "{run}: {argv}");
+        let cancel = argv.find(&format!("gh run cancel {run} -R sunfmin/homebrew-tap"));
+        let untag = argv.find("git push --quiet origin :refs/tags/v1.2.3");
+        assert!(cancel.is_some() && cancel < untag, "{run}: {argv}");
+    }
+}
+
+#[test]
 fn a_cut_fails_unless_the_tap_published_this_version_at_its_sha256_signed() {
     for (published, why) in [
         ("old", "Formula/stablehand.rb is not stablehand 1.2.3"),
