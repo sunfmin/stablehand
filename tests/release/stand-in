@@ -13,7 +13,8 @@
 # `other` (the formula's sha256 is another archive's), `unsigned` (ad hoc).
 # HEAD is forty of the digit $FAKE_HEAD, 1 by default. A call that begins with
 # $FAKE_TERM, once done, sends TERM to its whole process group, as factorium does
-# to a cut it ends.
+# to a cut it ends. The dispatch that makes run $FAKE_UNANSWERED fails, its answer
+# lost.
 me=$(basename "$0")
 [ "$me" = sleep ] || [ "$me" = date ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
 state=${FAKE_STATE:?}
@@ -73,7 +74,13 @@ case "$me $1 $2" in
     [ -z "${FAKE_JOBS:-}" ] || echo "$FAKE_JOBS"
     ;;
 "gh api repos/sunfmin/homebrew-tap/check-runs/"*) echo "release: failure: what GitHub says of $2" ;;
-"gh workflow run"*) echo $(($(cat "$state/run" 2>/dev/null || echo 41) + 1)) >"$state/run" ;;
+"gh workflow run"*)
+    echo $(($(cat "$state/run" 2>/dev/null || echo 41) + 1)) >"$state/run"
+    [ "$(cat "$state/run")" != "${FAKE_UNANSWERED:-}" ] || {
+        echo "HTTP 502: Server Error" >&2
+        exit 1
+    }
+    ;;
 "gh run list"*) [ ! -e "$state/run" ] || cat "$state/run" ;;
 "gh run view"*)
     case "$*" in *--log-failed*) exit 0 ;; esac
