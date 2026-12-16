@@ -6,7 +6,7 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "5d96b0c1c091048d9f1a28f44289b7fc43e0e07e" }
+agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "f8531862e69454540fe0fdd2d2af0ffc1b1dc093" }
 base64 = "0.23.1"
 clap = { version = "4.6.7", features = ["derive"] }
 libc = "0.2.191"
