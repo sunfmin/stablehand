@@ -11,6 +11,9 @@
 # body on stdout, as gh prints it, --jq not applied. What the tap published is stablehand 1.2.3, signed,
 # but for what $FAKE_PUBLISHED names: `old` (the formula still says 1.2.2),
 # `other` (the formula's sha256 is another archive's), `unsigned` (ad hoc).
+# HEAD is forty of the digit $FAKE_HEAD, 1 by default. A call that begins with
+# $FAKE_TERM, once done, sends TERM to its whole process group, as factorium does
+# to a cut it ends.
 me=$(basename "$0")
 [ "$me" = sleep ] || [ "$me" = date ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
 state=${FAKE_STATE:?}
@@ -29,7 +32,7 @@ case "$me $1 $2" in
     chmod +x "$3"
     ;;
 "lipo -archs"*) echo "x86_64 arm64" ;;
-"git rev-parse"*) echo 1111111111111111111111111111111111111111 ;;
+"git rev-parse"*) printf '%040d\n' 0 | tr 0 "${FAKE_HEAD:-1}" ;;
 "git ls-remote"*) [ ! -e "$state/tag" ] || printf '1111111111111111111111111111111111111111\t%s\n' "$3" ;;
 "git push"*)
     case "$4" in
@@ -82,5 +85,8 @@ case "$me $1 $2" in
     fi
     echo "$answer"
     ;;
+esac
+case "$me $*" in
+"${FAKE_TERM:-none}"*) kill -TERM 0 ;;
 esac
 exit 0

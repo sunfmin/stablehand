@@ -2,22 +2,27 @@
 //! Cargo.toml and skills/ against tests/release/stand-in for gh, git and the
 //! build's programs. A cut: a poll GitHub's API fails is tried again, a run
 //! GitHub never gave a runner is run again and no other, a cut that ends early
-//! cancels its run before it takes its tag away, and one whose tap published
-//! something else than this version, signed, fails. Every build: the formula's
+//! cancels its run before it takes its tag away, one ended by TERM leaves both or
+//! neither, and one whose tap published something else than this version,
+//! signed, fails. Its two parts: prepare builds and tags nothing, publish builds
+//! nothing and takes only what was prepared. Every build: the formula's
 //! desc is Cargo.toml's description, checked, and it is marked an agent tool
 //! exactly when the repo holds its skill.
 mod support;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// What a run of release.sh left: its exit code, what it printed (stdout, then
-/// stderr), the argv each stand-in was run with, and the copy of the repo.
+/// stderr), the argv each stand-in was run with, whether origin holds the tag,
+/// and the copy of the repo.
 struct Ran {
     code: i32,
     said: String,
     argv: String,
+    tag_left: bool,
     repo: PathBuf,
-    _root: support::Scratch,
+    root: support::Scratch,
 }
 
 /// `release.sh <args>` in a copy of the repo named `name`, whose `gh run view`
@@ -56,9 +61,18 @@ fn release(
     let lines: String = views.iter().map(|v| format!("{v}\n")).collect();
     std::fs::write(state.join("views"), lines).unwrap();
     std::fs::write(state.join("clock"), "1000\n").unwrap();
+    run(root, args, env)
+}
+
+/// `release.sh <args>` in the copy of the repo under `root`, in a process group
+/// of its own, which a stand-in's TERM is sent to.
+fn run(root: support::Scratch, args: &[&str], env: &[(&str, &str)]) -> Ran {
+    let (repo, bin, state) = (root.join("repo"), root.join("bin"), root.join("state"));
     let log = root.join("argv.log");
+    std::fs::write(&log, "").unwrap();
     let out = Command::new(repo.join("packaging/release.sh"))
         .args(args)
+        .process_group(0)
         .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
         .env("HOME", &*root)
         .env("FAKE_STATE", &state)
@@ -66,26 +80,25 @@ fn release(
         .envs(env.iter().copied())
         .output()
         .unwrap();
-    let argv = std::fs::read_to_string(&log).unwrap_or_default();
-    assert!(
-        !state.join("tag").exists(),
-        "the tag is left on origin:\n{argv}"
-    );
+    let argv = std::fs::read_to_string(&log).unwrap();
     let said = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
     let code = out.status.code().unwrap_or(-1);
     Ran {
         code,
         said,
         argv,
+        tag_left: state.join("tag").exists(),
         repo,
-        _root: root,
+        root,
     }
 }
 
 /// A cut of v1.2.3 whose `gh run view` answers `views` in turn, with `env`:
-/// its exit code, what it printed (stdout, then stderr), and the argv each stand-in was run with.
+/// its exit code, what it printed (stdout, then stderr), and the argv each
+/// stand-in was run with. It leaves no tag on origin.
 fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
     let ran = release(name, &["cut", "v1.2.3"], views, env, |_| {});
+    assert!(!ran.tag_left, "the tag is left on origin:\n{}", ran.argv);
     (ran.code, ran.said, ran.argv)
 }
 
@@ -247,5 +260,61 @@ fn only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag() {
             let why = format!("check-runs/{job}/annotations");
             assert!(said.contains(&why), "{name}: {said}");
         }
+    }
+}
+
+#[test]
+fn prepare_builds_and_tags_nothing_and_publish_takes_only_what_it_prepared() {
+    let views = ["queued ", "completed success"];
+    let ran = release("parts", &["prepare", "v1.2.3"], &views, &[], |_| {});
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    assert_eq!(ran.argv.matches("cargo build").count(), 2, "{}", ran.argv);
+    assert!(!ran.argv.contains("git push"), "{}", ran.argv);
+    assert!(!ran.argv.contains("gh workflow run"), "{}", ran.argv);
+
+    let mut root = ran.root;
+    for (tag, head) in [("v1.2.4", "1"), ("v1.2.3", "2")] {
+        let ran = run(root, &["publish", tag], &[("FAKE_HEAD", head)]);
+        assert_eq!(ran.code, 1, "{tag} at {head}: {}", ran.said);
+        let fix = format!("packaging/release.sh prepare {tag}");
+        assert!(ran.said.contains(&fix), "{tag} at {head}: {}", ran.said);
+        assert!(!ran.argv.contains("git push"), "{tag}: {}", ran.argv);
+        root = ran.root;
+    }
+
+    // Its limit counts from its own start, not from prepare's.
+    std::fs::write(root.join("state/clock"), "9000\n").unwrap();
+    let ran = run(
+        root,
+        &["publish", "v1.2.3"],
+        &[("RELEASE_WAIT_LIMIT", "60")],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    assert!(
+        ran.said.contains("v1.2.3 is published (15s)"),
+        "{}",
+        ran.said
+    );
+    assert!(!ran.argv.contains("cargo"), "{}", ran.argv);
+    assert!(!ran.tag_left, "{}", ran.argv);
+}
+
+#[test]
+fn a_cut_ended_by_term_leaves_its_run_and_tag_both_or_takes_the_tag_away() {
+    // TERM comes as the stand-in called so ends, to every process of the cut.
+    for (name, called, view, left) in [
+        ("term-tagging", "git push --quiet origin 1", "", false),
+        ("term-dispatching", "gh workflow run", "", false),
+        ("term-queued", "sleep 15", "queued ", true),
+        ("term-red", "sleep 5", "completed failure", false),
+        ("term-green", "curl ", "completed success", true),
+    ] {
+        let env = [("FAKE_TERM", called)];
+        let ran = release(name, &["cut", "v1.2.3"], &[view], &env, |_| {});
+        assert_eq!(ran.code, 143, "{name}: {}", ran.said);
+        assert_eq!(ran.tag_left, left, "{name}: {}", ran.argv);
+        let says = ran.said.contains("is left to its run, with its tag");
+        assert_eq!(says, left, "{name}: {}", ran.said);
+        assert!(!ran.argv.contains("gh run cancel"), "{name}: {}", ran.argv);
     }
 }
