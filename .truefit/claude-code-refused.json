@@ -1,0 +1,16 @@
+{
+  "by": "truefit 0.1.54",
+  "cases": {
+    "a-refused-bearer": "agree"
+  },
+  "date": "2026-12-17",
+  "digest": "5ec6c737cc09a9b006f7bf5d0c91d559df638b94a1ff869aba1f55eca37791d6",
+  "inputs": {
+    "tests/contract/fake-curl": "6bea5606ff5c68b76a55e9a661a68c217baba01e74a09bb2688cd6e9d7345782",
+    "tests/contract/real-curl": "fb5f7ab6edfbdcb3751cb0ad67d2ffb0c119c527d6ee8a1992ef70e27e3c513a",
+    "tests/contract/usage-shape": "6af76fff39fb4170dffd006d3d9b8f7340125a8dd58476d61099fc926f71490b",
+    "truefit.toml [[standin]]": "ceb722e773bcffa24ff7d6dbc9c1da2a88c2adc11f0a163d46bd178ca6798066"
+  },
+  "target": null,
+  "version": "curl 8.14.1 (x86_64-apple-darwin26.0) libcurl/8.14.1 LibreSSL/3.3.6 (SecureTransport) zlib/1.2.12 nghttp2/1.69.0"
+}
