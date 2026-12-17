@@ -247,6 +247,15 @@
       "test": "stablehand-service::pick::tests::a_sole_seven_day_is_its_account_s_long_window",
       "hash": "38efadb84d140c80",
       "reason": "its three assertions are that an account with only a seven_day window is ranked by that week's reset, and passed over for the next when it stops; the overlapping test asserts only that a sole window of unknown or 12-hour length is not a long one, so ranks last: opposite outcomes of long_window on different accounts. No assertion maps, and a merge would hide which side of long_window failed"
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::release::a_cut_ended_by_term_leaves_its_run_and_tag_both_or_takes_the_tag_away",
+      "kind": "slow-test",
+      "hash": "e725bddf82859e99",
+      "seconds": 0.892,
+      "suite_seconds": 11.008,
+      "reason": "Its time is packaging/release.sh itself run end to end, five times, once per point a TERM can end a cut (tagging, dispatching, queued, red, green), each a process tree of sh and the stand-ins that must all get the signal; sleep and date are already stubbed, so fewer cuts would test fewer points."
     }
   ],
   "kept_files": [
