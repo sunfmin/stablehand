@@ -20,7 +20,7 @@ shell-words = "1.1.0"
 # sunfmin/tap/flux-toolchain` names it. Spec crates from another revision
 # fail in ways that look like the crate's own bug. All empty under a plain
 # `cargo build`.
-flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
 
 # The binary crate: parse, the `Request`, the print of the `Answer`
 # (`agent-cli help crates`); crates/stablehand-service acts.
