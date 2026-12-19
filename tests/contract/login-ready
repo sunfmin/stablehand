@@ -1,0 +1,13 @@
+#!/bin/sh
+# Ready for a real run of this user's Claude Code login through real-curl:
+# the login in ~/.claude/.credentials.json not yet expired (its expiresAt, in
+# milliseconds, a minute or more ahead), then real-curl --ready login. An
+# expired login is answered 401 by the endpoint, a difference from the
+# stand-in that is the login's and not the endpoint's (2026-12-19).
+now=$(date +%s)
+jq -e --argjson now "$now" '.claudeAiOauth.expiresAt / 1000 > $now + 60' \
+    "$HOME/.claude/.credentials.json" >/dev/null 2>&1 || {
+    echo "login-ready: the Claude Code login in ~/.claude/.credentials.json has expired, or says no expiresAt: run Claude Code on it to refresh it" >&2
+    exit 1
+}
+exec "$(dirname "$0")/real-curl" --ready login

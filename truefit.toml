@@ -14,15 +14,18 @@ standins = ["tests/contract/fake-*", "tests/contract/kimi-fake-*"]
 # error's. The real side swaps the stand-in bearers for real ones. The
 # endpoint answers a host about once an hour, then HTTP 429 whatever the
 # bearer (docs/adr/0008): so each contract of it makes one call, and its
-# `ready` (real-curl --ready) holds it off for an hour after the last.
+# `ready` (real-curl --ready) holds it off for an hour after the last;
+# claude-code's (login-ready) also while its login has expired, as the
+# endpoint answers that 401.
 # Its three, claude-code, claude-code-refused and claude-code-scope, run an
 # hour apart.
 [[standin]]
 name = "claude-code"
 run = ["tests/contract/usage-shape", "fake-curl"]
 real = ["tests/contract/usage-shape", "real-curl"]
-needs = "curl and jq on PATH, a Claude Code login in ~/.claude/.credentials.json, and no call of this host's contracts to the endpoint in the last hour (real-curl --ready says when); a read of stablehand's on this host in that hour may still get it a 429: run it again after an hour"
-ready = ["tests/contract/real-curl", "--ready", "login"]
+needs = "curl and jq on PATH, an unexpired Claude Code login in ~/.claude/.credentials.json (login-ready says when it has expired), and no call of this host's contracts to the endpoint in the last hour (real-curl --ready says when); a read of stablehand's on this host in that hour may still get it a 429: run it again after an hour"
+ready = ["tests/contract/login-ready"]
+inputs = ["tests/contract/real-curl"] # login-ready runs it
 version = ["sh", "-c", "curl --version | head -n 1"]
 faults = ["unreachable"]
 fault_env = "FAKE_CURL_FAULT"
