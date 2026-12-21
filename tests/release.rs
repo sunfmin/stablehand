@@ -1,9 +1,9 @@
 //! `packaging/release.sh`, run from a copy of the repo's packaging/,
 //! Cargo.toml and skills/ against tests/release/stand-in for gh, git and the
 //! build's programs. A cut: a poll GitHub's API fails is tried again, a run
-//! GitHub never gave a runner is run again and no other, a cut that ends early
-//! cancels its run before it takes its tag away, one ended by TERM leaves both or
-//! neither, and one whose tap published something else than this version,
+//! that lacked a runner and failed no job is run again and no other, a cut that
+//! ends early cancels its run before it takes its tag away, one ended by TERM
+//! leaves both or neither, and one whose tap published something else than this version,
 //! signed, fails. Its two parts: prepare builds and tags nothing, publish builds
 //! nothing and takes only what was prepared. Every build: the formula's
 //! desc is Cargo.toml's description, checked, and it is marked an agent tool
@@ -198,7 +198,10 @@ fn a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds
 #[test]
 fn a_run_still_queued_at_the_limit_is_cancelled_before_the_tag_is_taken_away() {
     // The run still queued is the second: the first was never given a runner.
-    let env = [("RELEASE_WAIT_LIMIT", "60"), ("FAKE_JOBS", "900 0 0")];
+    let env = [
+        ("RELEASE_WAIT_LIMIT", "60"),
+        ("FAKE_JOBS", "900 cancelled 0 0"),
+    ];
     let (code, said, argv) = cut("queued", &["completed failure", "queued "], &env);
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("still 'queued ' after 60s"), "{said}");
@@ -216,7 +219,7 @@ fn a_run_still_queued_at_the_limit_is_cancelled_before_the_tag_is_taken_away() {
 fn a_run_whose_dispatch_failed_is_cancelled_before_the_tag_is_taken_away() {
     // The first dispatch, and the one after a run never given a runner.
     for run in ["42", "43"] {
-        let env = [("FAKE_UNANSWERED", run), ("FAKE_JOBS", "900 0 0")];
+        let env = [("FAKE_UNANSWERED", run), ("FAKE_JOBS", "900 cancelled 0 0")];
         let (code, said, argv) = cut("unanswered", &["completed failure"], &env);
         assert_eq!(code, 1, "{run}: {said}");
         assert_eq!(argv.matches("gh run cancel").count(), 1, "{run}: {argv}");
@@ -247,11 +250,22 @@ fn a_cut_fails_unless_the_tap_published_this_version_at_its_sha256_signed() {
 
 #[test]
 fn only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag() {
-    const LOST: &str = "900 0 0\n901 0 0";
+    const LOST: &str = "900 cancelled 0 0\n901 cancelled 0 0";
+    const STEP: &str = "900 failure 7 3\n901 cancelled 0 0";
+    // Only the macOS job, beside one that ran green and one skipped.
+    const PARTLY: &str = "900 success 7 3\n901 skipped null 0\n902 cancelled 0 0";
     for (name, ended, jobs, limit, runs) in [
         ("lost", "completed failure", LOST, "2400", 2),
         ("lost-late", "completed failure", LOST, "0", 1),
-        ("step", "completed failure", "900 7 3\n901 0 0", "2400", 1),
+        ("partly", "completed failure", PARTLY, "2400", 2),
+        ("step", "completed failure", STEP, "2400", 1),
+        (
+            "skipped",
+            "completed failure",
+            "900 skipped null 0",
+            "2400",
+            1,
+        ),
         ("stopped", "completed cancelled", LOST, "2400", 1),
         ("no-job", "completed startup_failure", "", "2400", 1),
         ("no-job-failed", "completed failure", "", "2400", 1),
