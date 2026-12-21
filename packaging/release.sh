@@ -26,7 +26,8 @@
 #                             for that run, bounded (RELEASE_WAIT_LIMIT seconds
 #                             from publish's start, default 2400); a `gh` poll
 #                             that fails is logged and tried again on the next
-#                             poll, and a run GitHub never gave a runner is run
+#                             poll, and a run with a job GitHub never gave a
+#                             runner, and none that ran and failed, is run
 #                             again. Then the archive the tap's formula now
 #                             names is downloaded, and the cut fails unless it
 #                             is this version's, at the formula's sha256, and
@@ -276,14 +277,16 @@ in_time() {
     [ $(($(date +%s) - started)) -lt "$limit" ]
 }
 
-# run_jobs <run>: the run's jobs, a line each: its id, its runner's id (0: GitHub
-# gave it none) and how many steps it ran. Nothing when they cannot be read in
-# 5 tries: a read that fails prints the error's body on stdout, --jq not
-# applied, so only one that succeeded is printed.
+# run_jobs <run>: the run's jobs, a line each: its id and how it went: `skipped`,
+# `unstarted` (GitHub gave it no runner, and it ran no step), else the
+# conclusion of a job that ran. Nothing when they cannot be read in 5 tries: a
+# read that fails prints the error's body on stdout, --jq not applied, so only
+# one that succeeded is printed.
 run_jobs() {
     for _ in 1 2 3 4 5; do
         jobs=$(gh api "repos/$TAP/actions/runs/$1/jobs" \
-            --jq '.jobs[] | "\(.id) \(.runner_id // 0) \(.steps | length)"') && echo "$jobs" && return
+            --jq '.jobs[] | "\(.id) \(if .conclusion != "skipped" and (.runner_id // 0) == 0 and .steps == []
+                then "unstarted" else .conclusion end)"') && echo "$jobs" && return
         echo "release: the jobs of run $1 could not be read; trying again" >&2
         sleep 5
     done
@@ -298,10 +301,11 @@ annotations() {
     done
 }
 
-# never_started <jobs>: exit 0 if there are jobs, and none of them had a
-# runner or ran a step.
-never_started() {
-    [ -n "$1" ] && ! echo "$1" | grep -qv ' 0 0$'
+# lacked_runner <jobs>: exit 0 if a job was never given a runner and none that
+# ran failed: one that ran is green, or was cancelled with its run's others.
+lacked_runner() {
+    echo "$1" | grep -q ' unstarted$' &&
+        ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
 }
 
 # dispatch: the tap's release.yml run on $tag, and $run its run, the newest
@@ -393,12 +397,12 @@ publish() {
             ended=red
             jobs=$(run_jobs "$run")
             annotations "$jobs" >&2
-            # One GitHub never started ends in failure: one cancelled in the queue
+            # One that lacked a runner ends in failure: one cancelled in the queue
             # was stopped by someone, and is not run again.
-            if [ "$state" = "completed failure" ] && never_started "$jobs"; then
+            if [ "$state" = "completed failure" ] && lacked_runner "$jobs"; then
                 lost="${lost:-; GitHub gave no runner to run} $run"
                 if in_time; then
-                    echo "release: run $run of stablehand $tag ended '$state', never given a runner: running it again" >&2
+                    echo "release: run $run of stablehand $tag ended '$state', a job of it never given a runner: running it again" >&2
                     before=$run
                     dispatch
                     continue
@@ -462,7 +466,7 @@ started=$(date +%s)
 limit=${RELEASE_WAIT_LIMIT:-2400}
 # dispatched: a run was, `maybe` until gh says so. ended: how the run last
 # dispatched ended, green or red, empty while it goes on. lost: what a cut that
-# fails adds to its reason once a run was never given a runner.
+# fails adds to its reason once a run had a job never given a runner.
 pushed='' dispatched='' ended='' run='' before='' lost=''
 trap end_cut EXIT
 trap stopped TERM
