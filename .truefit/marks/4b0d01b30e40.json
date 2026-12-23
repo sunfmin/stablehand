@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A host that starts sessions unattended has its own scheduler (the daemon that starts them, launchd, cron) run plain `stablehand read`, without `--now`, every 10 minutes or so: an account not yet due `waits` and its engine is not asked, while a timer of exactly an hour finds the last reading a second short of due and reads every other time.",
+  "source": "src/cli.rs:134",
+  "why": "advises a host how to schedule its reads; the hour it rests on is the read's own registered promise (read_books_a_bound_login_s_windows_once_an_hour_unless_now)"
+}
