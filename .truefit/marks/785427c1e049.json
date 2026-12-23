@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Only group members share conversations and settings.",
+  "source": "src/cli.rs:103"
+}

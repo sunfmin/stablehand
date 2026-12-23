@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The original prompt is never resubmitted.",
+  "source": "src/cli.rs:49"
+}

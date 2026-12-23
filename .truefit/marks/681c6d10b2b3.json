@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A switch never interrupts a running tool.",
+  "source": "src/cli.rs:47"
+}

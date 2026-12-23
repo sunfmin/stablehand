@@ -1,9 +1,6 @@
-//! Where an account's login is, as stablehand finds it (docs/adr/0001
-//! "stablehand runs no login and keeps no secret"): a bound login is its
-//! engine's login file in its home, a portable one's token is what the
-//! command it names prints. stablehand runs no engine's login and writes no
-//! token: the person logs the engine in by the engine itself, and keeps a
-//! token where they keep secrets.
+//! A bound login lives in the engine's home. A portable login names the
+//! command that prints its token. The group module can launch official
+//! sign-in. Only the engine writes its credential.
 use crate::account::Account;
 use crate::bounded::{self, Ran};
 use crate::refusal::{Code, Refused};

@@ -169,6 +169,10 @@ pub fn same(a: &Path, b: &Path) -> bool {
     canonical(a) == canonical(b)
 }
 
+pub fn login_identity(engine: Engine, home: &Path) -> Option<String> {
+    identity(engine, home).ok().map(|(id, _)| hash(&id))
+}
+
 /// The logins in each engine's default home under `user_home`, and in each
 /// of `paths` for every engine whose login file it holds (of the engines
 /// sharing a file name, those whose identity it reads, else all).

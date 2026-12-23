@@ -7,6 +7,7 @@ mod books;
 mod bounded;
 mod command;
 mod curl;
+mod group;
 mod login;
 mod order;
 mod pick;
@@ -185,6 +186,9 @@ fn kept(store: &Store, name: &str) -> Result<Account, Refused> {
 fn run(cmd: Register) -> Result<Value, Refused> {
     let store = Store::open()?;
     match cmd {
+        Register::Login(args) => group::enroll(&store, args),
+        Register::Default(args) => group::preference(&store, args),
+        Register::Switch(args) => group::switch(&store, args),
         Register::Account { cmd } => match cmd {
             AccountCmd::Add {
                 name,
@@ -243,6 +247,9 @@ fn run(cmd: Register) -> Result<Value, Refused> {
                         a.token_command.clone(),
                     )
                 };
+                if was.group.is_some() && login_of(&a) != login_of(&was) {
+                    return Err(faults(vec!["a grouped login keeps its own home and engine: use login --renew to sign in again".into()]));
+                }
                 let unknown = match given_command || login_of(&a) != login_of(&was) {
                     true => scan::new_login(&mut a),
                     false => None,

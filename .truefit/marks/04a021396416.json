@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "/// /// ## What the child gets /// /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared.",
+  "source": "src/cli.rs:50"
+}

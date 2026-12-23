@@ -303,7 +303,7 @@ fn barred(a: &Account, session: &Session) -> Result<Option<(Reason, String)>, St
 
 /// `a`'s books now, as a session of `model` spends them, and whether it
 /// is judged by every window, no group of its holding the model.
-fn judged(
+pub fn judged(
     store: &Store,
     a: &Account,
     model: Option<&str>,
@@ -325,6 +325,19 @@ pub struct Ask {
     /// None: this machine.
     pub machine: Option<String>,
     pub stop_percent: u8,
+}
+
+/// Discard abandoned sessions before counting them or queuing a switch.
+pub fn live(store: &Store) -> Result<Vec<String>, String> {
+    let mut running = Vec::new();
+    for (pid, account) in store.sessions()? {
+        if crate::run::alive(pid) {
+            running.push(account)
+        } else {
+            store.end_session(pid)?;
+        }
+    }
+    Ok(running)
 }
 
 /// The pick among `accounts` ([`pick`]) of the order's walk narrowed as
@@ -352,13 +365,7 @@ pub fn pick_now(store: &Store, accounts: &[Account], ask: Ask, now: u64) -> Resu
         ));
     }
     let mut running = ask.running;
-    for (pid, account) in store.sessions()? {
-        if crate::run::alive(pid) {
-            running.push((account, 1));
-        } else {
-            store.end_session(pid)?;
-        }
-    }
+    running.extend(live(store)?.into_iter().map(|account| (account, 1)));
     let kept = store.list()?;
     let session = Session {
         running: &running,

@@ -1,0 +1,10 @@
+{
+  "tree": "983447315ffa3bc9d0a4887d9d65a3061f21e488+0def5cfa11cbc2bc",
+  "lines": 804,
+  "serves": "Automatically resume Codex and agy conversations across same-group accounts",
+  "considered": "Reused the register, usage readers, pick, login file checks and child launcher. Switching a single shared login would expose other sessions to changes during refresh.",
+  "reviewer": "codex:/root/growth_review",
+  "author": "codex:/root",
+  "cut": "Share immediate transaction creation between enrollment and switch requests. Replace the final read_turn guard and unwrap with Option::filter and ok_or_else.",
+  "answer": "Extracted Store::immediate and return the filtered terminal event directly. Both cuts applied."
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Other existing histories are never merged or overwritten.",
+  "source": "src/cli.rs:103"
+}

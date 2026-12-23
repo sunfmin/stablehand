@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Applies to new managed sessions only.",
+  "source": "src/cli.rs:106"
+}

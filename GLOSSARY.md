@@ -10,8 +10,10 @@
 - **Register**: the accounts stablehand keeps, with their terms (a
   portable token's expiry and token command) and whether each is
   off; one SQLite file, holding no token.
-- **Login**: how an account's credential is held; stablehand runs none and
-  keeps no secret. **Portable**: a long-lived token (`claude setup-token`)
+- **Account group**: accounts of one engine explicitly allowed to share
+  saved conversations and settings. Each keeps its own login.
+- **Login**: how an account's credential is held. The engine signs in and
+  keeps its own credential. **Portable**: a long-lived token (`claude setup-token`)
   kept where the person keeps secrets (the Keychain, 1Password, optokens);
   stablehand keeps only its **token command**, which prints it, and the
   account is logged in when that answers. **Bound**: the engine's own login
@@ -64,7 +66,9 @@
   engine, kept beside the accounts (`stablehand command`); `stablehand run`
   starts it, its own arguments after the kept ones. None kept: the bare
   program. The session's own arguments, home and protocol are the caller's.
-- **Session**: one run of an engine on an account. The caller's, but one
-  started by `stablehand run` is kept in the register while it runs, and
-  counted by a pick.
+- **Session**: a running engine or a managed conversation. A pick counts
+  the sessions `stablehand run` keeps in the register while they run.
+- **Managed conversation**: a session that follows one saved conversation
+  ID across turns. It can move between accounts within its account group.
+  A pin keeps it on a named account until the person releases it.
 - **Off**: an account the person switched off; nothing is picked on it.

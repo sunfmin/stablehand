@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "This extends the login decision in [0001](0001-one-home-for-agent-accounts.md). Each engine owns the only copy of its credentials and refreshes them in place.",
+  "source": "docs/adr/0009-managed-conversations.md:14"
+}

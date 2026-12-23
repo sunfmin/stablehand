@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Only an explicitly named group shares conversation data and settings within one engine.",
+  "source": "docs/adr/0009-managed-conversations.md:16"
+}

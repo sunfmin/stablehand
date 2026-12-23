@@ -1,6 +1,6 @@
 # 0001. One home for agent accounts: logins and usage together, readers per engine
 
-Status: accepted, 2026-11-24 (Felix, control session); the command an engine starts with is stablehand's since 0003
+Status: accepted, 2026-11-24 (Felix, control session); 0003 covers launch commands and [0009](0009-managed-conversations.md) extends sign-in and session ownership for managed conversations
 
 ## Context
 

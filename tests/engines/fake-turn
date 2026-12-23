@@ -1,0 +1,72 @@
+#!/bin/sh
+set -eu
+engine=$(basename "$0")
+if [ "$engine" = codex ]; then
+  home=$CODEX_HOME
+  file=$home/auth.json
+  identity='{"tokens":{"account_id":"private-login-'$(basename "$home")'"}}'
+else
+  home=$HOME
+  file=$home/.gemini/antigravity-cli/antigravity-oauth-token
+  identity='{"id_token_email":"private-login-'$(basename "$home")'"}'
+fi
+if [ "$1" = login ]; then
+  mkdir -p "$(dirname "$file")"
+  if [ "${FAKE_TURN:-}" = denied ]; then exit 3; fi
+  echo "$identity" > "$file"
+  exit 0
+fi
+case "$1" in
+  app-server|-p|models)
+    echo "read $engine" >> "$FAKE_ARGV_LOG"
+    exec "$CARGO_MANIFEST_DIR/tests/contract/fake-$engine" "$@" ;;
+esac
+prompt=$(cat)
+name=$STABLEHAND_ACCOUNT
+echo "turn $name $* $prompt" >> "$FAKE_ARGV_LOG"
+id=01234567-1234-1234-1234-0123456789ab
+case "${FAKE_TURN:-}" in
+  sign-in) echo '{"event":"result","result":{"conversation_id":"","status":"ERROR","error":"Authentication failed or timed out."}}'; exit 1 ;;
+  missing) echo '{"type":"turn.failed","error":{"code":"usage_limit_reached"}}'; exit 1 ;;
+  mismatch) id=99999999-1234-1234-1234-0123456789ab ;;
+  paused)
+    echo started > "$FAKE_ARGV_LOG.busy"
+    n=0
+    while [ ! -e "$FAKE_ARGV_LOG.done" ] && [ "$n" -lt 150 ]; do sleep 0.02; n=$((n+1)); done ;;
+esac
+if [ "$engine" = codex ]; then
+  echo '{"type":"thread.started","thread_id":"'$id'"}'
+else
+  start=$id
+  if [ "${FAKE_TURN:-}" = clash ]; then start=11111111-1234-1234-1234-0123456789ab; fi
+  echo '{"event":"init","conversation_id":"'$start'"}'
+  echo '{"event":"step_update","step_update":{"step_index":1,"step_type":"tool","state":"ACTIVE"}}'
+  if [ "${FAKE_TURN:-}" != unfinished ]; then
+    echo '{"event":"step_update","step_update":{"step_index":1,"step_type":"tool","state":"DONE"}}'
+  fi
+fi
+case "${FAKE_TURN:-}" in
+  transient) echo '{"type":"turn.failed","error":{"message":"HTTP 429: network busy"}}'; exit 1 ;;
+  partial) echo '{"type":"item.started","item":{"type":"command_execution","id":"exec1"}}' ;;
+  bad) echo '{"type":"error","message":"Usage limit reached"}'; exit 1 ;;
+  auth) echo '{"type":"turn.failed","error":{"message":"authentication required"}}'; exit 1 ;;
+  ok|paused|mismatch|nonzero)
+    echo '{"type":"item.completed","item":{"type":"agent_message","text":"usage limit reached"}}'
+    echo '{"type":"turn.completed"}'; if [ "$FAKE_TURN" = nonzero ]; then exit 3; fi; exit 0 ;;
+esac
+if [ "$name" = a ]; then
+  if [ "$engine" = codex ]; then
+    echo '{"type":"turn.failed","error":{"message":"You’ve hit your usage limit. Try again later."}}'
+  else
+    echo '{"event":"result","result":{"conversation_id":"'$id'","status":"ERROR","error":"Individual quota reached. Resets in 1d2h50m4s."}}'
+  fi
+  exit 1
+fi
+case "$*" in *"$id"*) ;; *) exit 9 ;; esac
+case "$prompt" in *next*) msg=next ;; *) msg=continued ;; esac
+if [ "$engine" = codex ]; then
+  echo '{"type":"item.completed","item":{"type":"agent_message","text":"'$msg'"}}'
+  echo '{"type":"turn.completed"}'
+else
+  echo '{"event":"result","result":{"conversation_id":"'$id'","status":"SUCCESS","response":"'$msg'"}}'
+fi

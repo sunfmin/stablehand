@@ -69,12 +69,21 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE accounts ADD COLUMN organization TEXT;
     ALTER TABLE accounts ADD COLUMN organization_type TEXT;
 ",
+    "
+    ALTER TABLE accounts ADD COLUMN account_group TEXT;
+    CREATE TABLE account_groups (
+        engine TEXT NOT NULL, label TEXT NOT NULL, root TEXT NOT NULL UNIQUE,
+        preferred TEXT, PRIMARY KEY(engine, label)
+    );
+    ALTER TABLE sessions ADD COLUMN managed INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE sessions ADD COLUMN requested TEXT;
+",
 ];
 
 /// How long a process waits for another's write.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(30);
 
-const COLUMNS: &str = "name, engine, machine, expires, home, off_by, off_at, off_reason, token_command, identity, organization, organization_type";
+const COLUMNS: &str = "name, engine, machine, expires, home, off_by, off_at, off_reason, token_command, identity, organization, organization_type, account_group";
 
 pub struct Store {
     conn: Connection,
@@ -228,6 +237,7 @@ fn account_of(row: &Row) -> rusqlite::Result<Account> {
         identity: row.get(9)?,
         organization: row.get(10)?,
         organization_type: row.get(11)?,
+        group: row.get(12)?,
     })
 }
 
@@ -264,6 +274,10 @@ impl Store {
 
     fn err(&self, e: rusqlite::Error) -> String {
         format!("{}: {e}", self.path.display())
+    }
+
+    pub fn profiles(&self) -> PathBuf {
+        self.path.with_file_name("profiles")
     }
 
     /// The file a read of `account` the status line started holds locked
@@ -320,7 +334,7 @@ impl Store {
         self.conn
             .execute(
                 &format!(
-                    "{verb} accounts ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
+                    "{verb} accounts ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
                 ),
                 params![
                     a.name,
@@ -335,6 +349,7 @@ impl Store {
                     a.identity,
                     a.organization,
                     a.organization_type,
+                    a.group,
                 ],
             )
             .map(|n| n == 1)
@@ -366,6 +381,11 @@ impl Store {
         let tx = self.conn.unchecked_transaction().map_err(|e| self.err(e))?;
         tx.execute("DELETE FROM books WHERE account = ?1", [name])
             .map_err(|e| self.err(e))?;
+        tx.execute(
+            "UPDATE account_groups SET preferred=NULL WHERE preferred=?1",
+            [name],
+        )
+        .map_err(|e| self.err(e))?;
         let removed = tx
             .execute("DELETE FROM accounts WHERE name = ?1", [name])
             .map_err(|e| self.err(e))?;
@@ -471,6 +491,108 @@ impl Store {
             )
             .map(|_| ())
             .map_err(|e| self.err(e))
+    }
+
+    pub fn group(
+        &self,
+        engine: Engine,
+        label: &str,
+    ) -> Result<Option<(String, Option<String>)>, String> {
+        self.conn
+            .query_row(
+                "SELECT root, preferred FROM account_groups WHERE engine=?1 AND label=?2",
+                params![engine.name(), label],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| self.err(e))
+    }
+
+    fn immediate(&self) -> Result<rusqlite::Transaction<'_>, String> {
+        rusqlite::Transaction::new_unchecked(&self.conn, rusqlite::TransactionBehavior::Immediate)
+            .map_err(|e| self.err(e))
+    }
+
+    pub fn enroll(
+        &self,
+        account: &Account,
+        root: &str,
+        before: Option<&Account>,
+    ) -> Result<(), String> {
+        let tx = self.immediate()?;
+        if self.get(&account.name)?.as_ref() != before {
+            return Err("account changed during sign-in: check account list".into());
+        }
+        if let Some(label) = &account.group {
+            tx.execute(
+                "INSERT OR IGNORE INTO account_groups(engine,label,root) VALUES(?1,?2,?3)",
+                params![account.engine.name(), label, root],
+            )
+            .map_err(|e| self.err(e))?;
+            if self
+                .group(account.engine, label)?
+                .is_none_or(|(dir, _)| dir != root)
+            {
+                return Err("history already belongs to another group: use a fresh login".into());
+            }
+        }
+        self.put(account)?;
+        tx.commit().map_err(|e| self.err(e))
+    }
+
+    pub fn prefer(&self, engine: Engine, label: &str, name: Option<&str>) -> Result<(), String> {
+        self.conn
+            .execute(
+                "UPDATE account_groups SET preferred=?3 WHERE engine=?1 AND label=?2",
+                params![engine.name(), label, name],
+            )
+            .map(|_| ())
+            .map_err(|e| self.err(e))
+    }
+
+    pub fn request_switch(
+        &self,
+        to: &Account,
+        pid: Option<u32>,
+        from: Option<&str>,
+    ) -> Result<usize, String> {
+        self.conn
+            .execute(
+                "UPDATE sessions SET requested=?1 WHERE managed=1
+            AND (pid=?2 OR account=?3) AND account IN
+            (SELECT name FROM accounts WHERE engine=?4 AND account_group=?5)",
+                params![to.name, pid, from, to.engine.name(), to.group],
+            )
+            .map_err(|e| self.err(e))
+    }
+
+    pub fn current(&self, name: &str, at: u64) -> Result<(), String> {
+        self.conn
+            .execute(
+                "INSERT INTO sessions(pid,account,started,managed) VALUES(?1,?2,?3,1)
+            ON CONFLICT(pid) DO UPDATE SET account=excluded.account",
+                params![std::process::id(), name, at as i64],
+            )
+            .map(|_| ())
+            .map_err(|e| self.err(e))
+    }
+
+    pub fn take_switch(&self) -> Result<Option<String>, String> {
+        let tx = self.immediate()?;
+        let pid = std::process::id();
+        let requested = tx
+            .query_row("SELECT requested FROM sessions WHERE pid=?1", [pid], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(|e| self.err(e))?
+            .flatten();
+        if requested.is_some() {
+            tx.execute("UPDATE sessions SET requested=NULL WHERE pid=?1", [pid])
+                .map_err(|e| self.err(e))?;
+        }
+        tx.commit().map_err(|e| self.err(e))?;
+        Ok(requested)
     }
 
     /// Drops the session of `pid`.

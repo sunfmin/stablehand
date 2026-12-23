@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Continuing from the engine's saved state cannot guarantee exactly-once execution by the model.",
+  "source": "docs/adr/0009-managed-conversations.md:31",
+  "why": "This describes the limit of the guarantee. An external model can independently choose to run a command again."
+}

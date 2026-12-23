@@ -29,6 +29,9 @@ pub enum Request {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Register {
+    Login(Enroll),
+    Default(Preference),
+    Switch(Switch),
     Account {
         #[serde(flatten)]
         cmd: AccountCmd,
@@ -121,9 +124,70 @@ pub enum AccountCmd {
 /// `STOP_PERCENT`, Felix 2026-11-16).
 pub const STOP_PERCENT: u8 = 90;
 
+fn managed_engine() -> impl clap::builder::TypedValueParser<Value = Engine> {
+    use clap::builder::{PossibleValuesParser, TypedValueParser};
+    PossibleValuesParser::new(
+        [Engine::Codex, Engine::Agy]
+            .iter()
+            .filter_map(ValueEnum::to_possible_value),
+    )
+    .try_map(|s| clap::ValueEnum::from_str(&s, false))
+}
+
+/// A bound login registered after the engine signed in.
+#[derive(Debug, Args, Serialize, Deserialize)]
+pub struct Enroll {
+    /// Engine to sign in to.
+    #[arg(value_parser=managed_engine())]
+    pub engine: Engine,
+    /// A unique label for this login.
+    #[arg(long)]
+    pub name: String,
+    /// Share history and settings with this engine's group. Omit for isolation.
+    #[arg(long)]
+    pub group: Option<String>,
+    /// Ask the engine to sign in again in the same home.
+    #[arg(long)]
+    pub renew: bool,
+}
+
+#[derive(Debug, Args, Serialize, Deserialize)]
+pub struct Preference {
+    #[arg(value_parser=managed_engine())]
+    pub engine: Engine,
+    #[arg(long)]
+    pub group: String,
+    /// Pin future sessions in this group to this account.
+    #[arg(long, conflicts_with = "auto")]
+    pub account: Option<String>,
+    /// Restore automatic selection.
+    #[arg(long)]
+    pub auto: bool,
+}
+
+#[derive(Debug, Args, Serialize, Deserialize)]
+pub struct Switch {
+    /// The new account.
+    pub account: String,
+    /// The stablehand PID printed at the start of a managed session.
+    #[arg(long, required_unless_present = "from", conflicts_with = "from")]
+    pub session: Option<u32>,
+    /// Switch every managed session currently on this account.
+    #[arg(long)]
+    pub from: Option<String>,
+}
+
 /// What `run` was asked.
 #[derive(Debug, Args, Serialize, Deserialize)]
 pub struct Asked {
+    /// Run a managed Codex or agy conversation in this group.
+    #[arg(long, conflicts_with = "home")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// Continue this exact conversation in the group.
+    #[arg(long, requires = "group")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resume: Option<String>,
     /// The engine, where the command is not its program.
     #[arg(long, value_enum, verbatim_doc_comment)]
     pub engine: Option<Engine>,

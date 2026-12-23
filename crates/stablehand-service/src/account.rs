@@ -18,6 +18,8 @@ pub struct Off {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Account {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
     pub engine: Engine,
     /// The machine its bound login lives on; none: its login is portable.
     pub machine: Option<String>,
@@ -138,6 +140,7 @@ pub fn new(name: &str, engine: Engine, change: Change) -> Result<Account, Vec<St
         identity: None,
         organization: None,
         organization_type: None,
+        group: None,
     };
     let named = check_name(name);
     match (apply(&blank, change), named) {
@@ -209,7 +212,7 @@ pub fn apply(account: &Account, change: Change) -> Result<Account, Vec<String>> 
 
 /// A name as the person gives it: letters, digits, `-`, `_`, `.`, so it is
 /// one word on any command line.
-fn check_name(name: &str) -> Result<(), String> {
+pub fn check_name(name: &str) -> Result<(), String> {
     let ok = !name.is_empty()
         && name
             .chars()

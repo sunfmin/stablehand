@@ -12,3 +12,4 @@
 "docs/adr/0006-portable-accounts-are-added-by-hand.md" = "adr"
 "docs/adr/0007-a-reading-is-only-the-server-s.md" = "adr"
 "docs/adr/0008-the-usage-endpoint-s-contract-is-one-call-an-hour.md" = "adr"
+"docs/adr/0009-managed-conversations.md" = "adr"

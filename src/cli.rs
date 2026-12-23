@@ -42,6 +42,12 @@ pub enum Command {
     ///
     /// The engine is the command's (`claude` is claude-code's: {const:PROGRAMS}), else `--engine`'s, else `--account`'s. With no command, the whole order is walked (`stablehand order show`) and the picked engine's own program starts, interactive (dsh's is `dsh tui`): `stablehand run`. The engine, model and account are `stablehand pick`'s (`--engine`, `--account`, `--model` narrow it; a model the command names, `--model opus`, narrows it too).
     ///
+    /// ## Managed conversations
+    ///
+    /// `stablehand run --group personal codex` or `stablehand run --group personal agy` after `stablehand login`. Type a message per line, or pipe lines. This uses the engine's structured non-interactive mode, with one process per turn. It does not attach to a running native TUI. Use `--resume ID` for a saved conversation. `/switch NAME` pins this session, `/auto` clears its pin, `/quit` exits. `stablehand switch` can also queue a switch from another terminal. A switch never interrupts a running tool.
+    ///
+    /// An explicit quota failure resumes the exact saved conversation on a usable account of the same engine and group. With all blocked, wait for a known reset and recheck. No known reset, a pinned account (`--account` or `default`), or a missing checkpoint stops automatic handoff. The original prompt is never resubmitted. Progress and account changes go to stderr, replies to stdout.
+    ///
     /// ## What the child gets
     ///
     /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared. With `--home <dir>`, the home variable is `<dir>`, and a bound account's login files (`stablehand credential`) are linked into it.
@@ -92,6 +98,17 @@ pub enum Command {
 /// The commands that read and change the register and the books.
 #[derive(Subcommand)]
 pub enum Register {
+    /// Run the official login for a named Codex or agy home. Answer the registered account.
+    ///
+    /// `stablehand login codex --name a --group personal`, then repeat with `--name b`. Sign-in prompts go to stderr. An existing login is reused unless `--renew`. To start a group with your existing history, first register the home with `account scan --add`, then name that account here first. Other existing histories are never merged or overwritten. A group is local to an engine. Only group members share conversations and settings. Credentials stay in each engine's own home.
+    #[command(next_help_heading = REGISTER, verbatim_doc_comment)]
+    Login(sent::Enroll),
+    /// Show this group's default account (null for automatic selection), set it with --account or clear with --auto. Applies to new managed sessions only.
+    #[command(next_help_heading = REGISTER, verbatim_doc_comment)]
+    Default(sent::Preference),
+    /// Queue a same-group switch for the next managed turn. Use --session PID or --from NAME for all sessions on NAME. Answers how many accepted the request. The running child finishes first.
+    #[command(next_help_heading = REGISTER, verbatim_doc_comment)]
+    Switch(sent::Switch),
     /// Add, find (scan), list, show, change or remove an account.
     #[command(next_help_heading = REGISTER, verbatim_doc_comment)]
     Account {
@@ -327,7 +344,7 @@ pub enum AccountCmd {
     ///
     /// ## Logging in
     ///
-    /// stablehand runs no login. A bound account is logged in by its engine itself, in its home, on its machine (below: `CODEX_HOME=<home> codex login`). A portable one names the command that prints its token, kept where the person keeps secrets: {const:TOKEN_COMMANDS}; claude-code's token is made by `claude setup-token`.
+    /// With `account add` stablehand runs no login. Use `stablehand login` for guided Codex and agy sign-in. A bound account is logged in by its engine itself, in its home, on its machine (below: `CODEX_HOME=<home> codex login`). A portable one names the command that prints its token, kept where the person keeps secrets: {const:TOKEN_COMMANDS}; claude-code's token is made by `claude setup-token`.
     ///
     /// ## Engines
     ///
@@ -422,6 +439,9 @@ impl From<Register> for sent::Register {
     fn from(register: Register) -> sent::Register {
         use sent::Register as R;
         match register {
+            Register::Login(a) => R::Login(a),
+            Register::Default(a) => R::Default(a),
+            Register::Switch(a) => R::Switch(a),
             Register::Account { cmd } => R::Account { cmd: cmd.into() },
             Register::Command { cmd } => R::Command {
                 cmd: match cmd {

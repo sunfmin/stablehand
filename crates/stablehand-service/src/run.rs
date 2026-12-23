@@ -1,6 +1,6 @@
 //! `stablehand run`: starts an engine's own command on the account (and
 //! model) stablehand picks, handing it the login in its environment alone,
-//! and waits for it: the terminal, the signals and the exit status are the
+//! and waits for it. In a native run, the terminal, signals and exit status are the
 //! child's own. While it runs its session is kept in the register, so a
 //! pick counts it (docs/adr/0002).
 use crate::account::{Account, Engine};
@@ -14,6 +14,20 @@ use stablehand_core::request::Asked;
 use std::path::Path;
 use std::process::{Command, ExitCode, ExitStatus};
 use std::sync::atomic::{AtomicI32, Ordering};
+
+mod conversation;
+
+fn kept_command(store: &Store, engine: Engine, bare: bool) -> Result<Vec<String>, String> {
+    if bare {
+        return Ok(Vec::new());
+    }
+    Ok(store
+        .commands()?
+        .into_iter()
+        .find(|(e, _)| *e == engine)
+        .map(|(_, words)| words)
+        .unwrap_or_default())
+}
 
 fn bad(text: impl Into<String>) -> Refused {
     Refused::new(Code::BadRun, text)
@@ -50,6 +64,40 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
             e.name()
         )));
     }
+    if let Some(label) = asked.group {
+        let engine = engine.ok_or_else(|| bad("name codex or agy for a managed conversation"))?;
+        if asked
+            .command
+            .first()
+            .is_some_and(|p| Engine::of_program(p) != Some(engine))
+            || asked.command.len() > 1
+        {
+            return Err(bad(
+                "managed runs take only the engine program: use --model before it and supply messages on stdin",
+            ));
+        }
+        let (_, preferred) = store
+            .group(engine, &label)?
+            .ok_or_else(|| bad("unknown group: use login --group first"))?;
+        let mut conversation = conversation::Conversation {
+            engine,
+            label,
+            model,
+            pin: asked.account.or(preferred),
+            id: asked.resume,
+            line: command::line(
+                engine,
+                &asked.command,
+                &kept_command(&store, engine, asked.bare)?,
+                None,
+            )
+            .0,
+        };
+        store.end_session(std::process::id())?;
+        let result = conversation.chat(&store);
+        store.end_session(std::process::id())?;
+        return result;
+    }
     let mut accounts = match account {
         Some(a) => vec![a],
         None => store.list()?,
@@ -73,11 +121,7 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
     let engine = a.engine;
     // A model the command names is left as it is.
     let added = model.filter(|_| in_command.is_none());
-    let kept = match asked.bare {
-        true => None,
-        false => store.commands()?.into_iter().find(|(e, _)| *e == engine),
-    };
-    let kept = kept.map(|(_, words)| words).unwrap_or_default();
+    let kept = kept_command(&store, engine, asked.bare)?;
     let (line, used) = command::line(engine, &asked.command, &kept, added);
     let mut child = Command::new(&line[0]);
     child.args(&line[1..]);
@@ -91,25 +135,7 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
     let said = model.map_or(String::new(), |m| format!(" ({m})"));
     let kept = if used { ", kept command" } else { "" };
     eprintln!("stablehand: {} on {}{said}{kept}", engine.name(), a.name);
-    // Held from before the child starts until its pid is known, so each is
-    // either stablehand's own (nothing started) or the child's.
-    let unheld = hold_signals();
-    // SAFETY: between fork and exec it only calls release_signals, which
-    // calls pthread_sigmask, async-signal-safe.
-    unsafe {
-        std::os::unix::process::CommandExt::pre_exec(&mut child, move || {
-            release_signals(unheld);
-            Ok(())
-        });
-    }
-    let spawned = child.spawn();
-    if let Ok(started) = &spawned {
-        CHILD.store(started.id() as i32, Ordering::SeqCst);
-        forward_signals();
-    }
-    release_signals(unheld);
-    let mut started =
-        spawned.map_err(|e| format!("`{}` did not start: {e}: is it on PATH?", line[0]))?;
+    let mut started = start(&mut child)?;
     let pid = started.id();
     if let Err(e) = store.start_session(&a.name, pid, now) {
         eprintln!("stablehand: its session is not counted: {e}");
@@ -121,6 +147,32 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
         );
     }
     Ok(passed_on(status?))
+}
+
+fn start(child: &mut Command) -> Result<std::process::Child, Refused> {
+    // Held from before the child starts until its pid is known, so each is
+    // either stablehand's own (nothing started) or the child's.
+    let unheld = hold_signals();
+    // SAFETY: between fork and exec it only calls release_signals, which
+    // calls pthread_sigmask, async-signal-safe.
+    unsafe {
+        std::os::unix::process::CommandExt::pre_exec(child, move || {
+            release_signals(unheld);
+            Ok(())
+        });
+    }
+    let spawned = child.spawn();
+    if let Ok(started) = &spawned {
+        CHILD.store(started.id() as i32, Ordering::SeqCst);
+        forward_signals();
+    }
+    release_signals(unheld);
+    spawned.map_err(|e| {
+        Refused::from(format!(
+            "`{}` did not start: {e}: is it on PATH?",
+            child.get_program().to_string_lossy()
+        ))
+    })
 }
 
 /// Pick's none, as a refusal: its `until` and `why` with the `error` and
@@ -245,7 +297,7 @@ fn forward_signals() {
         // SAFETY: the kernel hands a valid siginfo to an SA_SIGINFO handler.
         let sender = unsafe { sender(info) };
         let child = CHILD.load(Ordering::SeqCst);
-        if sender != 0 && sender != child {
+        if child > 0 && sender != 0 && sender != child {
             // SAFETY: kill is async-signal-safe.
             unsafe { libc::kill(child, sig) };
         }

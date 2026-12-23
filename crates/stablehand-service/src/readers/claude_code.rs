@@ -342,6 +342,7 @@ mod tests {
             identity: None,
             organization: None,
             organization_type: None,
+            group: None,
         }
     }
 
