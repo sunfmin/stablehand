@@ -256,6 +256,12 @@
       "seconds": 0.892,
       "suite_seconds": 11.008,
       "reason": "Its time is packaging/release.sh itself run end to end, five times, once per point a TERM can end a cut (tagging, dispatching, queued, red, green), each a process tree of sh and the stand-ins that must all get the signal; sleep and date are already stubbed, so fewer cuts would test fewer points."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand-service::readers::grok::tests::a_period_just_begun_omits_its_zeros_and_is_a_window_nothing_used",
+      "hash": "758b80d9321a7ce5",
+      "reason": "Its setup conflicts with the_period_is_a_window_and_each_product_one_in_its_group's: that answer carries creditUsagePercent and productUsage, this one omits both (proto3's JSON leaves out a 0), and one body cannot do both. Only this test asserts that an omitted share reads as 0.0 with no product windows, and that a share present but not a number is refused; folded into the other, a failure would not say which of the two answers broke."
     }
   ],
   "kept_files": [
