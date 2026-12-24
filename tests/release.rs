@@ -3,8 +3,8 @@
 //! build's programs. A cut: a poll GitHub's API fails is tried again, a run
 //! that lacked a runner and failed no job is run again and no other, a cut that
 //! ends early cancels its run before it takes its tag away, one ended by TERM
-//! leaves both or neither, and one whose tap published something else than this version,
-//! signed, fails. Its two parts: prepare builds and tags nothing, publish builds
+//! leaves both or neither, one that only lacked a runner exits 75, and one whose
+//! tap published something else than this version, signed, fails. Its two parts: prepare builds and tags nothing, publish builds
 //! nothing and takes only what was prepared. Every build: the formula's
 //! desc is Cargo.toml's description, checked, and it is marked an agent tool
 //! exactly when the repo holds its skill.
@@ -196,23 +196,50 @@ fn a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds
 }
 
 #[test]
-fn a_run_still_queued_at_the_limit_is_cancelled_before_the_tag_is_taken_away() {
-    // The run still queued is the second: the first was never given a runner.
-    let env = [
-        ("RELEASE_WAIT_LIMIT", "60"),
-        ("FAKE_JOBS", "900 cancelled 0 0"),
-    ];
-    let (code, said, argv) = cut("queued", &["completed failure", "queued "], &env);
-    assert_eq!(code, 1, "{said}");
-    assert!(said.contains("still 'queued ' after 60s"), "{said}");
-    assert!(
-        said.contains("; GitHub gave no runner to run 42\n"),
-        "{said}"
-    );
-    assert!(!argv.contains("gh run cancel 42"), "{argv}");
-    let cancel = argv.find("gh run cancel 43 -R sunfmin/homebrew-tap");
-    let untag = argv.find("git push --quiet origin :refs/tags/v1.2.3");
-    assert!(cancel.is_some() && cancel < untag, "{argv}");
+fn a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_want_of_a_runner() {
+    const NONE: &str = "900 skipped null 0\n901 null 0 0";
+    for (name, state, jobs, exits) in [
+        ("queued", "queued ", NONE, 75),
+        ("in-progress", "in_progress ", NONE, 75),
+        ("running", "in_progress ", "900 null 7 1", 1),
+        (
+            "one-ran",
+            "in_progress ",
+            "900 success 7 3\n901 null 0 0",
+            1,
+        ),
+        ("approval", "waiting ", NONE, 1),
+        ("no-jobs", "queued ", "", 1),
+    ] {
+        let env = [("RELEASE_WAIT_LIMIT", "60"), ("FAKE_JOBS", jobs)];
+        let (code, said, argv) = cut(name, &[state], &env);
+        assert_eq!(code, exits, "{name}: {said}");
+        let still = format!("still '{state}' after 60s");
+        assert!(said.contains(&still), "{name}: {said}");
+        let cancel = argv.find("gh run cancel 42 -R sunfmin/homebrew-tap");
+        let untag = argv.find("git push --quiet origin :refs/tags/v1.2.3");
+        assert!(cancel.is_some() && cancel < untag, "{name}: {argv}");
+    }
+}
+
+#[test]
+fn the_last_run_decides_the_exit_whatever_the_one_before_it_lacked() {
+    for (name, last, exits) in [
+        ("lost-queued", "queued ", 75),
+        ("lost-stopped", "completed cancelled", 1),
+    ] {
+        let env = [
+            ("RELEASE_WAIT_LIMIT", "60"),
+            ("FAKE_JOBS", "900 cancelled 0 0"),
+        ];
+        let (code, said, argv) = cut(name, &["completed failure", last], &env);
+        assert_eq!(code, exits, "{name}: {said}");
+        let lost = "; GitHub gave no runner to run 42\n";
+        assert!(said.contains(lost), "{name}: {said}");
+        assert!(!argv.contains("gh run cancel 42"), "{name}: {argv}");
+        let cancelled = argv.contains("gh run cancel 43");
+        assert_eq!(cancelled, exits == 75, "{name}: {argv}");
+    }
 }
 
 #[test]
@@ -272,7 +299,11 @@ fn only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag() {
     ] {
         let env = [("FAKE_JOBS", jobs), ("RELEASE_WAIT_LIMIT", limit)];
         let (code, said, argv) = cut(name, &[ended, "completed success"], &env);
-        assert_eq!(code, i32::from(runs == 1), "{name}: {said}");
+        let exits = match name {
+            "lost-late" => 75,
+            _ => i32::from(runs == 1),
+        };
+        assert_eq!(code, exits, "{name}: {said}");
         assert_eq!(
             argv.matches("gh workflow run").count(),
             runs,

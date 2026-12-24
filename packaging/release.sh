@@ -28,14 +28,17 @@
 #                             that fails is logged and tried again on the next
 #                             poll, and a run with a job GitHub never gave a
 #                             runner, and none that ran and failed, is run
-#                             again. Then the archive the tap's formula now
-#                             names is downloaded, and the cut fails unless it
-#                             is this version's, at the formula's sha256, and
-#                             `signed` takes its binary. One that ends early
-#                             cancels the run it last dispatched before it
-#                             takes its tag away; on TERM it leaves both while
-#                             that run goes on or is green, else takes the tag
-#                             away. Builds and publishes nothing from this host
+#                             again; exit 75 when only the want of a runner
+#                             kept it from a green one within the limit, for
+#                             factorium to cut again. Then the archive the tap's
+#                             formula now names is downloaded, and the cut fails
+#                             unless it is this version's, at the formula's
+#                             sha256, and `signed` takes its binary. One that
+#                             ends early cancels the run it last dispatched
+#                             before it takes its tag away; on TERM it leaves
+#                             both while that run goes on or is green, else
+#                             takes the tag away. Builds and publishes nothing
+#                             from this host
 #   release.sh cut <vX.Y.Z>   prepare, then publish, the limit counted from the
 #                             cut's start
 #   release.sh signed <file>  exit 0 if the file is universal and its signature
@@ -64,6 +67,9 @@ export PATH
 
 REPO=https://github.com/sunfmin/stablehand
 TAP=sunfmin/homebrew-tap
+# EX_TEMPFAIL, how a cut tells factorium its release host had no room
+# (`factorium help factorium-toml`, [cut]).
+NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
@@ -308,6 +314,12 @@ lacked_runner() {
         ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
 }
 
+# awaits_runner <jobs>: exit 0 if a job waits for a runner and none has had one.
+awaits_runner() {
+    echo "$1" | grep -q ' unstarted$' &&
+        ! echo "$1" | grep -Eqv ' (unstarted|skipped)$'
+}
+
 # dispatch: the tap's release.yml run on $tag, and $run its run, the newest
 # that is not $before.
 dispatch() {
@@ -374,7 +386,10 @@ prepare() {
     echo "release: stablehand $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
 }
 
-# publish: the tag, the tap's run on it, and what that published.
+# publish: the tag, the tap's run on it, and what that published. It exits
+# NO_ROOM when the limit is up and all that was missing is a runner: factorium
+# then cuts again by itself and tells nobody until its `cut_room_bound`. So
+# nothing that someone must mend, or that someone did, may exit so.
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: stablehand $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
@@ -395,6 +410,7 @@ publish() {
             ;;
         completed*)
             ended=red
+            code=1
             jobs=$(run_jobs "$run")
             annotations "$jobs" >&2
             # One that lacked a runner ends in failure: one cancelled in the queue
@@ -407,14 +423,25 @@ publish() {
                     dispatch
                     continue
                 fi
+                code=$NO_ROOM
             fi
             echo "release: run $run of stablehand $tag ended '$state'$lost" >&2
             gh run view "$run" -R "$TAP" --log-failed >&2 || true
-            exit 1
+            exit "$code"
             ;;
         esac
         in_time || {
             echo "release: run $run of stablehand $tag still '$state' after ${limit}s: gh run view $run -R $TAP$lost" >&2
+            # Only `queued` and `in_progress` wait for a runner: `waiting` is for
+            # someone's approval, `pending` for another run.
+            case "$state" in
+            queued* | in_progress*)
+                if awaits_runner "$(run_jobs "$run")"; then
+                    echo "release: GitHub gave run $run no runner" >&2
+                    exit "$NO_ROOM"
+                fi
+                ;;
+            esac
             exit 1
         }
         sleep 15
