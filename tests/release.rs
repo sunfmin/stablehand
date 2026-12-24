@@ -223,20 +223,23 @@ fn a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds
     assert!(!argv.contains("gh run cancel"), "{argv}");
 }
 
+/// The jobs of a run one of whose jobs waits for a runner, the other having one
+/// and going on, or having failed.
+const BUSY: &str = "900 null 7 1\n901 null 0 0";
+const FAILED: &str = "900 failure 7 3\n901 null 0 0";
+
 #[test]
 fn a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_want_of_a_runner() {
     const NONE: &str = "900 skipped null 0\n901 null 0 0";
+    const GREEN: &str = "900 success 7 3\n901 null 0 0";
     let mut root = prepared("limit");
     for (name, state, jobs, exits) in [
         ("queued", "queued ", NONE, 75),
         ("in-progress", "in_progress ", NONE, 75),
         ("running", "in_progress ", "900 null 7 1", 1),
-        (
-            "one-ran",
-            "in_progress ",
-            "900 success 7 3\n901 null 0 0",
-            1,
-        ),
+        ("one-green", "in_progress ", GREEN, 75),
+        ("one-goes-on", "in_progress ", BUSY, 1),
+        ("one-failed", "in_progress ", FAILED, 1),
         ("approval", "waiting ", NONE, 1),
         ("no-jobs", "queued ", "", 1),
     ] {
@@ -253,15 +256,25 @@ fn a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_wa
 }
 
 #[test]
-fn the_last_run_decides_the_exit_whatever_the_one_before_it_lacked() {
+fn a_run_going_at_the_limit_after_one_that_lacked_a_runner_exits_75_unless_a_job_of_it_failed() {
     let mut root = prepared("last-run");
-    for (name, last, exits) in [
-        ("lost-queued", "queued ", 75),
-        ("lost-stopped", "completed cancelled", 1),
+    for (name, last, jobs, exits) in [
+        ("lost-running", "in_progress ", "900 null 7 1", 75),
+        ("lost-busy", "in_progress ", BUSY, 75),
+        ("lost-failed", "in_progress ", FAILED, 1),
+        ("lost-approval", "waiting ", "900 null 0 0", 1),
+        ("lost-unread", "in_progress ", "", 1),
+        (
+            "lost-stopped",
+            "completed cancelled",
+            "900 cancelled 0 0",
+            1,
+        ),
     ] {
         let env = [
             ("RELEASE_WAIT_LIMIT", "15"),
             ("FAKE_JOBS", "900 cancelled 0 0"),
+            ("FAKE_LAST_JOBS", jobs),
         ];
         let (code, said, argv);
         (root, code, said, argv) = publish(root, &["completed failure", last], &env);
@@ -270,7 +283,7 @@ fn the_last_run_decides_the_exit_whatever_the_one_before_it_lacked() {
         assert!(said.contains(lost), "{name}: {said}");
         assert!(!argv.contains("gh run cancel 42"), "{name}: {argv}");
         let cancelled = argv.contains("gh run cancel 43");
-        assert_eq!(cancelled, exits == 75, "{name}: {argv}");
+        assert_eq!(cancelled, name != "lost-stopped", "{name}: {argv}");
     }
 }
 
