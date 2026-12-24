@@ -262,6 +262,15 @@
       "test": "stablehand-service::readers::grok::tests::a_period_just_begun_omits_its_zeros_and_is_a_window_nothing_used",
       "hash": "758b80d9321a7ce5",
       "reason": "Its setup conflicts with the_period_is_a_window_and_each_product_one_in_its_group's: that answer carries creditUsagePercent and productUsage, this one omits both (proto3's JSON leaves out a 0), and one body cannot do both. Only this test asserts that an omitted share reads as 0.0 with no product windows, and that a share present but not a number is refused; folded into the other, a failure would not say which of the two answers broke."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::release::a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_want_of_a_runner",
+      "kind": "slow-test",
+      "hash": "6e9ad21a6089ce0e",
+      "seconds": 0.828,
+      "suite_seconds": 11.768,
+      "reason": "Its time is packaging/release.sh's publish itself run six times, once per state a run can be in at the limit (queued, in progress, on a runner, one job ran, awaiting approval, no jobs), each a process tree of sh, jq and the stand-ins; the build is prepared once for all six and the limit is two polls, so fewer runs would test fewer states."
     }
   ],
   "kept_files": [
