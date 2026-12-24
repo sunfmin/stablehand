@@ -254,15 +254,17 @@ fn a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_wa
 
 #[test]
 fn the_last_run_decides_the_exit_whatever_the_one_before_it_lacked() {
+    let mut root = prepared("last-run");
     for (name, last, exits) in [
         ("lost-queued", "queued ", 75),
         ("lost-stopped", "completed cancelled", 1),
     ] {
         let env = [
-            ("RELEASE_WAIT_LIMIT", "60"),
+            ("RELEASE_WAIT_LIMIT", "15"),
             ("FAKE_JOBS", "900 cancelled 0 0"),
         ];
-        let (code, said, argv) = cut(name, &["completed failure", last], &env);
+        let (code, said, argv);
+        (root, code, said, argv) = publish(root, &["completed failure", last], &env);
         assert_eq!(code, exits, "{name}: {said}");
         let lost = "; GitHub gave no runner to run 42\n";
         assert!(said.contains(lost), "{name}: {said}");
