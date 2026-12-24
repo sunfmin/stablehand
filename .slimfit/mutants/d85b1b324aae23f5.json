@@ -1,0 +1,12 @@
+{
+  "tree": "ce1da8206bbc9453b9a6504838575f9c53faad70+d1fba762150c532c",
+  "picker": "grok:01a2aa10-c8ac-7893-91d8-138209f5569d:grok-4.7-build",
+  "author": "claude-code:16922895-81f1-509f-a82e-71475d0af63b:opus",
+  "none": "The listing has no candidates: the change's decisions are in packaging/release.sh (awaits_runner now treats success as still waiting, none_failed, and the lost-run exit), which this Rust mutant list does not offer.",
+  "removed_tests": {
+    "rust": [
+      "tests/release.rs:256: the_last_run_decides_the_exit_whatever_the_one_before_it_lacked"
+    ]
+  },
+  "added_lines": 0
+}
