@@ -7,7 +7,8 @@
 # again), and `views`, the answers `gh run view` gives, one a poll (the last one again once
 # they are used up): `500` fails as GitHub's API does, any other line is
 # what `--jq` would print. $FAKE_JOBS is any run's jobs, a line each: id,
-# conclusion, runner's id, steps run; `--jq` is applied to them as GitHub's JSON.
+# conclusion, runner's id, steps run, and $FAKE_LAST_JOBS, when set, run 43's;
+# `--jq` is applied to them as GitHub's JSON.
 # Their first read fails, the error's body on stdout, as gh prints it, --jq not
 # applied. What the tap published is stablehand 1.2.3, signed,
 # but for what $FAKE_PUBLISHED names: `old` (the formula still says 1.2.2),
@@ -78,7 +79,9 @@ case "$me $1 $2" in
         echo "gh: Server Error (HTTP 502)" >&2
         exit 1
     }
-    printf %s "${FAKE_JOBS:-}" | jq -nR '{jobs: [inputs | split(" ") | {id: .[0] | tonumber, conclusion: .[1],
+    jobs=${FAKE_JOBS:-}
+    case "$2" in */43/*) jobs=${FAKE_LAST_JOBS-$jobs} ;; esac
+    printf %s "$jobs" | jq -nR '{jobs: [inputs | split(" ") | {id: .[0] | tonumber, conclusion: .[1],
         runner_id: .[2] | fromjson, steps: [range(.[3] | tonumber) | {}]}]}' | jq -r "$4"
     ;;
 "gh api repos/sunfmin/homebrew-tap/check-runs/"*) echo "release: failure: what GitHub says of $2" ;;
