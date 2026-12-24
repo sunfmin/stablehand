@@ -1,0 +1,12 @@
+{
+  "tree": "29bd565b1ae52d7aa20be13675f170c4ff585811+d1fba762150c532c",
+  "picker": "grok:01a2a59a-70f7-7440-9a56-038ef44e1000:grok-4.7-build",
+  "author": "claude-code:f6d73ba0-abf5-592f-8765-e1c7b0603284:opus",
+  "none": "slimfit lists no Rust candidates: the change's decisions are shell (exit 75 vs 1, awaits_runner), and the Rust diff is tests plus a dependency rev, so nothing here can survive a test run.",
+  "removed_tests": {
+    "rust": [
+      "tests/release.rs:199: a_run_still_queued_at_the_limit_is_cancelled_before_the_tag_is_taken_away"
+    ]
+  },
+  "added_lines": 0
+}
