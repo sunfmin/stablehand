@@ -58,10 +58,18 @@ fn release(
     ] {
         std::os::unix::fs::symlink(here.join("tests/release/stand-in"), bin.join(tool)).unwrap();
     }
+    github(&state, views);
+    run(root, args, env)
+}
+
+/// The stand-ins' `state` made afresh: no tag, no run, the clock at 1000, and
+/// `gh run view` answering `views` in turn.
+fn github(state: &Path, views: &[&str]) {
+    std::fs::remove_dir_all(state).unwrap();
+    std::fs::create_dir(state).unwrap();
     let lines: String = views.iter().map(|v| format!("{v}\n")).collect();
     std::fs::write(state.join("views"), lines).unwrap();
     std::fs::write(state.join("clock"), "1000\n").unwrap();
-    run(root, args, env)
 }
 
 /// `release.sh <args>` in the copy of the repo under `root`, in a process group
@@ -100,6 +108,26 @@ fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String
     let ran = release(name, &["cut", "v1.2.3"], views, env, |_| {});
     assert!(!ran.tag_left, "the tag is left on origin:\n{}", ran.argv);
     (ran.code, ran.said, ran.argv)
+}
+
+/// v1.2.3 prepared once in a copy of the repo named `name`, for `publish`.
+fn prepared(name: &str) -> support::Scratch {
+    let ran = release(name, &["prepare", "v1.2.3"], &[], &[], |_| {});
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    ran.root
+}
+
+/// `cut`'s answer, of a publish alone of what `root` holds prepared, against
+/// a GitHub made afresh; and `root`, for the next one.
+fn publish(
+    root: support::Scratch,
+    views: &[&str],
+    env: &[(&str, &str)],
+) -> (support::Scratch, i32, String, String) {
+    github(&root.join("state"), views);
+    let ran = run(root, &["publish", "v1.2.3"], env);
+    assert!(!ran.tag_left, "the tag is left on origin:\n{}", ran.argv);
+    (ran.root, ran.code, ran.said, ran.argv)
 }
 
 /// Cargo.toml's [package] description in `repo` made `desc`.
@@ -198,6 +226,7 @@ fn a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds
 #[test]
 fn a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_want_of_a_runner() {
     const NONE: &str = "900 skipped null 0\n901 null 0 0";
+    let mut root = prepared("limit");
     for (name, state, jobs, exits) in [
         ("queued", "queued ", NONE, 75),
         ("in-progress", "in_progress ", NONE, 75),
@@ -211,10 +240,11 @@ fn a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_wa
         ("approval", "waiting ", NONE, 1),
         ("no-jobs", "queued ", "", 1),
     ] {
-        let env = [("RELEASE_WAIT_LIMIT", "60"), ("FAKE_JOBS", jobs)];
-        let (code, said, argv) = cut(name, &[state], &env);
+        let env = [("RELEASE_WAIT_LIMIT", "15"), ("FAKE_JOBS", jobs)];
+        let (code, said, argv);
+        (root, code, said, argv) = publish(root, &[state], &env);
         assert_eq!(code, exits, "{name}: {said}");
-        let still = format!("still '{state}' after 60s");
+        let still = format!("still '{state}' after 15s");
         assert!(said.contains(&still), "{name}: {said}");
         let cancel = argv.find("gh run cancel 42 -R sunfmin/homebrew-tap");
         let untag = argv.find("git push --quiet origin :refs/tags/v1.2.3");
