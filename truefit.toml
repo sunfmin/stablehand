@@ -420,7 +420,8 @@ name = "rm-twice-same-register"
 says = '''Answers `{"name": …, "removed": true}`, or false when there was none: run twice, the same register.'''
 source = "src/cli.rs:405"
 check = ["test add_list_show_edit_and_rm"]
-why = "twice one after the other, not at once: one rm is one DELETE, and the test runs it twice and reads the register"
+why = "no order can break it: one rm is one SQLite transaction (Store::remove) whose first statement is a DELETE, so rms at once take the database's one write lock in turn (a busy timeout of 30s), and each removes the account with its books or, ended early, neither; one that finds no account changes nothing"
+why_forever = true
 
 [[promise]]
 name = "db-file-0600-dir-0700"

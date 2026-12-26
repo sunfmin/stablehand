@@ -271,6 +271,15 @@
       "seconds": 0.828,
       "suite_seconds": 11.768,
       "reason": "Its time is packaging/release.sh's publish itself run six times, once per state a run can be in at the limit (queued, in progress, on a runner, one job ran, awaiting approval, no jobs), each a process tree of sh, jq and the stand-ins; the build is prepared once for all six and the limit is two polls, so fewer runs would test fewer states."
+    },
+    {
+      "suite": "rust",
+      "test": "stablehand::release::a_run_going_at_the_limit_after_one_that_lacked_a_runner_exits_75_unless_a_job_of_it_failed",
+      "kind": "slow-test",
+      "hash": "dc0b6f9a0d624924",
+      "seconds": 1.1709999999999998,
+      "suite_seconds": 13.397,
+      "reason": "Its time is packaging/release.sh's publish itself run six times, once per way the run after one that lacked a runner can stand at the limit (its job on a runner, one of its jobs still waiting beside it, one failed, awaiting approval, jobs unreadable, stopped by someone), each a process tree of sh, jq and the stand-ins; the build is prepared once for all six, sleep and date are stubbed and each run polls no more than its limit needs, so fewer runs would test fewer endings."
     }
   ],
   "kept_files": [
