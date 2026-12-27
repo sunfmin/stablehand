@@ -1,119 +1,12 @@
 #!/bin/sh
-# A stand-in of each program packaging/release.sh's cut runs (gh, git, rustup,
-# cargo, lipo, ruby, sleep, date, curl, codesign), linked under the program's name. Appends its
-# argv to $FAKE_ARGV_LOG; its state is files in $FAKE_STATE: `tag` while
-# origin holds the tag, `clock`, the seconds `sleep` adds to and `date` reads,
-# `run`, the newest run's id (42, and one more each time release.yml is run
-# again), and `views`, the answers `gh run view` gives, one a poll (the last one again once
-# they are used up): `500` fails as GitHub's API does, any other line is
-# what `--jq` would print. $FAKE_JOBS is any run's jobs, a line each: id,
-# conclusion, runner's id, steps run, and $FAKE_LAST_JOBS, when set, run 43's;
-# `--jq` is applied to them as GitHub's JSON.
-# Their first read fails, the error's body on stdout, as gh prints it, --jq not
-# applied. What the tap published is stablehand 1.2.3, signed,
-# but for what $FAKE_PUBLISHED names: `old` (the formula still says 1.2.2),
-# `other` (the formula's sha256 is another archive's), `unsigned` (ad hoc).
-# HEAD is forty of the digit $FAKE_HEAD, 1 by default. A call that begins with
-# $FAKE_TERM, once done, sends TERM to its whole process group. The dispatch
-# that makes run $FAKE_UNANSWERED fails, its answer lost. $FAKE_OFFLINE
-# makes the remote tag lookup fail.
+# Log each build tool's arguments and make a runnable binary for lipo.
 me=${0##*/}
-[ "$me" = sleep ] || [ "$me" = date ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
-state=${FAKE_STATE:?}
-case "$me $1 $2" in
-"sleep "*)
-    read -r now <"$state/clock"
-    echo $((now + $1)) >"$state/clock"
-    ;;
-"date "*)
-    read -r now <"$state/clock"
-    echo "$now"
-    ;;
-"rustup which"*) echo "${0%/*}/cargo" ;;
-"cargo build"*)
-    for a; do
-        [ "$prev" = --target ] && mkdir -p "target/$a/release" && : >"target/$a/release/stablehand"
-        prev=$a
-    done
-    ;;
-"lipo -create"*)
+echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
+case "$me $1" in
+"rustup which") echo "${0%/*}/cargo" ;;
+"lipo -create")
     printf '#!/bin/sh\necho "stablehand %s"\n' "$STABLEHAND_RELEASE" >"$3"
     chmod +x "$3"
     ;;
-"lipo -archs"*) echo "x86_64 arm64" ;;
-"git rev-parse"*) printf '%040d\n' 0 | tr 0 "${FAKE_HEAD:-1}" ;;
-"git ls-remote"*)
-    [ -z "${FAKE_OFFLINE:-}" ] || exit 1
-    [ ! -e "$state/tag" ] || printf '1111111111111111111111111111111111111111\t%s\n' "$3"
-    ;;
-"git push"*)
-    case "$4" in
-    :*) rm -f "$state/tag" ;;
-    *) : >"$state/tag" ;;
-    esac
-    ;;
-"gh api repos/sunfmin/homebrew-tap/contents/Formula/stablehand.rb")
-    echo signed >"$state/stablehand"
-    tar -czf "$state/macos.tar.gz" -C "$state" stablehand
-    version=1.2.3 sha=$(shasum -a 256 "$state/macos.tar.gz" | cut -d' ' -f1)
-    case "${FAKE_PUBLISHED:-}" in
-    old) version=1.2.2 ;;
-    other) sha=0000 ;;
-    esac
-    printf '  url "https://tap.example/macos.tar.gz"\n  sha256 "%s"\n  version "%s"\n' "$sha" "$version"
-    ;;
-"curl "*)
-    for a; do
-        [ "$prev" = -o ] && cp "$state/macos.tar.gz" "$a"
-        prev=$a
-    done
-    ;;
-"codesign -dv"*)
-    if [ "${FAKE_PUBLISHED:-}" = unsigned ]; then
-        printf 'Signature=adhoc\nTeamIdentifier=not set\n' >&2
-    else
-        printf 'Authority=Developer ID Application: Example (ABCDE12345)\nTeamIdentifier=ABCDE12345\n' >&2
-    fi
-    ;;
-"gh api repos/sunfmin/homebrew-tap/actions/runs/"*)
-    [ -e "$state/read" ] || {
-        : >"$state/read"
-        echo '{"message":"Server Error","status":"502"}'
-        echo "gh: Server Error (HTTP 502)" >&2
-        exit 1
-    }
-    jobs=${FAKE_JOBS:-}
-    case "$2" in */43/*) jobs=${FAKE_LAST_JOBS-$jobs} ;; esac
-    printf %s "$jobs" | jq -nR '{jobs: [inputs | split(" ") | {id: .[0] | tonumber, conclusion: .[1],
-        runner_id: .[2] | fromjson, steps: [range(.[3] | tonumber) | {}]}]}' | jq -r "$4"
-    ;;
-"gh api repos/sunfmin/homebrew-tap/check-runs/"*) echo "release: failure: what GitHub says of $2" ;;
-"gh workflow run"*)
-    run=41
-    [ ! -e "$state/run" ] || read -r run <"$state/run"
-    run=$((run + 1))
-    echo "$run" >"$state/run"
-    [ "$run" != "${FAKE_UNANSWERED:-}" ] || {
-        echo "HTTP 502: Server Error" >&2
-        exit 1
-    }
-    ;;
-"gh run list"*) [ ! -e "$state/run" ] || cat "$state/run" ;;
-"gh run view"*)
-    case "$*" in *--log-failed*) exit 0 ;; esac
-    {
-        IFS= read -r answer
-        rest=$(cat)
-    } <"$state/views"
-    [ -z "$rest" ] || printf '%s\n' "$rest" >"$state/views"
-    if [ "$answer" = 500 ]; then
-        echo "HTTP 500: Internal Server Error (https://api.github.com/repos/x/runs/42)" >&2
-        exit 1
-    fi
-    echo "$answer"
-    ;;
+"lipo -archs") echo "x86_64 arm64" ;;
 esac
-case "$me $*" in
-"${FAKE_TERM:-none}"*) kill -TERM 0 ;;
-esac
-exit 0

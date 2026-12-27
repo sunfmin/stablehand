@@ -1,5 +1,3 @@
-# How factorium gates and cuts stablehand (factorium SPEC.md §5).
-
 [gate]
 fast = "./gate.sh"
 # Set as `agent-cli help gate` says. Measured 2026-12-08, the load average in %
@@ -13,17 +11,6 @@ slow_limit = 600
 # Records only their tools write (docfit and `slimfit ratchet`): a landing
 # whose only conflict is one of them takes proving's copy (SPEC §1.12).
 regenerated = [".docfit/baseline.json", ".slimfit/baseline.json"]
-
-# A release, as `agent-cli help release` says: the step builds here; the wait,
-# off the heavy queue, pushes the tag and waits for the tap's run, which signs
-# and publishes it.
-[cut]
-steps = ["packaging/release.sh prepare $FACTORIUM_VERSION"]
-wait = "packaging/release.sh publish $FACTORIUM_VERSION"
-formula = "sunfmin/tap/stablehand"
-# Bounds each from its own start: the wait is the longer (release.sh waits at
-# most 2400s).
-limit = 2700
 
 # slimfit's, truefit's and docfit's tasks and agent-cli's drift from its rules
 # (`agent-cli help alignment`), filed as issues while the host is idle
