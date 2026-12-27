@@ -19,3 +19,7 @@ Everything else, a first run among it, is in the manual: `stablehand --help`,
 ## Working on stablehand
 
 See [CLAUDE.md](CLAUDE.md).
+
+Only when the owner asks for a release, run `sendoff plan stablehand`.
+Review the version, commits and any refusals, then run `sendoff run <plan id>`
+(ADR 0010).

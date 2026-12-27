@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Only when the owner asks for a release, run `sendoff plan stablehand`. Review the commits, version and any refusals, then run `sendoff run <plan id>`. Resume with the same id after an interruption.",
+  "source": "docs/adr/0010-sendoff-releases-stablehand.md:13",
+  "why": "This instructs the person or agent making a release. Stablehand cannot tell who requested it."
+}

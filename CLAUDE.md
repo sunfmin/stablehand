@@ -5,9 +5,10 @@ See `README.md`; the words are in `GLOSSARY.md`, the decisions in `docs/adr/`.
 
 One agent directs the work with `ringmaster` in one directory on one branch.
 The director runs `./gate.sh` once and pushes the default branch when it
-passes. Keep unfinished work in GitHub issues. Only when the owner asks,
-run `packaging/release.sh cut vX.Y.Z` on that commit to release through
-the `sunfmin/homebrew-tap` workflow.
+passes. Keep unfinished work in GitHub issues.
+
+Only when the owner asks for a release, run `sendoff plan stablehand`.
+Review the plan, then run `sendoff run <plan id>` (ADR 0010).
 
 Follow `slimfit next`. When Slimfit needs a mutants record, the director
 uses `ringmaster start` to give a second agent the diff and the output of
@@ -16,7 +17,8 @@ Run the picks at background priority and record the result with
 `slimfit record-mutants`.
 
 The gate checks formatting, Flux (`./verify.sh --gate`), clippy, tests
-(`slimfit check`), the release dry run, `truefit check` and `docfit check`.
+(`slimfit check`), the development build (`packaging/release.sh dry`),
+the release build (`sendoff check`), `truefit check` and `docfit check`.
 What is decided with no I/O lives in a pure crate under `crates/`. Flux
 proves every function with none trusted or ignored (`agent-cli help flux`).
 Test each engine reader through a stand-in declared in `truefit.toml`.
