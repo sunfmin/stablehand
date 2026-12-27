@@ -16,6 +16,8 @@ pub enum Request {
     },
     Run(Asked),
     Statusline {
+        #[serde(flatten)]
+        cmd: Option<StatuslineCmd>,
         account: Option<String>,
         then: Option<String>,
     },
@@ -23,6 +25,16 @@ pub enum Request {
     /// object beside the others.
     #[serde(untagged)]
     Register(Register),
+}
+
+/// The installed bar or the installer. No verb keeps the books-only line.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "verb", rename_all = "snake_case")]
+pub enum StatuslineCmd {
+    Install { compact: bool, check: bool },
+    Codex { compact: bool },
+    ClaudeCode { compact: bool },
+    Agy { compact: bool },
 }
 
 /// The commands that read and change the register and the books.

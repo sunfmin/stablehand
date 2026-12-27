@@ -1,0 +1,148 @@
+{
+  "tree": "dbc6376c18865ad1274ee16e4f0bb3f279fba747+ad49cf0f822f53c5",
+  "picker": "agy:ringmaster-4:gemini-helium-xhigh",
+  "author": "codex:01a2b4bd-446b-7370-834b-5886e71d3d30:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-core/src/statusline.rs:72:13: delete match arm 0..50 in Line::percent",
+        "why": "No test asserts the green color code for percentages under 50 (color is asserted only at 70%, 90%, and 91%).",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-core/src/statusline.rs:73:13: delete match arm 50..70 in Line::percent",
+        "why": "No test uses or asserts the amber color for percentages in 50..70, so deleting that arm falls through to red.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-core/src/statusline.rs:191:14: replace < with <= in shorten",
+        "why": "The narrow-terminal test checks the shortened branch only at room 6 (width 46) and width/suffix bounds across 0..100, so returning empty instead of \"…\" at room 2 passes.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-core/src/statusline.rs:260:63: replace && with || in model",
+        "why": "Every test with a numbered ID either matches display or expects the ID version/name, so overwriting display whenever the ID contains a digit passes all tests.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-core/src/statusline.rs:281:17: delete match arm Engine::Agy in model",
+        "why": "The \"Antigravity\" assertion sends invalid JSON and hits snapshot()'s fallback rather than model(Engine::Agy, None, None, None).",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/agy.rs:24:31: replace > with < in render",
+        "why": "No agy test supplies both current_usage and a differing used_percentage, and when used_percentage is absent size * pct / 100 equals used.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/agy.rs:49:33: replace match guard !n.is_empty() && !n.contains(char::is_control) with true in window",
+        "why": "No agy test passes an empty or control-character remaining_amount string, so disabling the guard survives.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/agy.rs:59:24: replace > with >= in window",
+        "why": "The past reset_time test hits checked_sub(now) == None rather than Some(0), so nothing verifies a zero countdown is omitted.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/agy.rs:69:9: delete match arm 0..1_000 in format_tokens",
+        "why": "All agy tests format token counts of 1,500 or more, so deleting the sub-1k arm goes unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/codex.rs:97:25: replace match guard params[\"name\"] == TOOL with true in respond",
+        "why": "Only resources/read is tested with an unknown target; tools/call is only called with \"statusline\".",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/codex.rs:126:17: replace > with >= in render",
+        "why": "The empty Codex state divides 0.0 / 0.0 to NaN, which saturates to 0u64, so >= matches > unless used_tokens > 0 with zero window size is tested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/install.rs:19:44: replace && with || in on_path",
+        "why": "No install test places a directory or non-executable file on PATH, so accepting either condition passes.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/install.rs:34:37: replace && with || in install",
+        "why": "No install test puts a relative or unrelated stablehand executable on PATH, so dropping the same-file conjunction goes undetected.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/install.rs:109:40: replace | with & in read",
+        "why": "install() canonicalizes symlinks before calling read() and no test uses a FIFO or symlink swap, so custom_flags(0) passes.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/install.rs:120:19: replace match guard e.kind() == io::ErrorKind::NotFound with true in read",
+        "why": "No test triggers a non-NotFound open error in read(), so treating every open error as a missing file survives.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/install.rs:180:54: replace == with != in settings",
+        "why": "The only agy test with enabled: false lacks a matching command, and the matching-command test omits enabled, so the closure never runs.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/install.rs:181:68: replace == with != in settings",
+        "why": "The only agy test with stack_with_default: true lacks a matching command, and the matching-command test omits it, so the closure never runs.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/render.rs:42:43: delete ! in branch",
+        "why": "The only git repo test in the diff is dirty, so inverting the porcelain-v2 comment check marks clean branches dirty too without failing.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/render.rs:86:67: replace > with >= in width",
+        "why": "No test supplies terminal_width: 0, so accepting zero instead of ignoring it goes untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/render.rs:136:32: replace < with <= in clock",
+        "why": "The only clock assertion checks midnight UTC (tm_hour == 0, \"12:00am\"), never noon or any PM hour, so <= mislabels 12pm as 12am undetected.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/render.rs:183:24: replace > with < in claude",
+        "why": "Neither Claude footer test supplies context_window_size, so inverting the filter still falls back to 200_000.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/render.rs:203:27: replace && with || in claude",
+        "why": "Claude tests provide either both rate_limits windows or neither, so || never triggers on a single-window snapshot to mix in books.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline/render.rs:211:54: replace > with == in claude",
+        "why": "The Claude books-fallback test runs immediately after read_now() (age ~0s), never checking that stale books past FRESH_SECS show (Nm ago).",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 986
+}

@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6203,
-      "test_lines": 7136,
-      "tests": 196,
+      "prod_lines": 7181,
+      "test_lines": 7751,
+      "tests": 204,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4523,
+      "covered_lines": 5266,
       "uncovered_lines": 3
     }
   },
@@ -344,15 +344,6 @@
     },
     {
       "suite": "rust",
-      "file": "crates/stablehand-service/src/statusline.rs",
-      "start": 157,
-      "end": 159,
-      "function": "start_read (closure)",
-      "hash": "9d51d9f4d4b9345a",
-      "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing; what it decides (the detached read inherits the flock'd descriptor) shows only by spawning a real process, which no fast test may do"
-    },
-    {
-      "suite": "rust",
       "file": "crates/stablehand-service/src/curl.rs",
       "start": 61,
       "end": 62,
@@ -395,8 +386,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 67,
-      "test_seconds": 12.798
+      "uncovered_lines": 94,
+      "test_seconds": 13.476
     }
   }
 }

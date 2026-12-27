@@ -57,27 +57,27 @@ pub enum Command {
     /// Nothing started, `{"error", "code"}` on stdout: none picked (`none_picked`, exit 1, with `pick`'s `until` and `why`); arguments with no command (`stablehand run -- -p hi`: they mean something else to each engine), a command of no engine without `--engine`, engines that differ, `--home` for a bound claude-code account (Claude Code replaces a linked login with a copy when it refreshes it, docs/adr/0002), a `--home` holding a login file that is no link to the account's (`bad_run`, exit 1); an account no session may start on (`no_session`, exit {const:EXIT_USAGE}).
     #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
     Run(Asked),
-    /// Claude Code's status line command: shows the session's account's windows from the books.
+    /// Install or render the status line for Codex, Claude Code and agy.
     ///
-    /// Claude Code runs it with its session's JSON on stdin. It books nothing: a reading is only what the engine's server answers, through `stablehand read` (docs/adr/0007), and the stdin's `rate_limits` are left unread (they are the session's last answer's, of no time of their own). It asks no engine and reaches no network itself, and never waits on one. Set it in `~/.claude/settings.json`:
+    /// Run `stablehand statusline install` once. The bar shows context used (◐), the Git branch (* for changes) and usage windows, then the model version, variant and reasoning effort when supplied. Codex shortens GPT-6.3-Astra to 6.3 Astra. On a narrow screen the resets are countdowns. The branch and account give way first. When space is tight, both quotas share the context's percent unit. `stablehand statusline install --compact` caps the line at 38 columns even over a wide remote terminal.
     ///
-    /// `"statusLine": {"type": "command", "command": "stablehand statusline --then 'bash \"$HOME/.claude/statusline.sh\"'"}`
+    /// Codex and agy show their own session data. agy shows only the Gemini quota and drops the Gemini prefix from the model name. Claude Code shows the session's limits when supplied, otherwise its account's books. None of these snapshots is booked as a reading (docs/adr/0007). The status line reads local data. It asks no engine and reaches no network itself, and never waits on one.
     ///
     /// ## How it finds the account
     ///
     /// `--account`, else `${const:ACCOUNT_VAR}` (`stablehand run` sets it in the session it starts), else from the session's environment, never by running a token command: none with `ANTHROPIC_BASE_URL` set (not an Anthropic subscription) or `CLAUDE_CODE_OAUTH_TOKEN` set (a token tells no account by itself); otherwise the claude-code account bound to this machine whose `--home` is the session's config dir, `$CLAUDE_CONFIG_DIR`, else `~/.claude` (paths compared resolved, symlinks followed). None kept there, or it is off: no account. `--then`'s command is given the account in `${const:ACCOUNT_VAR}` (unset with none), so the person's line can show it and read its books (`stablehand status "${const:ACCOUNT_VAR}"`).
     ///
-    /// ## What it answers
-    ///
-    /// One line for the status bar, `claude-felix · 5h 24% resets in 4h 12m · 7d 41% resets in 6d 6h`, exit 0: the books' latest windows, as `stablehand status` shows them, each with how long until it resets, where it says, and its age past ten minutes (`7d 70% (3h ago)`, `reset` once it has reset since); an account with none booked, its name alone. With no account, no read starts and the line is empty (with `--then`, the person's line alone). With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte, and its stdout and exit are the answer: a person's own status line keeps working.
+    /// Without a verb, one line for the status bar, `claude-felix · 5h 24% resets in 4h 12m · 7d 41% resets in 6d 6h`, exit 0: the books' latest windows, as `stablehand status` shows them, each with how long until it resets, where it says, and its age past ten minutes (`7d 70% (3h ago)`, `reset` once it has reset since); an account with none booked, its name alone. With no account, no read starts and the line is empty (with `--then`, the person's line alone). With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte, and its stdout and exit are the answer: a person's own status line keeps working.
     ///
     /// ## What trips you up
     ///
     /// With no reading or try of the account in the last ten minutes, it starts `stablehand read --now <account>` detached (a process group of its own, no stdin, stdout or stderr) and answers from the books as they are; the next refresh shows the new reading. At most one such read of an account runs at a time: it holds `reading-<account>.lock` beside the register, let go when it ends, however it ends. A `claude setup-token` account's read spends one smallest-model turn of its quota: at most about 6 an hour while its sessions' bars refresh. A refused credential starts none.
     ///
     /// It never refuses, so the bar always has a line: for an account not kept, one not claude-code's, or a register it cannot open, the line says why (with `--then`, stderr does).
-    #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
+    #[command(next_help_heading = SESSIONS, args_conflicts_with_subcommands = true, verbatim_doc_comment)]
     Statusline {
+        #[command(subcommand)]
+        cmd: Option<StatuslineCmd>,
         /// The claude-code account the session runs on; default `${const:ACCOUNT_VAR}`, which `stablehand run` sets, else the one kept at the session's config dir.
         #[arg(long, verbatim_doc_comment)]
         account: Option<String>,
@@ -416,7 +416,11 @@ impl From<Command> for Request {
         match command {
             Command::Credential { name, json } => Request::Credential { name, json },
             Command::Run(asked) => Request::Run(asked),
-            Command::Statusline { account, then } => Request::Statusline { account, then },
+            Command::Statusline { cmd, account, then } => Request::Statusline {
+                cmd: cmd.map(Into::into),
+                account,
+                then,
+            },
             Command::Register(r) => Request::Register(r.into()),
         }
     }
@@ -501,6 +505,53 @@ impl From<AccountCmd> for sent::AccountCmd {
     }
 }
 
+#[derive(Subcommand)]
+pub enum StatuslineCmd {
+    /// Install the status line for Codex, Claude Code and agy on this machine.
+    ///
+    /// `stablehand statusline install` looks for each program on PATH or an existing settings file. It updates only the status line settings in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`), `$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/settings.json`) and `~/.gemini/antigravity-cli/settings.json`. Codex uses stablehand as a local MCP server. The others call stablehand directly. Restart open sessions to pick up the change.
+    ///
+    /// Answers the engines `installed`, those already `current`, and those `skipped` because neither their program nor settings were found. Running it again leaves current files untouched. Fix any malformed settings before installing.
+    #[command(verbatim_doc_comment)]
+    Install {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+        /// Check without writing. Exit 1 if an installed engine needs an update.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Serve Codex's status line over MCP on stdin and stdout.
+    Codex {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+    },
+    /// Render Claude Code's session JSON on stdin, using the books when the session gives no limits.
+    ClaudeCode {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+    },
+    /// Render agy's session JSON on stdin, showing the Gemini usage windows.
+    Agy {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+    },
+}
+
+impl From<StatuslineCmd> for sent::StatuslineCmd {
+    fn from(cmd: StatuslineCmd) -> Self {
+        match cmd {
+            StatuslineCmd::Install { compact, check } => Self::Install { compact, check },
+            StatuslineCmd::Codex { compact } => Self::Codex { compact },
+            StatuslineCmd::ClaudeCode { compact } => Self::ClaudeCode { compact },
+            StatuslineCmd::Agy { compact } => Self::Agy { compact },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! A command is data: what clap parses is the `Request` sent as JSON,
@@ -527,6 +578,17 @@ mod tests {
 
     #[test]
     fn each_command_is_one_tagged_object() {
+        assert_eq!(
+            sent(&["statusline"]),
+            json!({"command":"statusline","account":null,"then":null})
+        );
+        assert_eq!(
+            sent(&["statusline", "install", "--compact", "--check"]),
+            json!({"command":"statusline","verb":"install","account":null,"then":null,"compact":true,"check":true})
+        );
+        assert!(
+            Cli::try_parse_from(["stablehand", "statusline", "--then", "true", "install"]).is_err()
+        );
         assert_eq!(
             sent(&["credential", "felix", "--json"]),
             json!({"command": "credential", "name": "felix", "json": true})

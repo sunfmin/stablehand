@@ -1,12 +1,15 @@
-//! `statusline`: Claude Code's status line command. It prints the status
-//! bar's line from one account's books, or hands its stdin to the person's
-//! own status line command and lets it print. It books nothing: a reading
-//! is only the engine's server's (docs/adr/0007). Local only: no network,
-//! so it is as fast as the bar needs. Where the books are stale it starts
-//! `stablehand read` detached to keep them fresh, and does not wait.
+//! Session snapshots are for display only (docs/adr/0007). Only Claude
+//! Code consults the books and may start a detached read.
+mod agy;
+mod codex;
+mod install;
+mod render;
+use crate::Answer;
 use crate::account::Engine;
 use crate::books;
 use crate::store::Store;
+use serde_json::Value;
+use stablehand_core::request::StatuslineCmd;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -19,15 +22,53 @@ pub const ACCOUNT_VAR: &str = "STABLEHAND_ACCOUNT";
 /// where Claude Code gives none, read again.
 const FRESH_SECS: u64 = 10 * 60;
 
+pub fn handle(cmd: Option<StatuslineCmd>, account: Option<String>, then: Option<String>) -> Answer {
+    use StatuslineCmd::*;
+    let line = match cmd {
+        None => return Answer::Exit(run(account, then.as_deref())),
+        Some(Install { compact, check }) => {
+            return install::install(compact, check)
+                .map(|v| format!("{v}\n"))
+                .map_err(crate::Refused::from)
+                .into();
+        }
+        Some(Codex { compact }) => return Answer::Exit(codex::serve(compact)),
+        Some(Agy { compact }) => snapshot("Antigravity", |v, now| agy::render(v, now, compact)),
+        Some(ClaudeCode { compact }) => snapshot("Claude", |v, now| {
+            let account = session(account);
+            let windows = account
+                .as_deref()
+                .and_then(|a| shown(a).ok())
+                .unwrap_or_default();
+            render::claude(v, now, compact, account.as_deref(), &windows)
+        }),
+    };
+    let _ = std::io::stdout().lock().write_all(line.as_bytes());
+    Answer::Exit(ExitCode::SUCCESS)
+}
+
+fn snapshot(fallback: &str, render: impl FnOnce(&Value, u64) -> String) -> String {
+    match serde_json::from_reader(std::io::stdin().lock()) {
+        Ok(input @ Value::Object(_)) => render(&input, crate::now().unwrap_or_default()),
+        _ => fallback.to_owned(),
+    }
+}
+
+fn session(account: Option<String>) -> Option<String> {
+    account
+        .or_else(|| std::env::var(ACCOUNT_VAR).ok())
+        .filter(|a| !a.is_empty())
+        .or_else(session_s)
+}
+
 /// Prints the line of `account` (else [`ACCOUNT_VAR`]'s, else the
 /// [`session_s`]): `then`'s, run by `sh -c` on the same stdin with the
 /// account in [`ACCOUNT_VAR`], where given, exiting as it does. With no
 /// account, no read starts and stablehand's line is empty. A fault in the
 /// books never takes the line away: the line says it, or with `then`
 /// stderr does.
-pub fn run(account: Option<String>, then: Option<&str>) -> ExitCode {
-    let account = account.or_else(|| std::env::var(ACCOUNT_VAR).ok());
-    let account = account.filter(|a| !a.is_empty()).or_else(session_s);
+fn run(account: Option<String>, then: Option<&str>) -> ExitCode {
+    let account = session(account);
     // What could not be read is as good as not given: `then` gets none.
     let mut stdin = Vec::new();
     let _ = std::io::stdin().read_to_end(&mut stdin);

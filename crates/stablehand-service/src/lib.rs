@@ -76,9 +76,7 @@ pub fn handle(request: Request) -> Answer {
             Ok(code) => Answer::Exit(code),
             Err(r) => Answer::Refused(r),
         },
-        Request::Statusline { account, then } => {
-            Answer::Exit(statusline::run(account, then.as_deref()))
-        }
+        Request::Statusline { cmd, account, then } => statusline::handle(cmd, account, then),
         Request::Register(cmd) => run(cmd).map(|v| format!("{v}\n")).into(),
     }
 }

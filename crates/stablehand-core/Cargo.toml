@@ -9,6 +9,7 @@ publish = false
 clap.workspace = true
 flux-rs.workspace = true
 serde.workspace = true
+unicode-width.workspace = true
 
 # `cargo flux` (through ../../verify.sh) checks every function of this crate,
 # and ../../gate.sh fails unless none is trusted or ignored.
