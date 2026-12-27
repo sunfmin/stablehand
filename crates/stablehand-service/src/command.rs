@@ -151,7 +151,25 @@ pub fn line(
             .is_none_or(|p| Engine::of_program(p) == Some(engine));
     let mut line: Vec<String> = match (used, command.split_first()) {
         (true, Some((program, args))) => {
-            let mut line = [kept, args].concat();
+            // Ringmaster supplies the permission switch itself. Codex
+            // rejects two copies. Leave repeatable options and prompt
+            // text after `--` alone.
+            let mut line = kept.to_vec();
+            for arg in args {
+                if matches!(
+                    (engine, arg.as_str()),
+                    (Engine::Codex, "--dangerously-bypass-approvals-and-sandbox")
+                        | (
+                            Engine::ClaudeCode | Engine::Agy,
+                            "--dangerously-skip-permissions"
+                        )
+                ) && kept.contains(arg)
+                    && !line.iter().any(|word| word == "--")
+                {
+                    continue;
+                }
+                line.push(arg.clone());
+            }
             if program.contains('/') {
                 line[0] = program.clone();
             }
@@ -254,6 +272,36 @@ mod tests {
             line(ClaudeCode, &s(&["wrap.sh", "x"]), &kept, None),
             (s(&["wrap.sh", "x"]), false)
         );
+    }
+
+    #[test]
+    fn a_launchers_permission_switch_is_passed_once_and_the_prompt_survives() {
+        for (engine, switch) in [
+            (Codex, "--dangerously-bypass-approvals-and-sandbox"),
+            (ClaudeCode, "--dangerously-skip-permissions"),
+            (Agy, "--dangerously-skip-permissions"),
+        ] {
+            let program = engine.start()[0];
+            let kept = s(&[program, switch, "--add-dir", "a"]);
+            let worker = s(&[program, switch, "--add-dir", "b", "--", switch]);
+            let want = s(&[
+                program,
+                switch,
+                "--add-dir",
+                "a",
+                "--add-dir",
+                "b",
+                "--",
+                switch,
+            ]);
+            assert_eq!(line(engine, &worker, &kept, None), (want, true));
+            let plain = s(&[program, "--add-dir", "a"]);
+            assert_eq!(
+                line(engine, &worker, &plain, None).0,
+                [plain, worker[1..].to_vec()].concat()
+            );
+            assert_eq!(line(engine, &worker, &[], None), (worker, false));
+        }
     }
 
     #[test]

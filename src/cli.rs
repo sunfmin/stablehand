@@ -46,7 +46,7 @@ pub enum Command {
     ///
     /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared. With `--home <dir>`, the home variable is `<dir>`, and a bound account's login files (`stablehand credential`) are linked into it. A native login stays in its default home. The engine manages its own credentials. Omit `--home` for these accounts.
     /// - The account's name, never a value, in `{const:ACCOUNT_VAR}`: its status line (`stablehand statusline`) shows that account's windows.
-    /// - Its engine's kept command (`stablehand command show`), unless `--bare`: with no command, the kept command starts; a command of the engine's program gets the kept command's arguments right after its program, before its own (`stablehand run claude -p hi` starts `claude --dangerously-skip-permissions -p hi`), and the kept program's path where it names the bare program. A command of another program (`--engine`'s wrapper) gets none. An engine with none kept starts as given, or bare.
+    /// - Its engine's kept command (`stablehand command show`), unless `--bare`: with no command, the kept command starts; a command of the engine's program gets the kept command's arguments right after its program, before its own (`stablehand run claude -p hi` starts `claude --dangerously-skip-permissions -p hi`), and the kept program's path where it names the bare program. When a launcher such as Ringmaster supplies the same permission switch as the kept command, Codex, Claude Code and agy receive it once. A command of another program (`--engine`'s wrapper) gets none. An engine with none kept starts as given, or bare.
     /// - The model: where the command names none, the engine's model flag and the picked model are put after its program (`claude --model opus -p hi`). dsh takes none: its profile names it.
     /// - The terminal, as stablehand's. stablehand waits for it: its exit code is stablehand's, and a signal that ends it ends stablehand the same way. A signal a process sends stablehand (`kill -TERM`) is passed on to it; the terminal's (^C) reach it themselves.
     ///
@@ -291,7 +291,7 @@ pub enum CommandCmd {
     ///
     /// One command per engine, per machine, kept in the register's database (docs/adr/0003); those named replace the ones kept, the rest are left. A command is split into words as `sh` splits it, never run through a shell. Its program is its engine's ({const:PROGRAMS}), or a path ending in it (`/opt/bin/claude`). A fresh store keeps none: each engine starts bare until a person keeps its command.
     ///
-    /// `stablehand command set 'claude-code=claude --dangerously-skip-permissions' 'codex=codex --dangerously-bypass-approvals-and-sandbox'`
+    /// `stablehand command set 'claude-code=claude --dangerously-skip-permissions' 'codex=codex --dangerously-bypass-approvals-and-sandbox' 'agy=agy --dangerously-skip-permissions'`
     ///
     /// ## What it answers
     ///
