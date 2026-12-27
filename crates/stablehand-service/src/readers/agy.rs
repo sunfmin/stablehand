@@ -35,11 +35,21 @@ pub fn read(account: &Account) -> Result<Vec<Window>, String> {
             "`{name}` is bound to {machine} and this machine is {here}: read it on {machine}"
         ));
     }
+    let native = crate::native::only(account);
+    if native && !crate::scan::native_login(account) {
+        return Err("agy did not confirm this account: check `agy login --status`".into());
+    }
     let home = match &account.home {
         Some(home) => home.clone(),
         None => std::env::var("HOME").unwrap_or_default(),
     };
-    let agy = |args: &[&str]| agy(&home, args);
+    let agy = |args: &[&str]| {
+        let mut cmd = agy(&home, args);
+        if native {
+            crate::native::prepare(&mut cmd, account.engine);
+        }
+        cmd
+    };
     let (code, stdout) = run(
         agy(&["-p", "/usage", "--output-format", "json"]),
         TIME_LIMIT,

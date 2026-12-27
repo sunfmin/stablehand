@@ -8,6 +8,7 @@ mod bounded;
 mod command;
 mod curl;
 mod login;
+mod native;
 mod order;
 mod pick;
 mod readers;
@@ -136,6 +137,14 @@ fn credential(name: &str, json: bool) -> Result<String, Refused> {
         }
         Credential::Token { var, token } => answer("env", json!({ var: token })),
         Credential::Files(files) => answer("files", json!(files)),
+        Credential::Native => {
+            return Err(Refused::new(
+                Code::NoSession,
+                format!(
+                    "account `{name}` uses the engine's native login, which has no file to link: start it with `stablehand run --account {name}` without --home"
+                ),
+            ));
+        }
     })
 }
 

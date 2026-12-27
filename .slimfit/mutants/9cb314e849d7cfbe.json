@@ -1,0 +1,108 @@
+{
+  "tree": "e8d295cd77541670f0b76cb86b7757f2a873ffa6+b3b6e43549d0db3f",
+  "picker": "agy:ringmaster-7:gemini-helium-xhigh",
+  "author": "codex:01a2b4bd-446b-7370-834b-5886e71d3d30:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/stablehand-service/src/login.rs:54:23: replace match guard !crate::native::only(a) with true in login_line",
+        "why": "The test checks only logged_in, none, and outcome on rejected native accounts, never the login_line hint, so prefixing the home env var goes unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:22:33: replace && with || in candidate",
+        "why": "The test never scans ~/.claude without ~/.claude.json or an alternate home with no login file, and read_identity still rejects alternate without a local .claude.json.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:31:39: replace && with || in only",
+        "why": "The new test has no login file in the default home, so file-precedence over a native candidate (and non-default homes missing a login file) is untested here.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:77:9: replace && with || in claude_matches",
+        "why": "fake-native-login never returns loggedIn: false or a non-claude.ai authMethod, so relaxing this && still yields true for default and false for other.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:78:9: replace && with || in claude_matches",
+        "why": "fake-native-login's other mode mismatches both orgId and email together, so (loggedIn && authMethod) || orgId still returns false via the email check.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:79:9: replace && with || in claude_matches",
+        "why": "fake-native-login never produces an email-only mismatch (and signed-out exits before parsing), so weakening the email conjunction to || passes every fixture.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:81:49: replace && with || in claude_matches",
+        "why": "No fixture supplies an empty email in both status and profile, and in other mode orgId already fails the outer conjunction.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:103:9: replace && with || in address",
+        "why": "fake-native-login only emits valid addresses containing @ with no whitespace, so malformed emails never hit either branch.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/readers/agy.rs:39:18: delete ! in read",
+        "why": "The test never runs read --now agy while signed in, and on other/signed-out falling through runs fake-native-login with -p /usage which exits 2 and still reports failed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/scan.rs:81:33: delete ! in read_identity",
+        "why": "The test never places a stale .claude.json inside home/.claude, and non-native logins only differ when ~/.claude holds both ~/.claude/.claude.json and ~/.claude.json.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/scan.rs:191:9: replace && with || in native_login",
+        "why": "Every native account tested is both a candidate and on this machine, while non-default accounts fail read_identity(..., true) anyway.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/scan.rs:282:45: replace || with && in judge",
+        "why": "scan --add always records identity, so a native account with identity == None is untested and the test's again/fresh cases reduce to a.identity == f.identity.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/scan.rs:365:25: replace match guard crate::native::only(&a) with false in scan",
+        "why": "In the signed-out scan, existing native accounts already have saved identities and the test asserts only logins == [].",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/stablehand-service/src/statusline.rs:154:9: replace && with || in shown",
+        "why": "statusline spawns the background read detached, so checking !reading-claude-code.lock.exists() right after exit can miss a read started by the mutated guard.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/stablehand-service/src/login.rs:54:20: replace match guard crate::native::only(a) with false in login_line",
+        "why": "The test checks only logged_in, none, and outcome on rejected native accounts, never the login_line hint, so prefixing the home env var goes unnoticed.",
+        "outcome": null,
+        "first_outcome": "survived",
+        "gone": true
+      },
+      {
+        "name": "crates/stablehand-service/src/native.rs:98:26: replace && with || in agy_identity",
+        "why": "fake-native-login only emits valid addresses containing @ with no whitespace, so malformed emails never hit either branch.",
+        "outcome": null,
+        "first_outcome": "survived",
+        "gone": true
+      }
+    ]
+  },
+  "added_lines": 218
+}

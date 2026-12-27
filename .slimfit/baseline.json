@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 7181,
-      "test_lines": 7751,
-      "tests": 204,
+      "prod_lines": 7361,
+      "test_lines": 8119,
+      "tests": 206,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 5266,
+      "covered_lines": 5423,
       "uncovered_lines": 3
     }
   },
@@ -354,15 +354,6 @@
     {
       "suite": "rust",
       "file": "crates/stablehand-service/src/run.rs",
-      "start": 306,
-      "end": 315,
-      "function": "passed_on",
-      "hash": "e54af99de07184b6",
-      "reason": "The child ended by a signal, so stablehand raises it on itself and dies of it: a process that dies of a signal writes no coverage. What it decides is asserted through the binary by a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs: stablehand's own status is SIGTERM); in the test's process it would end the test."
-    },
-    {
-      "suite": "rust",
-      "file": "crates/stablehand-service/src/run.rs",
       "start": 101,
       "end": 103,
       "function": "run (closure)",
@@ -386,8 +377,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 94,
-      "test_seconds": 13.476
+      "uncovered_lines": 91,
+      "test_seconds": 13.966
     }
   }
 }

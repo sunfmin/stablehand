@@ -394,6 +394,37 @@ header = "Authorization: Bearer <grok-login>"
 header = "x-grok-client-version: 1.0.92"
 """
 
+# Read-only login status queries (`claude auth status --json`, `agy login
+# --status`). Both sides answer through native-login-shape, which suppresses
+# stderr and prints booleans only, never any email or org id. Real sides run
+# only the signed-in case (no login/logout or model turn); FAKE_NATIVE_LOGIN
+# exercises signed-out and other-account paths in tests.
+[[standin]]
+name = "native-claude-code"
+run = ["tests/contract/native-login-shape", "tests/contract/fake-native-login"]
+real = ["tests/contract/native-login-shape", "claude"]
+needs = "claude and jq on PATH, and a signed-in Claude Code login"
+ready = ["sh", "-c", "command -v claude >/dev/null && command -v jq >/dev/null"]
+version = ["claude", "--version"]
+no_faults = { why = "real side runs only the read-only signed-in status shape (no login/logout or model turn); FAKE_NATIVE_LOGIN exercises signed-out and other-account paths in tests", sha256 = "f9cb470bcdecc1130599a9285711f390137b23f54ba2048dc3b0c47f0752266c" }
+
+[[standin.case]]
+name = "a-signed-in-login"
+args = ["auth", "status", "--json"]
+
+[[standin]]
+name = "native-agy"
+run = ["tests/contract/native-login-shape", "tests/contract/fake-native-login"]
+real = ["tests/contract/native-login-shape", "agy"]
+needs = "agy on PATH with a Google account signed in"
+ready = ["sh", "-c", "agy login --status >/dev/null 2>&1"]
+version = ["agy", "--version"]
+no_faults = { why = "real side runs only the read-only signed-in status shape (no login/logout or model turn); FAKE_NATIVE_LOGIN exercises signed-out and other-account paths in tests", sha256 = "f9cb470bcdecc1130599a9285711f390137b23f54ba2048dc3b0c47f0752266c" }
+
+[[standin.case]]
+name = "a-signed-in-login"
+args = ["login", "--status"]
+
 # Promises are made where each fact lives: the manual (the doc comments on
 # clap's types in src/lib.rs and crates/stablehand-service/src/lib.rs, the
 # refusal codes in crates/stablehand-service/src/refusal.rs; `stablehand
@@ -509,9 +540,9 @@ check = ["test a_portable_account_starts_with_its_token_from_its_command"]
 
 [[promise]]
 name = "env-refuses-exit-2"
-says = '''`credential` of an account no session may start on here: off, not logged in (its token command answers no token, its home holds no login file), with no home, bound to another machine, or of an engine with no token variable. Exit 2.'''
+says = '''`credential` of an account no session may start on here: off, not logged in (its token command answers no token, its home holds no login file), with no home, bound to another machine, or of an engine with no token variable. A native login also has no file to export. Exit 2.'''
 source = "crates/stablehand-service/src/refusal.rs:15"
-check = ["test an_account_no_session_may_start_on_is_refused_with_its_fix"]
+check = ["test an_account_no_session_may_start_on_is_refused_with_its_fix, native_logins_are_bound_to_the_default_home_and_the_confirmed_subscription"]
 
 [[promise]]
 name = "a-refused-credential-is-not-asked-again"
@@ -968,3 +999,21 @@ name = "statusline-compact-fits-a-phone"
 says = '''caps the line at 38 columns'''
 source = "src/cli.rs:62"
 check = ["test narrow_terminals_keep_the_version_effort_and_both_reset_times, codex_discovers_the_server_and_reads_styled_snapshots_over_one_pipe"]
+
+[[promise]]
+name = "native-login-default-home"
+says = '''A native login stays in its default home.'''
+source = "src/cli.rs:47"
+check = ["test native_logins_are_bound_to_the_default_home_and_the_confirmed_subscription"]
+
+[[promise]]
+name = "native-login-no-background-turn"
+says = '''It starts no background read because a read on that login costs a model turn.'''
+source = "src/cli.rs:74"
+check = ["test native_logins_are_bound_to_the_default_home_and_the_confirmed_subscription"]
+
+[[promise]]
+name = "claude-read-turn-is-reported"
+says = '''each such read says `spent_turn: true`.'''
+source = "src/cli.rs:156"
+check = ["test a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usage_not_asked_again, usage_failing_otherwise_is_read_by_the_question_for_that_read_only, native_logins_are_bound_to_the_default_home_and_the_confirmed_subscription"]

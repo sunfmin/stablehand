@@ -12,7 +12,7 @@ pub enum Code {
     NameTaken,
     /// An account's terms as given are not ones it can have: a date that is no day, `--expires` or `--token-command` on a bound login, `--home` on a portable one, an empty `--reason` or `--token-command`.
     BadTerms,
-    /// `credential` of an account no session may start on here: off, not logged in (its token command answers no token, its home holds no login file), with no home, bound to another machine, or of an engine with no token variable. Exit 2.
+    /// `credential` of an account no session may start on here: off, not logged in (its token command answers no token, its home holds no login file), with no home, bound to another machine, or of an engine with no token variable. A native login also has no file to export. Exit 2.
     NoSession,
     /// `limit` given a `--resets-at` that is no RFC 3339 time or is past, or an empty `--window`.
     BadLimit,

@@ -1,6 +1,6 @@
 //! Where an account's login is, as stablehand finds it (docs/adr/0001
 //! "stablehand runs no login and keeps no secret"): a bound login is its
-//! engine's login file in its home, a portable one's token is what the
+//! engine's login file or a confirmed native login, a portable one's token is what the
 //! command it names prints. stablehand runs no engine's login and writes no
 //! token: the person logs the engine in by the engine itself, and keeps a
 //! token where they keep secrets.
@@ -51,14 +51,15 @@ pub fn login_line(a: &Account) -> String {
     };
     let cmd = login.bound.join(" ");
     let line = match &a.home {
-        Some(home) => format!("{}={home} {cmd}", login.home_var),
-        None => cmd,
+        Some(home) if !crate::native::only(a) => format!("{}={home} {cmd}", login.home_var),
+        _ => cmd,
     };
     format!("`{line}` on {machine}")
 }
 
 /// Whether `a` is logged in: a bound login when its home on this machine
-/// holds its engine's login file ([`login_file`]), a portable one when its
+/// holds its engine's login file ([`login_file`]) or its CLI confirms the
+/// native login, a portable one when its
 /// token command answers a token ([`token`]).
 pub fn logged_in(a: &Account) -> Result<bool, String> {
     Ok(not_logged_in(a)?.is_none())
@@ -70,7 +71,7 @@ pub fn logged_in(a: &Account) -> Result<bool, String> {
 pub fn not_logged_in(a: &Account) -> Result<Option<String>, String> {
     let log_in = || format!("not logged in: log it in with {}", login_line(a));
     if a.machine.is_some() {
-        return Ok(login_file(a)?.is_none().then(log_in));
+        return Ok((login_file(a)?.is_none() && !crate::scan::native_login(a)).then(log_in));
     }
     Ok(match ask(a) {
         Ok(_) => None,
@@ -246,6 +247,8 @@ fn said(stderr: &[u8]) -> Option<String> {
 /// is the caller's (docs/adr/0001 "stablehand the login, the caller the
 /// session").
 pub enum Credential {
+    /// The engine signs in from the system keychain in its default home.
+    Native,
     /// A portable login: the engine's token variable and the token.
     Token { var: &'static str, token: String },
     /// A bound login: its engine's login files in the account's home, for
@@ -301,7 +304,10 @@ pub fn credential(a: &Account) -> Result<Credential, Refused> {
             "account `{name}` is bound to {machine} and this machine is {here} ($STABLEHAND_MACHINE, else `hostname -s`): start its session on {machine}, or on another account"
         ));
     }
-    if !logged_in(a)? {
+    if login_file(a)?.is_none() {
+        if crate::scan::native_login(a) {
+            return Ok(Credential::Native);
+        }
         return no_session(format!(
             "account `{name}` is not logged in: its home holds no {}: log it in with {}",
             login.file,

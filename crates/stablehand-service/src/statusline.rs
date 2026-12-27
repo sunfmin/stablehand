@@ -126,6 +126,7 @@ fn session_s() -> Option<String> {
         a.engine == Engine::ClaudeCode
             && a.machine.as_ref() == Some(&here)
             && (a.home.as_ref()).is_some_and(|h| crate::scan::same(Path::new(h), &dir))
+            && crate::scan::matches_profile(a, &dir)
     })?;
     kept.off.is_none().then_some(kept.name)
 }
@@ -149,7 +150,10 @@ fn shown(name: &str) -> Result<Vec<Shown>, String> {
     }
     let now = crate::now()?;
     let status = books::status(&crate::usage::book_of(&store, &a)?, now);
-    if !status.refused && books::read_after(&status, FRESH_SECS, now).is_none() {
+    if !status.refused
+        && !crate::native::only(&a)
+        && books::read_after(&status, FRESH_SECS, now).is_none()
+    {
         // Not started is as good as not due: the next refresh tries again.
         start_read(&store, name);
     }
