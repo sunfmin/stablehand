@@ -11,7 +11,7 @@ dependencies = [
  "clap",
  "flux-alloc",
  "flux-core",
- "flux-rs",
+ "flux-rs 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
 ]
 
 [[package]]
@@ -222,7 +222,7 @@ name = "flux-alloc"
 version = "0.1.0"
 source = "git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6#94a22733fc198adc88b5f84855c2846dea4874d6"
 dependencies = [
- "flux-attrs",
+ "flux-attrs 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
  "flux-core",
 ]
 
@@ -231,7 +231,15 @@ name = "flux-attrs"
 version = "0.1.0"
 source = "git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6#94a22733fc198adc88b5f84855c2846dea4874d6"
 dependencies = [
- "flux-attrs-impl",
+ "flux-attrs-impl 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
+]
+
+[[package]]
+name = "flux-attrs"
+version = "0.1.0"
+source = "git+https://github.com/flux-rs/flux.git?rev=9f00f61850cda11a25f0c98f412a9a9d08246112#9f00f61850cda11a25f0c98f412a9a9d08246112"
+dependencies = [
+ "flux-attrs-impl 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=9f00f61850cda11a25f0c98f412a9a9d08246112)",
 ]
 
 [[package]]
@@ -245,11 +253,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "flux-attrs-impl"
+version = "0.1.0"
+source = "git+https://github.com/flux-rs/flux.git?rev=9f00f61850cda11a25f0c98f412a9a9d08246112#9f00f61850cda11a25f0c98f412a9a9d08246112"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "flux-core"
 version = "0.1.0"
 source = "git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6#94a22733fc198adc88b5f84855c2846dea4874d6"
 dependencies = [
- "flux-attrs",
+ "flux-attrs 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
 ]
 
 [[package]]
@@ -257,7 +275,15 @@ name = "flux-rs"
 version = "0.1.0"
 source = "git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6#94a22733fc198adc88b5f84855c2846dea4874d6"
 dependencies = [
- "flux-attrs",
+ "flux-attrs 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
+]
+
+[[package]]
+name = "flux-rs"
+version = "0.1.0"
+source = "git+https://github.com/flux-rs/flux.git?rev=9f00f61850cda11a25f0c98f412a9a9d08246112#9f00f61850cda11a25f0c98f412a9a9d08246112"
+dependencies = [
+ "flux-attrs 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=9f00f61850cda11a25f0c98f412a9a9d08246112)",
 ]
 
 [[package]]
@@ -500,7 +526,7 @@ name = "stablehand-core"
 version = "0.1.0"
 dependencies = [
  "clap",
- "flux-rs",
+ "flux-rs 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=9f00f61850cda11a25f0c98f412a9a9d08246112)",
  "serde",
  "unicode-width",
 ]
