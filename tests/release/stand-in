@@ -14,9 +14,9 @@
 # but for what $FAKE_PUBLISHED names: `old` (the formula still says 1.2.2),
 # `other` (the formula's sha256 is another archive's), `unsigned` (ad hoc).
 # HEAD is forty of the digit $FAKE_HEAD, 1 by default. A call that begins with
-# $FAKE_TERM, once done, sends TERM to its whole process group, as factorium does
-# to a cut it ends. The dispatch that makes run $FAKE_UNANSWERED fails, its answer
-# lost.
+# $FAKE_TERM, once done, sends TERM to its whole process group. The dispatch
+# that makes run $FAKE_UNANSWERED fails, its answer lost. $FAKE_OFFLINE
+# makes the remote tag lookup fail.
 me=${0##*/}
 [ "$me" = sleep ] || [ "$me" = date ] || echo "$me $*" >>"${FAKE_ARGV_LOG:?}"
 state=${FAKE_STATE:?}
@@ -42,7 +42,10 @@ case "$me $1 $2" in
     ;;
 "lipo -archs"*) echo "x86_64 arm64" ;;
 "git rev-parse"*) printf '%040d\n' 0 | tr 0 "${FAKE_HEAD:-1}" ;;
-"git ls-remote"*) [ ! -e "$state/tag" ] || printf '1111111111111111111111111111111111111111\t%s\n' "$3" ;;
+"git ls-remote"*)
+    [ -z "${FAKE_OFFLINE:-}" ] || exit 1
+    [ ! -e "$state/tag" ] || printf '1111111111111111111111111111111111111111\t%s\n' "$3"
+    ;;
 "git push"*)
     case "$4" in
     :*) rm -f "$state/tag" ;;

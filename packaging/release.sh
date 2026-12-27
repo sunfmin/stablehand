@@ -1,10 +1,7 @@
 #!/bin/sh
-# One version of stablehand (sunfmin/homebrew-tap README is the contract): this repo builds it; sunfmin/homebrew-tap's
-# release workflow signs, notarizes and publishes it. factorium.toml's [cut]
-# runs `packaging/release.sh prepare $FACTORIUM_VERSION` as its step and
-# `publish` as its wait, off the host's heavy queue, in one worktree at the
-# base's tip, then factorium tags what they left at HEAD and `brew upgrade`s
-# the formula.
+# Only when the owner asks, run `packaging/release.sh cut vX.Y.Z` on the
+# commit that passed the gate. This repo builds stablehand. The release
+# workflow in sunfmin/homebrew-tap signs, notarizes and publishes it.
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             build aarch64 and x86_64 with the tag's version
@@ -15,30 +12,19 @@
 #                             sha256 left as @URL@ and @SHA256@ for the tap to
 #                             fill in. Signs nothing, needs no secret.
 #   release.sh prepare <vX.Y.Z>
-#                             the cut's part that uses this host: build, so a
-#                             tag goes out only on a commit that builds at its
-#                             version. Tags nothing, dispatches nothing;
-#                             leaves in target/cut what publish reads
+#                             build at the requested version and record the
+#                             commit in target/cut for publish. Tags nothing
+#                             and dispatches nothing
 #   release.sh publish <vX.Y.Z>
-#                             the cut's part that waits, after prepare in the
-#                             same tree at the same commit: push the tag to
-#                             origin, run the tap's release.yml on it and wait
-#                             for that run, bounded (RELEASE_WAIT_LIMIT seconds
-#                             from publish's start, default 2400); a `gh` poll
-#                             that fails is logged and tried again on the next
-#                             poll, and a run with a job GitHub never gave a
-#                             runner, and none that ran and failed, is run
-#                             again; exit 75 when only the want of a runner
-#                             kept it from a green one within the limit, for
-#                             factorium to cut again. Then the archive the tap's
-#                             formula now names is downloaded, and the cut fails
-#                             unless it is this version's, at the formula's
-#                             sha256, and `signed` takes its binary. One that
-#                             ends early cancels the run it last dispatched
-#                             before it takes its tag away; on TERM it leaves
-#                             both while that run goes on or is green, else
-#                             takes the tag away. Builds and publishes nothing
-#                             from this host
+#                             after prepare at the same commit, push the tag
+#                             to origin and wait for the tap's release.yml
+#                             (RELEASE_WAIT_LIMIT seconds, default 2400).
+#                             Retry failed polls and runs that failed only
+#                             for lack of a runner. Exit 75 if only that
+#                             shortage kept the run from finishing in time.
+#                             Keep the tag once the workflow succeeds, then
+#                             check the formula's version, the archive's
+#                             sha256 and the binary's signature
 #   release.sh cut <vX.Y.Z>   prepare, then publish, the limit counted from the
 #                             cut's start
 #   release.sh signed <file>  exit 0 if the file is universal and its signature
@@ -59,16 +45,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# A cut runs under factorium's daemon, whose PATH may lack rustup's
-# ~/.cargo/bin. Put it last, so a cargo already on PATH still comes first;
-# `build` puts the pinned toolchain's own bin first below.
+# Leave a cargo already on PATH first until `build` selects the pinned toolchain.
 PATH="$PATH:$HOME/.cargo/bin"
 export PATH
 
 REPO=https://github.com/sunfmin/stablehand
 TAP=sunfmin/homebrew-tap
-# EX_TEMPFAIL, how a cut tells factorium its release host had no room
-# (`factorium help factorium-toml`, [cut]).
+# EX_TEMPFAIL when GitHub had no runner available.
 NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
@@ -254,15 +237,13 @@ published() {
     tar -xzf "$2/macos.tar.gz" -C "$2" stablehand && signed "$2/stablehand"
 }
 
-# push_tag <tag>: origin has <tag> on HEAD. factorium's own tag step tags
-# HEAD after the cut and fails on a tag origin already holds, so a tag this
-# cut pushed is taken away again when the cut ends (end_cut), but on a TERM that
-# leaves its run (stopped). $pushed is set before the push, as TERM may come as
-# it ends.
+# Reuse a tag on HEAD. Only a tag created here can be removed on failure.
+# Set $pushed before the push, as TERM may come as it ends.
 push_tag() {
     head=$(git rev-parse HEAD)
+    refs=$(git ls-remote origin "refs/tags/$1" "refs/tags/$1^{}")
     # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
-    there=$(git ls-remote origin "refs/tags/$1" "refs/tags/$1^{}" | tail -n1 | cut -f1)
+    there=$(printf '%s\n' "$refs" | tail -n1 | cut -f1)
     if [ -z "$there" ]; then
         pushed=yes
         git push --quiet origin "$head:refs/tags/$1" || {
@@ -353,11 +334,11 @@ dispatch() {
     echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
 }
 
-# end_cut, on the cut's exit: a run it dispatched that has not completed is
-# cancelled first, so no run is left building a tag that is gone; then the
-# tag it pushed is taken away.
+# A successful workflow has published the tag, even if local verification
+# later fails. Otherwise cancel any unfinished run before removing our tag.
 end_cut() {
     trap '' TERM
+    [ "$ended" != green ] || return 0
     if [ -n "$dispatched" ] && [ -z "$ended" ]; then
         [ -n "$run" ] || run=$(latest_run "$tag") || run=
         if [ -n "$run" ] && [ "$run" != "$before" ]; then
@@ -371,12 +352,7 @@ end_cut() {
         echo "release: could not take away origin's $tag: git push origin :refs/tags/$tag" >&2
 }
 
-# stopped, on TERM, which factorium sends every process of the cut as its
-# limit is up or its daemon stops, KILL 2s later: too short to cancel a run
-# and take its tag away. So a run that goes on, or is green, is left with its
-# tag, and factorium waits for the version the tag names. With no such run,
-# none known to be dispatched or the last one red, nothing would publish it,
-# and the tag alone is taken away (end_cut).
+# On TERM leave a confirmed run and its tag together unless the run failed.
 stopped() {
     trap '' TERM
     if [ "$dispatched" = yes ] && [ "$ended" != red ]; then
@@ -397,10 +373,7 @@ prepare() {
     echo "release: stablehand $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
 }
 
-# publish: the tag, the tap's run on it, and what that published. It exits
-# NO_ROOM when the limit is up and all that was missing is a runner: factorium
-# then cuts again by itself and tells nobody until its `cut_room_bound`. So
-# nothing that someone must mend, or that someone did, may exit so.
+# Publish the prepared commit through the tap and verify what it published.
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: stablehand $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2

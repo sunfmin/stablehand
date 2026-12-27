@@ -1,13 +1,10 @@
 //! `packaging/release.sh`, run from a copy of the repo's packaging/,
 //! Cargo.toml and skills/ against tests/release/stand-in for gh, git and the
-//! build's programs. A cut: a poll GitHub's API fails is tried again, a run
-//! that lacked a runner and failed no job is run again and no other, a cut that
-//! ends early cancels its run before it takes its tag away, one ended by TERM
-//! leaves both or neither, one that only lacked a runner exits 75, and one whose
-//! tap published something else than this version, signed, fails. Its two parts: prepare builds and tags nothing, publish builds
-//! nothing and takes only what was prepared. Every build: the formula's
-//! desc is Cargo.toml's description, checked, and it is marked an agent tool
-//! exactly when the repo holds its skill.
+//! build's programs. `prepare` builds without tagging. `publish` takes only
+//! the prepared commit and retries failed polls and runs that lacked a runner.
+//! A successful workflow keeps its tag even if local archive checks fail.
+//! Every build checks the formula description from Cargo.toml and includes
+//! the agent marker only when the repo holds its skill.
 mod support;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -102,12 +99,11 @@ fn run(root: support::Scratch, args: &[&str], env: &[(&str, &str)]) -> Ran {
 }
 
 /// A cut of v1.2.3 whose `gh run view` answers `views` in turn, with `env`:
-/// its exit code, what it printed (stdout, then stderr), and the argv each
-/// stand-in was run with. It leaves no tag on origin.
-fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
+/// its exit code, what it printed (stdout, then stderr), the argv each
+/// stand-in was run with and whether the tag remains on origin.
+fn cut(name: &str, views: &[&str], env: &[(&str, &str)]) -> (i32, String, String, bool) {
     let ran = release(name, &["cut", "v1.2.3"], views, env, |_| {});
-    assert!(!ran.tag_left, "the tag is left on origin:\n{}", ran.argv);
-    (ran.code, ran.said, ran.argv)
+    (ran.code, ran.said, ran.argv, ran.tag_left)
 }
 
 /// v1.2.3 prepared once in a copy of the repo named `name`, for `publish`.
@@ -117,8 +113,8 @@ fn prepared(name: &str) -> support::Scratch {
     ran.root
 }
 
-/// `cut`'s answer, of a publish alone of what `root` holds prepared, against
-/// a GitHub made afresh; and `root`, for the next one.
+/// A failed publish against a fresh GitHub must remove the tag it pushed.
+/// Return `root` for the next attempt.
 fn publish(
     root: support::Scratch,
     views: &[&str],
@@ -243,8 +239,9 @@ fn a_skill_description_may_hold_at_most_150_characters() {
 
 #[test]
 fn a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds() {
-    let (code, said, argv) = cut("http-500", &["500", "500", "completed success"], &[]);
+    let (code, said, argv, left) = cut("http-500", &["500", "500", "completed success"], &[]);
     assert_eq!(code, 0, "{said}");
+    assert!(left, "{argv}");
     assert!(
         said.contains("release: stablehand v1.2.3 is published"),
         "{said}"
@@ -322,8 +319,9 @@ fn a_run_whose_dispatch_failed_is_cancelled_before_the_tag_is_taken_away() {
     // The first dispatch, and the one after a run never given a runner.
     for run in ["42", "43"] {
         let env = [("FAKE_UNANSWERED", run), ("FAKE_JOBS", "900 cancelled 0 0")];
-        let (code, said, argv) = cut("unanswered", &["completed failure"], &env);
+        let (code, said, argv, left) = cut("unanswered", &["completed failure"], &env);
         assert_eq!(code, 1, "{run}: {said}");
+        assert!(!left, "{run}: {argv}");
         assert_eq!(argv.matches("gh run cancel").count(), 1, "{run}: {argv}");
         let cancel = argv.find(&format!("gh run cancel {run} -R sunfmin/homebrew-tap"));
         let untag = argv.find("git push --quiet origin :refs/tags/v1.2.3");
@@ -342,8 +340,9 @@ fn a_cut_fails_unless_the_tap_published_this_version_at_its_sha256_signed() {
         ),
     ] {
         let env = [("FAKE_PUBLISHED", published)];
-        let (code, said, argv) = cut(published, &["completed success"], &env);
+        let (code, said, argv, left) = cut(published, &["completed success"], &env);
         assert_eq!(code, 1, "{published}: {said}");
+        assert!(left, "{published}: {argv}");
         assert!(said.contains(why), "{published}: {said}");
         assert!(!said.contains("is published"), "{published}: {said}");
         assert!(!argv.contains("gh run cancel"), "{published}: {argv}");
@@ -373,12 +372,13 @@ fn only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag() {
         ("no-job-failed", "completed failure", "", "2400", 1),
     ] {
         let env = [("FAKE_JOBS", jobs), ("RELEASE_WAIT_LIMIT", limit)];
-        let (code, said, argv) = cut(name, &[ended, "completed success"], &env);
+        let (code, said, argv, left) = cut(name, &[ended, "completed success"], &env);
         let exits = match name {
             "lost-late" => 75,
             _ => i32::from(runs == 1),
         };
         assert_eq!(code, exits, "{name}: {said}");
+        assert_eq!(left, exits == 0, "{name}: {argv}");
         assert_eq!(
             argv.matches("gh workflow run").count(),
             runs,
@@ -386,7 +386,7 @@ fn only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag() {
         );
         assert_eq!(
             argv.matches(":refs/tags/v1.2.3").count(),
-            2,
+            if exits == 0 { 1 } else { 2 },
             "{name}: {argv}"
         );
         assert!(!argv.contains("gh run cancel"), "{name}: {argv}");
@@ -430,7 +430,21 @@ fn prepare_builds_and_tags_nothing_and_publish_takes_only_what_it_prepared() {
         ran.said
     );
     assert!(!ran.argv.contains("cargo"), "{}", ran.argv);
-    assert!(!ran.tag_left, "{}", ran.argv);
+    assert!(ran.tag_left, "{}", ran.argv);
+
+    // A retry can neither replace nor remove the published tag.
+    let args = ["publish", "v1.2.3"];
+    let ran = run(ran.root, &args, &[("FAKE_OFFLINE", "1")]);
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert!(ran.tag_left, "{}", ran.argv);
+    assert!(!ran.argv.contains("git push"), "{}", ran.argv);
+    assert!(!ran.argv.contains("gh workflow run"), "{}", ran.argv);
+
+    let ran = run(ran.root, &args, &[("FAKE_UNANSWERED", "43")]);
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert!(ran.argv.contains("gh run cancel 43"), "{}", ran.argv);
+    assert!(ran.tag_left, "{}", ran.argv);
+    assert!(!ran.argv.contains("git push"), "{}", ran.argv);
 }
 
 #[test]
