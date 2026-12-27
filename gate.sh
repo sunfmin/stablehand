@@ -9,17 +9,20 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 # The tests, measured against .slimfit/baseline.json.
 slimfit check
-# The release build: both arches, universal, the formula.
+require_version() {
+    said=$("$1" --version 2>&1) || said="no $1: $said"
+    has=$(printf '%s\n' "$said" | sed -nE "s/^$1 ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p")
+    if [ "$(printf '%s\n' "$2" "$has" | sort -t. -k1,1n -k2,2n -k3,3n | sed -n 1p)" != "$2" ]; then
+        echo "gate: \`$1 check\` needs $1 $2 or newer, got '$said'. Run brew upgrade sunfmin/tap/$1 (or brew install sunfmin/tap/$1)." >&2
+        exit 1
+    fi
+}
+# Check the development build, then the tagged build and its formula.
 DIST=target/release-dry packaging/release.sh dry >/dev/null
-# truefit's one step: each engine's stand-in answers every case of its
-# contract and each promise is kept (truefit.toml); the real engines' side
-# runs outside the gate (`truefit contract --real`). `check` came in 0.1.44.
-truefit_min=0.1.44
-truefit_has=$(truefit --version | sed -n 's/^truefit \([0-9.]*\).*/\1/p')
-if [ "$(printf '%s\n%s\n' "$truefit_min" "$truefit_has" | sort -t. -k1,1n -k2,2n -k3,3n | head -n1)" != "$truefit_min" ]; then
-    echo "gate: truefit ${truefit_has:-?} is older than $truefit_min, the first with \`truefit check\`. Upgrade it: brew upgrade sunfmin/tap/truefit" >&2
-    exit 1
-fi
+require_version sendoff 0.1.0
+sendoff check
+# Each engine's stand-in answers its cases and each promise has its check.
+require_version truefit 0.1.44
 truefit check >/dev/null || truefit check
 # Each document in its one home, within its budget, against .docfit/baseline.json.
 docfit check >/dev/null || docfit check
