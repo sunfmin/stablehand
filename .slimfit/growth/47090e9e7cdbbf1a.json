@@ -1,0 +1,10 @@
+{
+  "tree": "e8d295cd77541670f0b76cb86b7757f2a873ffa6+b3b6e43549d0db3f",
+  "lines": 180,
+  "serves": "Find and register the current Claude Code and agy subscriptions even when their CLIs keep the login outside the usual files.",
+  "considered": "Reused each engine's login table, the bounded command runner, the scan's identity hashes, and the existing readers. Native credentials stay with the CLI.",
+  "reviewer": "agy:ringmaster-6:gemini-helium-xhigh",
+  "author": "codex:01a2b4bd-446b-7370-834b-5886e71d3d30:default",
+  "cut": "Reuse the login table default homes, remove the identity wrapper, share native::only with native_login and collapse the two login_line arms returning the bare command.",
+  "answer": "Applied all four cuts. Both the status bar and scan use the same profile for a native login, even when the named configuration directory contains a stale profile."
+}

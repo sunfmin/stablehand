@@ -3,4 +3,5 @@
 //! arguments.
 pub mod engine;
 pub mod request;
+pub mod statusline;
 pub mod time;

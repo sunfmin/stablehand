@@ -457,6 +457,13 @@ fn a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_
         "{}",
         r.stderr()
     );
+    // A launcher that grants the same permission as this machine's
+    // command must not cause the CLI to reject the repeated switch.
+    assert_eq!(
+        run(&r, &["claude", "--dangerously-skip-permissions", "hi"], &[]).0,
+        0
+    );
+    assert!(started(&r).starts_with("claude --model opus --dangerously-skip-permissions hi "));
     // An engine with no kept command starts as today. Its session, which the
     // store here refuses to drop, is said to be kept; the exit is the child's.
     let db = rusqlite::Connection::open(r.dir.join("stablehand.db")).unwrap();

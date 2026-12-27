@@ -1,0 +1,43 @@
+#!/bin/sh
+# Stand-in for read-only login status queries:
+#   claude auth status --json
+#   agy login --status
+# May be symlinked as `claude` or `agy`, or run by path.
+#
+# FAKE_NATIVE_LOGIN: unset/empty (default signed-in), "other" (different
+#   orgId and email with the same shape), or "signed-out" (exit 1, dummy
+#   message only). Any other argv or FAKE_NATIVE_LOGIN value is a fault.
+name=$(basename "$0")
+if [ "$#" -eq 3 ] && [ "$1" = "auth" ] && [ "$2" = "status" ] && [ "$3" = "--json" ]; then
+    [ "$name" = agy ] && { echo "fake-native-login: unexpected argv for agy" >&2; exit 2; }
+    engine=claude
+elif [ "$#" -eq 2 ] && [ "$1" = "login" ] && [ "$2" = "--status" ]; then
+    [ "$name" = claude ] && { echo "fake-native-login: unexpected argv for claude" >&2; exit 2; }
+    engine=agy
+else
+    echo "fake-native-login: unexpected argv" >&2
+    exit 2
+fi
+case "${FAKE_NATIVE_LOGIN:-}" in
+    signed-out)
+        echo "Not signed in." >&2
+        exit 1
+        ;;
+    other)
+        org=OTHER-ORG
+        email=other@example.invalid
+        ;;
+    "")
+        org=DEMO-ORG
+        email=fake@example.invalid
+        ;;
+    *)
+        echo "fake-native-login: unknown FAKE_NATIVE_LOGIN" >&2
+        exit 2
+        ;;
+esac
+if [ "$engine" = claude ]; then
+    printf '{"loggedIn":true,"authMethod":"claude.ai","storedClaudeAiLogin":true,"orgId":"%s","email":"%s"}\n' "$org" "$email"
+else
+    printf 'Signed in as %s (Google OAuth).\n' "$email"
+fi

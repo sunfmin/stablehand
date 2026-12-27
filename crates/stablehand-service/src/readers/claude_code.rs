@@ -57,16 +57,27 @@ const QUESTION_LIMIT: Duration = Duration::from_secs(90);
 /// failing otherwise, the question is asked for this reading only; the try
 /// fails only if both do, saying both.
 pub fn read(account: &Account, read_by: Option<ReadBy>) -> Result<Vec<Window>, String> {
+    // Claude owns the desktop login. Only an explicit read asks the
+    // question on it, and the CLI keeps the credential throughout.
+    if crate::native::only(account) {
+        if !crate::scan::native_login(account) {
+            return Err(format!(
+                "Claude Code did not confirm this account: check `claude auth status` on {}",
+                account.machine.as_deref().unwrap_or_default()
+            ));
+        }
+        return question(account, None, ReadBy::Question);
+    }
     let bearer = bearer(account)?;
     if read_by == Some(ReadBy::Question) {
-        return question(account, &bearer, ReadBy::Question);
+        return question(account, Some(&bearer), ReadBy::Question);
     }
     let failed = match usage(&bearer) {
         Ok(found) => return Ok(found),
-        Err(None) => return question(account, &bearer, ReadBy::Question),
+        Err(None) => return question(account, Some(&bearer), ReadBy::Question),
         Err(Some(why)) => why,
     };
-    question(account, &bearer, ReadBy::QuestionOnce)
+    question(account, Some(&bearer), ReadBy::QuestionOnce)
         .map_err(|asked| format!("{failed}; the question asked instead: {asked}"))
 }
 
@@ -110,12 +121,10 @@ pub fn organization(bearer: &str) -> Result<String, String> {
     }
 }
 
-/// The windows the [`QUESTION`] answers, asked with `bearer` in
-/// `CLAUDE_CODE_OAUTH_TOKEN` (on no command line), in a config dir of its
-/// own, new and empty, which it is also run in and which is removed after:
-/// nothing of a person's `~/.claude`, nor of the directory stablehand runs
-/// in, is read.
-fn question(account: &Account, bearer: &str, by: ReadBy) -> Result<Vec<Window>, String> {
+/// Run in a new, empty directory with no settings or tools. With a bearer,
+/// this directory is also its config dir. Native logins require the CLI's
+/// default config location.
+fn question(account: &Account, bearer: Option<&str>, by: ReadBy) -> Result<Vec<Window>, String> {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
@@ -128,13 +137,15 @@ fn question(account: &Account, bearer: &str, by: ReadBy) -> Result<Vec<Window>, 
         .create(&dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut claude = Command::new("claude");
+    crate::native::prepare(&mut claude, account.engine);
+    if let Some(bearer) = bearer {
+        claude
+            .env("CLAUDE_CONFIG_DIR", &dir)
+            .env("CLAUDE_CODE_OAUTH_TOKEN", bearer);
+    }
     claude
         .args(QUESTION)
         .current_dir(&dir)
-        .env("CLAUDE_CONFIG_DIR", &dir)
-        .env("CLAUDE_CODE_OAUTH_TOKEN", bearer)
-        .env_remove("ANTHROPIC_API_KEY")
-        .env_remove("ANTHROPIC_AUTH_TOKEN")
         .stdin(Stdio::null())
         .stderr(Stdio::null());
     let ran = bounded::answer(

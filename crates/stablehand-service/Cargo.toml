@@ -17,3 +17,4 @@ serde_json.workspace = true
 sha2.workspace = true
 stablehand-core = { path = "../stablehand-core" }
 shell-words.workspace = true
+toml_edit.workspace = true

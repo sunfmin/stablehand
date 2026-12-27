@@ -16,12 +16,12 @@ use sha2::Digest;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// One login found: its engine's login file in a home.
+/// One login found in a home, from a file or confirmed by the engine.
 struct Found {
     engine: Engine,
     home: PathBuf,
     /// When its login file was last written: when it logged in or refreshed.
-    written: u64,
+    written: Option<u64>,
     /// The hash of its identity, or why it cannot be read.
     identity: Result<String, String>,
     /// A Claude login's organization.
@@ -48,15 +48,19 @@ enum Status {
 }
 
 /// Where each engine's login holds its identity, as `account scan --help`
-/// says it: the one list beside [`identity`], which reads them.
-pub const IDENTITIES: &str = "claude-code: its account and organization in `.claude.json` (its home's, or `~/.claude.json` for `~/.claude`), and the organization's type (`organizationType`); a portable claude-code token: the organization its answers name, read by one `POST https://api.anthropic.com/v1/messages` of an empty request, which is refused before any turn, so nothing is spent; codex: `tokens.account_id`, the ChatGPT account; pi: `openai-codex.accountId`, the same ChatGPT account; kimi: its access token's `user_id`; agy: `id_token_email`; grok: its login's `user_id`; dsh: none, its file holds only a grant";
+/// says it: the one list beside [`read_identity`], which reads them.
+pub const IDENTITIES: &str = "claude-code: its account and organization in `.claude.json` (its home's, or `~/.claude.json` for `~/.claude`), and the organization's type (`organizationType`); a portable claude-code token: the organization its answers name, read by one `POST https://api.anthropic.com/v1/messages` of an empty request, which is refused before any turn, so nothing is spent; codex: `tokens.account_id`, the ChatGPT account; pi: `openai-codex.accountId`, the same ChatGPT account; kimi: its access token's `user_id`; agy: `id_token_email` or the Google account confirmed by `agy login --status`; grok: its login's `user_id`; dsh: none, its file holds only a grant";
 
 /// The identity `engine`'s login in `home` holds, `<kind>:<id>` (codex's and
 /// pi's one kind: a ChatGPT account), with a Claude login's organization, or
 /// why it cannot be read. Never said or kept: [`hash`] of it is.
-fn identity(engine: Engine, home: &Path) -> Result<(String, Option<Org>), String> {
+fn read_identity(
+    engine: Engine,
+    home: &Path,
+    native: bool,
+) -> Result<(String, Option<Org>), String> {
     let file = engine.login().file;
-    let json = |rel: &str| -> Result<Value, String> {
+    let json = |home: &Path, rel: &str| -> Result<Value, String> {
         let bytes = std::fs::read(home.join(rel)).map_err(|_| format!("{rel} cannot be read"))?;
         serde_json::from_slice(&bytes).map_err(|_| format!("{rel} is no JSON stablehand reads"))
     };
@@ -68,18 +72,21 @@ fn identity(engine: Engine, home: &Path) -> Result<(String, Option<Org>), String
     };
     let (kind, id) = match engine {
         Engine::ClaudeCode => {
-            // Claude Code keeps its account beside its login: in its home's
-            // .claude.json, or for its default home, ~/.claude, in ~/.claude.json.
-            let named = home.join(".claude.json");
-            let rel = match (named.is_file(), home.parent()) {
-                (false, Some(_)) if home.file_name() == Some(".claude".as_ref()) => {
-                    "../.claude.json"
-                }
-                _ => ".claude.json",
+            // A named config directory may have its own .claude.json.
+            // Both the native login and its bar use the profile in $HOME,
+            // even when a named profile survives inside ~/.claude.
+            let rel = ".claude.json";
+            let named = home.join(file).is_file() && home.join(rel).is_file();
+            let dir = match home.parent() {
+                Some(parent) if !named && home.ends_with(engine.login().default_home) => parent,
+                _ => home,
             };
-            let v = json(rel)?;
+            let v = json(dir, rel)?;
             let user = field(&v, "/oauthAccount/accountUuid", rel)?;
             let org = field(&v, "/oauthAccount/organizationUuid", rel)?;
+            if native && !crate::native::claude_matches(&v["oauthAccount"]) {
+                return Err("the CLI did not confirm this login".into());
+            }
             let kind = v.pointer("/oauthAccount/organizationType");
             let organization = Org {
                 hash: org_hash(&org),
@@ -87,21 +94,29 @@ fn identity(engine: Engine, home: &Path) -> Result<(String, Option<Org>), String
             };
             return Ok((format!("claude:{user}/{org}"), Some(organization)));
         }
-        Engine::Codex => ("chatgpt", field(&json(file)?, "/tokens/account_id", file)?),
+        Engine::Codex => (
+            "chatgpt",
+            field(&json(home, file)?, "/tokens/account_id", file)?,
+        ),
         Engine::Pi => (
             "chatgpt",
-            field(&json(file)?, "/openai-codex/accountId", file)?,
+            field(&json(home, file)?, "/openai-codex/accountId", file)?,
         ),
         Engine::Kimi => {
-            let token = field(&json(file)?, "/access_token", file)?;
+            let token = field(&json(home, file)?, "/access_token", file)?;
             (
                 "kimi",
                 field(&jwt(&token)?, "/user_id", "its access token")?,
             )
         }
-        Engine::Agy => ("agy", field(&json(file)?, "/id_token_email", file)?),
+        Engine::Agy if native => {
+            return crate::native::agy_identity()
+                .map(|id| (id, None))
+                .ok_or_else(|| "no signed-in Google account".into());
+        }
+        Engine::Agy => ("agy", field(&json(home, file)?, "/id_token_email", file)?),
         Engine::Grok => {
-            let v = json(file)?;
+            let v = json(home, file)?;
             let mut users = v.as_object().into_iter().flatten().map(|(_, e)| e);
             let user = users.next().ok_or(format!("{file} holds no login"))?;
             if users.next().is_some() {
@@ -169,14 +184,41 @@ pub fn same(a: &Path, b: &Path) -> bool {
     canonical(a) == canonical(b)
 }
 
+/// A native login is tied to the desktop user. A switch in the CLI must
+/// not let another subscription take the old account's place.
+pub fn native_login(a: &Account) -> bool {
+    crate::native::only(a)
+        && login::this_machine().ok() == a.machine
+        && a.home.as_deref().is_some_and(|home| {
+            read_identity(a.engine, Path::new(home), true)
+                .is_ok_and(|(id, _)| a.identity.as_ref().is_none_or(|saved| *saved == hash(&id)))
+        })
+}
+
+/// The bar can compare the local profile without starting Claude. Multiple
+/// subscriptions may have used the same default home at different times.
+pub fn matches_profile(a: &Account, home: &Path) -> bool {
+    !crate::native::only(a)
+        || (std::env::var_os(a.engine.login().home_var).is_none()
+            && read_identity(a.engine, home, false)
+                .is_ok_and(|(id, _)| a.identity.as_ref() == Some(&hash(&id))))
+}
+
 /// The logins in each engine's default home under `user_home`, and in each
 /// of `paths` for every engine whose login file it holds (of the engines
 /// sharing a file name, those whose identity it reads, else all).
 fn logins(user_home: &Path, paths: &[PathBuf]) -> Vec<Found> {
     let engines = <Engine as clap::ValueEnum>::value_variants();
     let found = |engine: Engine, home: PathBuf| {
-        let written = login::written(&home.join(engine.login().file))?;
-        let read = identity(engine, &home);
+        let written = login::written(&home.join(engine.login().file));
+        let native = written.is_none();
+        if native && !crate::native::candidate(engine, &home) {
+            return None;
+        }
+        let read = read_identity(engine, &home, native);
+        if native && read.is_err() {
+            return None;
+        }
         Some(Found {
             engine,
             home,
@@ -237,6 +279,7 @@ fn judge(found: &[Found], kept: &[Account], machine: &str, taken: &mut Vec<Strin
                 a.engine == f.engine
                     && a.machine.as_deref() == Some(machine)
                     && a.home.as_ref().is_some_and(|h| same(Path::new(h), &f.home))
+                    && (f.written.is_some() || a.identity.as_ref() == f.identity.as_ref().ok())
             })?;
             if let Ok(id) = &f.identity {
                 owner.entry(id.clone()).or_insert(a.name.clone());
@@ -305,12 +348,24 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
     let kept: Vec<Account> = stored
         .iter()
         .map(|a| {
-            let read = match (&a.machine, &a.home) {
-                (Some(m), Some(h)) if *m == machine => identity(a.engine, Path::new(h)).ok(),
-                _ => None,
-            };
-            let (id, org) = read.map_or((None, None), |(i, o)| (Some(hash(&i)), o));
             let mut a = a.clone();
+            let Some(home) = a
+                .home
+                .as_deref()
+                .filter(|_| a.machine.as_ref() == Some(&machine))
+            else {
+                return a;
+            };
+            let home = Path::new(home);
+            let (id, org) = match found
+                .iter()
+                .find(|f| f.engine == a.engine && same(home, &f.home))
+            {
+                Some(f) => (f.identity.clone().ok(), f.organization.clone()),
+                None if crate::native::only(&a) => return a,
+                None => read_identity(a.engine, home, false)
+                    .map_or((None, None), |(i, o)| (Some(hash(&i)), o)),
+            };
             a.identity = a.identity.or(id);
             if a.organization.is_none() {
                 a.organization = org.as_ref().map(|o| o.hash.clone());
@@ -346,7 +401,7 @@ pub fn scan(store: &Store, paths: &[String], add: bool) -> Result<Value, Refused
         out_logins.push(json!({
             "engine": f.engine.name(),
             "home": f.home.display().to_string(),
-            "logged_in_at": crate::time::utc(f.written),
+            "logged_in_at": f.written.map(crate::time::utc),
             "identity": f.identity.as_ref().ok(),
             "identity_unknown": f.identity.as_ref().err(),
             "status": status,
@@ -451,15 +506,18 @@ mod tests {
         std::fs::create_dir_all(&home).unwrap();
         let write = |text: &str| std::fs::write(home.join("auth.json"), text).unwrap();
         write(r#"{"a::1":{"user_id":"u1"}}"#);
-        assert_eq!(identity(Engine::Grok, &home), Ok(("grok:u1".into(), None)));
+        assert_eq!(
+            read_identity(Engine::Grok, &home, false),
+            Ok(("grok:u1".into(), None))
+        );
         write(r#"{"a::1":{"user_id":"u1"},"a::2":{"user_id":"u2"}}"#);
         assert_eq!(
-            identity(Engine::Grok, &home),
+            read_identity(Engine::Grok, &home, false),
             Err("auth.json holds several logins: scan one home of each".into())
         );
         write("{}");
         assert_eq!(
-            identity(Engine::Grok, &home),
+            read_identity(Engine::Grok, &home, false),
             Err("auth.json holds no login".into())
         );
         std::fs::remove_dir_all(&home).unwrap();
@@ -469,7 +527,7 @@ mod tests {
         Found {
             engine,
             home: PathBuf::from(home),
-            written,
+            written: Some(written),
             identity: id.map(String::from).map_err(String::from),
             organization: None,
         }

@@ -1,0 +1,10 @@
+{
+  "tree": "dbc6376c18865ad1274ee16e4f0bb3f279fba747+e9ff7b7912a63a21",
+  "lines": 978,
+  "serves": "Install a common status line on this machine for Codex, Claude Code and agy that fits on a phone while keeping the resets and the model version, variant and effort.",
+  "considered": "Reused the engine login paths, Claude books and read lock, bounded Git runner and time formatting. One row of colored spans feeds both the ANSI output and Codex MCP.",
+  "reviewer": "agy:ringmaster-3:gemini-helium-xhigh",
+  "author": "codex:01a2b4bd-446b-7370-834b-5886e71d3d30:default",
+  "cut": "Inline the Codex stream loop and read JSON fields directly. Combine agy token formatters. Collect model words from an iterator and filter the effort suffix.",
+  "answer": "Inlined the loop, used direct indexing, folded token scaling into one match and filtered the suffix. Kept the word loop because Flux fails during projection inference on the split/filter/map/collect expression."
+}

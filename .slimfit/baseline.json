@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6203,
-      "test_lines": 7136,
-      "tests": 196,
+      "prod_lines": 7376,
+      "test_lines": 8153,
+      "tests": 207,
       "failures": 0,
       "test_seconds": 0.004,
-      "covered_lines": 4523,
+      "covered_lines": 5431,
       "uncovered_lines": 3
     }
   },
@@ -344,30 +344,12 @@
     },
     {
       "suite": "rust",
-      "file": "crates/stablehand-service/src/statusline.rs",
-      "start": 157,
-      "end": 159,
-      "function": "start_read (closure)",
-      "hash": "9d51d9f4d4b9345a",
-      "reason": "pre_exec closure: runs only in the forked child between fork and exec, where coverage records nothing; what it decides (the detached read inherits the flock'd descriptor) shows only by spawning a real process, which no fast test may do"
-    },
-    {
-      "suite": "rust",
       "file": "crates/stablehand-service/src/curl.rs",
       "start": 61,
       "end": 62,
       "function": "run (closure)",
       "hash": "0742b1bbb23177aa",
       "reason": "Runs only when curl quits before it has read its stdin, so the write meets a closed pipe: for headers that fit the pipe's buffer, whether the write fails is a race with curl's exit, and the text passed on is the OS's. Only a spawned curl can reach it, and no fast test can assert it steadily."
-    },
-    {
-      "suite": "rust",
-      "file": "crates/stablehand-service/src/run.rs",
-      "start": 306,
-      "end": 315,
-      "function": "passed_on",
-      "hash": "e54af99de07184b6",
-      "reason": "The child ended by a signal, so stablehand raises it on itself and dies of it: a process that dies of a signal writes no coverage. What it decides is asserted through the binary by a_session_is_counted_while_it_runs_and_signals_pass_through (tests/run.rs: stablehand's own status is SIGTERM); in the test's process it would end the test."
     },
     {
       "suite": "rust",
@@ -395,8 +377,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 67,
-      "test_seconds": 12.798
+      "uncovered_lines": 91,
+      "test_seconds": 13.835
     }
   }
 }

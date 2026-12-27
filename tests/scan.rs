@@ -93,6 +93,290 @@ fn said(out: &Value) -> Vec<Value> {
 }
 
 #[test]
+fn native_logins_are_bound_to_the_default_home_and_the_confirmed_subscription() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let r = register("native-login");
+    let home = r.path("home");
+    let path = format!("{}:/usr/bin:/bin", r.path("native"));
+    let env = [
+        ("HOME", home.as_str()),
+        ("PATH", path.as_str()),
+        ("CLAUDE_CONFIG_DIR", "/another/home"),
+        ("ANTHROPIC_API_KEY", "other-source"),
+        ("GEMINI_API_KEY", "other-source"),
+    ];
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contract");
+    std::fs::create_dir_all(r.path("native")).unwrap();
+    let fake = fixtures.join("fake-native-login");
+    symlink(&fake, r.path("native/agy")).unwrap();
+    let claude = r.path("native/claude");
+    // Route the status query and the explicit quota question separately.
+    // No real login, model request or credential is involved.
+    let script = format!(
+        r#"#!/bin/sh
+test -z "$CLAUDE_CONFIG_DIR$ANTHROPIC_API_KEY$CLAUDE_CODE_OAUTH_TOKEN" || exit 7
+if [ "$1" = -p ]; then
+    exec cat "{}/recorded/claude-code-question.jsonl"
+fi
+exec "{}" "$@"
+"#,
+        fixtures.display(),
+        fake.display()
+    );
+    std::fs::write(&claude, script).unwrap();
+    std::fs::set_permissions(&claude, std::fs::Permissions::from_mode(0o755)).unwrap();
+    file(
+        &home,
+        ".claude.json",
+        r#"{"oauthAccount":{"accountUuid":"DEMO-USER","organizationUuid":"DEMO-ORG","emailAddress":"fake@example.invalid","organizationType":"claude_max"}}"#,
+        None,
+    );
+    file(
+        &home,
+        ".gemini/antigravity-cli/installation_id",
+        "stand-in",
+        None,
+    );
+    // An old CLAUDE_CONFIG_DIR can leave different metadata here.
+    file(&home, ".claude/.claude.json", "{}", None);
+    let query = |args: &[&str]| {
+        let out = r.run_with(args, &env, "");
+        assert_eq!(out.code, 0, "{args:?}");
+        for raw in ["fake@example.invalid", "DEMO-ORG", "DEMO-USER"] {
+            assert!(!out.json.to_string().contains(raw));
+            assert!(!r.stderr().contains(raw));
+            assert!(
+                r.holding(raw)
+                    .iter()
+                    .all(|p| !Path::new(p).starts_with(&r.dir))
+            );
+        }
+        out.json
+    };
+    let dry = query(&["account", "scan"]);
+    assert_eq!(dry["logins"].as_array().unwrap().len(), 2);
+    assert_eq!(query(&["account", "list"])["accounts"], json!([]));
+    let added = query(&["account", "scan", "--add"]);
+    let again = query(&["account", "scan", "--add"]);
+    for (i, engine) in ["claude-code", "agy"].into_iter().enumerate() {
+        let found = &added["logins"][i];
+        assert_eq!(found["status"], "added");
+        assert_eq!(found["account"], engine);
+        assert_eq!(found["logged_in_at"], Value::Null);
+        assert_eq!(found["identity"].as_str().unwrap().len(), 16);
+        assert_eq!(again["logins"][i]["status"], "registered");
+        let shown = query(&["account", "show", engine]);
+        assert_eq!(shown["login_file"], Value::Null);
+        assert_eq!(shown["logged_in"], true);
+        assert_eq!(query(&["pick", "--engine", engine])["account"], engine);
+        let check = if engine == "agy" {
+            "test -z \"$GEMINI_API_KEY\" && echo agy"
+        } else {
+            "test -z \"$CLAUDE_CONFIG_DIR$ANTHROPIC_API_KEY\" && echo claude-code"
+        };
+        assert_eq!(
+            r.raw(
+                &[
+                    "run",
+                    "--engine",
+                    engine,
+                    "--account",
+                    engine,
+                    "--bare",
+                    "--",
+                    "/bin/sh",
+                    "-c",
+                    check
+                ],
+                &env,
+                ""
+            ),
+            (0, format!("{engine}\n"))
+        );
+        let refused = r.run_with(&["credential", engine, "--json"], &env, "");
+        assert_eq!(refused.json["code"], "no_session");
+        assert!(refused.json.get("files").is_none());
+        let refused = r.run_with(
+            &["run", "--account", engine, "--home", &r.path("elsewhere")],
+            &env,
+            "",
+        );
+        assert_eq!(refused.json["code"], "bad_run");
+        for state in ["other", "signed-out"] {
+            let changed = [&env[..], &[("FAKE_NATIVE_LOGIN", state)]].concat();
+            let show = r.run_with(&["account", "show", engine], &changed, "");
+            assert_eq!(show.json["logged_in"], false);
+            let pick = r.run_with(&["pick", "--engine", engine], &changed, "").json;
+            assert_eq!(pick["none"], true);
+            let login = if engine == "agy" {
+                "`agy`"
+            } else {
+                "`claude auth login`"
+            };
+            assert!(
+                pick["why"][0]["why"].as_str().unwrap().contains(login),
+                "{pick}"
+            );
+            let read = r.run_with(&["read", "--now", engine], &changed, "").json;
+            assert_eq!(read["reads"][0]["outcome"], "failed");
+            let hint = if engine == "agy" {
+                "agy login --status"
+            } else {
+                "claude auth status"
+            };
+            assert!(
+                read["reads"][0]["error"].as_str().unwrap().contains(hint),
+                "{read}"
+            );
+        }
+        let away = [&env[..], &[("STABLEHAND_MACHINE", "elsewhere")]].concat();
+        let show = r.run_with(&["account", "show", engine], &away, "");
+        assert_eq!(show.json["logged_in"], false);
+    }
+    let alternate = r.path("alternate");
+    file(
+        &alternate,
+        ".gemini/antigravity-cli/installation_id",
+        "other",
+        None,
+    );
+    let scan = || query(&["account", "scan", "--path", &alternate]);
+    assert_eq!(scan()["logins"].as_array().unwrap().len(), 2);
+    file(
+        &alternate,
+        ".gemini/antigravity-cli/antigravity-oauth-token",
+        r#"{"id_token_email":"fake@example.invalid"}"#,
+        None,
+    );
+    assert_eq!(scan()["logins"][2]["status"], "copy");
+    // The bar must not start the quota question on a desktop login.
+    let bar_env = [&env[..], &[("STABLEHAND_ACCOUNT", "claude-code")]].concat();
+    assert_eq!(r.raw(&["statusline", "claude-code"], &bar_env, "{}").0, 0);
+    assert!(!r.dir.join("reading-claude-code.lock").exists());
+    let read = query(&["read", "--now", "claude-code"]);
+    assert_eq!(read["reads"][0]["outcome"], "read");
+    assert_eq!(read["reads"][0]["spent_turn"], true);
+
+    // A different subscription can later occupy the same default home.
+    // A bar outside `stablehand run` must not display the previous books.
+    let local = [("HOME", home.as_str()), ("PATH", path.as_str())];
+    let bar = || r.raw(&["statusline"], &local, "").1;
+    assert!(bar().starts_with("claude-code "));
+    let dir = r.path("home/.claude");
+    let named = [&local[..], &[("CLAUDE_CONFIG_DIR", dir.as_str())]].concat();
+    assert_eq!(r.raw(&["statusline"], &named, "").1, "\n");
+    file(
+        &home,
+        ".claude.json",
+        r#"{"oauthAccount":{"accountUuid":"SECOND","organizationUuid":"OTHER-ORG","emailAddress":"other@example.invalid"}}"#,
+        None,
+    );
+    assert_eq!(bar(), "\n");
+    let changed = [&local[..], &[("FAKE_NATIVE_LOGIN", "other")]].concat();
+    let fresh = r.run_with(&["account", "scan", "--add"], &changed, "");
+    assert_eq!(fresh.json["logins"][0]["account"], "claude-code-2");
+    assert_eq!(fresh.json["logins"][1]["account"], "agy-2");
+    assert_eq!(bar(), "claude-code-2\n");
+    let out = [&local[..], &[("FAKE_NATIVE_LOGIN", "signed-out")]].concat();
+    let none = r.run_with(&["account", "scan"], &out, "");
+    assert_eq!(none.json["logins"], json!([]));
+}
+
+#[test]
+fn an_unconfirmed_profile_cannot_fill_in_an_account_or_register_a_login() {
+    use std::os::unix::fs::PermissionsExt;
+    let r = register("unconfirmed");
+    let home = r.path("home");
+    let dir = r.path("home/.claude");
+    let path = format!("{}:/usr/bin:/bin", r.path("native"));
+    let env = [("HOME", home.as_str()), ("PATH", path.as_str())];
+    let run = |args: &[&str], answer: &str| {
+        let out = r.run_with(args, &[&env[..], &[("TEST_STATUS", answer)]].concat(), "");
+        assert_eq!(out.code, 0, "{args:?}");
+        out.json
+    };
+    for program in ["claude", "agy"] {
+        let bin = r.path(&format!("native/{program}"));
+        file(
+            &r.path("native"),
+            program,
+            "#!/bin/sh\nprintf '%s\\n' \"$TEST_STATUS\"\n",
+            None,
+        );
+        std::fs::set_permissions(bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    std::fs::create_dir_all(&dir).unwrap();
+    file(
+        &home,
+        ".gemini/antigravity-cli/installation_id",
+        "demo",
+        None,
+    );
+    let profile = r#"{"oauthAccount":{"accountUuid":"USER","organizationUuid":"ORG","emailAddress":"one@example.invalid"}}"#;
+    file(&home, ".claude.json", profile, None);
+    run(
+        &[
+            "account",
+            "add",
+            "named",
+            "--engine",
+            "claude-code",
+            "--home",
+            &dir,
+            "--machine",
+            "mini",
+        ],
+        "",
+    );
+    let scan = |s: &str| run(&["account", "scan", "--add"], s)["logins"].clone();
+    let valid = json!({"loggedIn":true,"authMethod":"claude.ai","orgId":"ORG","email":"one@example.invalid"});
+    for (key, value) in [
+        ("loggedIn", json!(false)),
+        ("authMethod", json!("apiKey")),
+        ("orgId", json!("OTHER")),
+        ("email", json!("two@example.invalid")),
+        ("email", Value::Null),
+        ("email", json!("")),
+    ] {
+        let mut bad = valid.clone();
+        bad[key] = value;
+        assert_eq!(scan(&bad.to_string()), json!([]));
+    }
+    for bad in [
+        "missing",
+        "a@b@c",
+        "space here@invalid",
+        "@invalid",
+        "missing@",
+    ] {
+        assert_eq!(
+            scan(&format!("Signed in as {bad} (Google OAuth).")),
+            json!([])
+        );
+    }
+    let kept = || run(&["account", "list"], "")["accounts"][0].clone();
+    assert_eq!(kept()["identity"], Value::Null);
+    assert_eq!(kept()["organization"], Value::Null);
+    let confirmed = scan(&valid.to_string());
+    assert_eq!(confirmed[0]["status"], "registered");
+    assert_eq!(confirmed[0]["account"], "named");
+    assert_eq!(kept()["identity"], confirmed[0]["identity"]);
+    // Once a login file and named profile exist, take those in preference
+    // to the CLI's default login, even if the latter is still signed in.
+    file(&dir, ".credentials.json", "{}", None);
+    file(
+        &dir,
+        ".claude.json",
+        &profile.replace("USER", "ANOTHER"),
+        None,
+    );
+    let named = scan(&valid.to_string());
+    assert_ne!(named[0]["identity"], confirmed[0]["identity"]);
+    assert_eq!(named[0]["status"], "registered");
+    assert!(named[0]["logged_in_at"].is_string());
+}
+
+#[test]
 fn scan_finds_one_account_per_subscription_and_add_registers_the_new_ones() {
     let r = register("scan");
     let (home, claude) = tree(&r);

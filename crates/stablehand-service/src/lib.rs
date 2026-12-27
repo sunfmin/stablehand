@@ -8,6 +8,7 @@ mod bounded;
 mod command;
 mod curl;
 mod login;
+mod native;
 mod order;
 mod pick;
 mod readers;
@@ -76,9 +77,7 @@ pub fn handle(request: Request) -> Answer {
             Ok(code) => Answer::Exit(code),
             Err(r) => Answer::Refused(r),
         },
-        Request::Statusline { account, then } => {
-            Answer::Exit(statusline::run(account, then.as_deref()))
-        }
+        Request::Statusline { cmd, account, then } => statusline::handle(cmd, account, then),
         Request::Register(cmd) => run(cmd).map(|v| format!("{v}\n")).into(),
     }
 }
@@ -138,6 +137,14 @@ fn credential(name: &str, json: bool) -> Result<String, Refused> {
         }
         Credential::Token { var, token } => answer("env", json!({ var: token })),
         Credential::Files(files) => answer("files", json!(files)),
+        Credential::Native => {
+            return Err(Refused::new(
+                Code::NoSession,
+                format!(
+                    "account `{name}` uses the engine's native login, which has no file to link: start it with `stablehand run --account {name}` without --home"
+                ),
+            ));
+        }
     })
 }
 

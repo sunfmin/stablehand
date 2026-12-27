@@ -1,0 +1,7 @@
+{
+  "tree": "44f324359674662b784336415382dd3d95863133+bcb899d595ea687f",
+  "picker": "agy:ringmaster-8:gemini-helium-xhigh",
+  "author": "codex:01a2b4bd-446b-7370-834b-5886e71d3d30:default",
+  "none": "None worth a run: all 6 `line` return-value replacements fail the exact `assert_eq!` immediately, and all 4 boolean/comparison mutations on lines 166-167 are killed by `a_launchers_permission_switch_is_passed_once_and_the_prompt_survives` (`166:19 &&->||` drops `--add-dir` and the literal switch after `--`, plus `switch` in `plain`; `167:21 &&->||` drops `--add-dir`, `b`, and `--`; `167:24` deleting `!` keeps the duplicate switch before `--` and drops the one after `--`; `167:53 ==->!=` makes `!line.iter().any(|word| word != \"--\")` always false because `line[0]` is `program`, keeping the duplicate switch).",
+  "added_lines": 16
+}

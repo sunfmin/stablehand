@@ -153,6 +153,14 @@ fn hand_login(
 ) -> Result<(), Refused> {
     let login = a.engine.login();
     match credential {
+        Credential::Native => {
+            if home.is_some() {
+                return Err(bad(
+                    "--home cannot carry a native login: run in its default home without --home",
+                ));
+            }
+            crate::native::prepare(child, a.engine);
+        }
         Credential::Token { var, token } => {
             child.env(var, token);
             if let Some(home) = home {

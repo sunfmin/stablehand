@@ -26,7 +26,7 @@ pub enum Command {
     ///
     /// ## What it refuses
     ///
-    /// Exit {const:EXIT_USAGE}, with the fix: an account off, not logged in (its home holds no login file: the fix is its engine's login line, `CODEX_HOME=<home> codex login`; it names no token command, or its command exits non-zero, prints no first line or runs past the bound: the refusal names the command, never what it printed on stdout; where it exited non-zero or printed no token, it says `its token command refused: <what>`, from the last 4 KiB of its stderr: each `fault` of a JSON refusal (`{"error": [{"fault", "fix"}]}`, as optokens refuses a Secret limited to another Site), else its first line. That is said in the answer only, never booked; of a command that answers a token nothing of its stderr is kept), bound to another machine or with no home, and a portable one of an engine with no token variable. Exit 1: no such account.
+    /// Exit {const:EXIT_USAGE}, with the fix: an account off, not logged in (its home holds no login file: the fix is its engine's login line, `CODEX_HOME=<home> codex login`; it names no token command, or its command exits non-zero, prints no first line or runs past the bound: the refusal names the command, never what it printed on stdout; where it exited non-zero or printed no token, it says `its token command refused: <what>`, from the last 4 KiB of its stderr: each `fault` of a JSON refusal (`{"error": [{"fault", "fix"}]}`, as optokens refuses a Secret limited to another Site), else its first line. That is said in the answer only, never booked; of a command that answers a token nothing of its stderr is kept), bound to another machine or with no home, and a portable one of an engine with no token variable. Exit 1: no such account. A native login has no file to link. For one of these, `credential` exits {const:EXIT_USAGE}. Use `stablehand run --account <name>` in the default home.
     ///
     /// ## Engines
     ///
@@ -44,9 +44,9 @@ pub enum Command {
     ///
     /// ## What the child gets
     ///
-    /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared. With `--home <dir>`, the home variable is `<dir>`, and a bound account's login files (`stablehand credential`) are linked into it.
+    /// - Its login, in its environment alone, never on a command line: portable, the engine's token variable (`CLAUDE_CODE_OAUTH_TOKEN`) set to what the account's `--token-command` prints; bound, the engine's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HOME` for agy, …) set to the account's home, the token variable cleared. With `--home <dir>`, the home variable is `<dir>`, and a bound account's login files (`stablehand credential`) are linked into it. A native login stays in its default home. The engine manages its own credentials. Omit `--home` for these accounts.
     /// - The account's name, never a value, in `{const:ACCOUNT_VAR}`: its status line (`stablehand statusline`) shows that account's windows.
-    /// - Its engine's kept command (`stablehand command show`), unless `--bare`: with no command, the kept command starts; a command of the engine's program gets the kept command's arguments right after its program, before its own (`stablehand run claude -p hi` starts `claude --dangerously-skip-permissions -p hi`), and the kept program's path where it names the bare program. A command of another program (`--engine`'s wrapper) gets none. An engine with none kept starts as given, or bare.
+    /// - Its engine's kept command (`stablehand command show`), unless `--bare`: with no command, the kept command starts; a command of the engine's program gets the kept command's arguments right after its program, before its own (`stablehand run claude -p hi` starts `claude --dangerously-skip-permissions -p hi`), and the kept program's path where it names the bare program. When a launcher such as Ringmaster supplies the same permission switch as the kept command, Codex, Claude Code and agy receive it once. A command of another program (`--engine`'s wrapper) gets none. An engine with none kept starts as given, or bare.
     /// - The model: where the command names none, the engine's model flag and the picked model are put after its program (`claude --model opus -p hi`). dsh takes none: its profile names it.
     /// - The terminal, as stablehand's. stablehand waits for it: its exit code is stablehand's, and a signal that ends it ends stablehand the same way. A signal a process sends stablehand (`kill -TERM`) is passed on to it; the terminal's (^C) reach it themselves.
     ///
@@ -57,27 +57,27 @@ pub enum Command {
     /// Nothing started, `{"error", "code"}` on stdout: none picked (`none_picked`, exit 1, with `pick`'s `until` and `why`); arguments with no command (`stablehand run -- -p hi`: they mean something else to each engine), a command of no engine without `--engine`, engines that differ, `--home` for a bound claude-code account (Claude Code replaces a linked login with a copy when it refreshes it, docs/adr/0002), a `--home` holding a login file that is no link to the account's (`bad_run`, exit 1); an account no session may start on (`no_session`, exit {const:EXIT_USAGE}).
     #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
     Run(Asked),
-    /// Claude Code's status line command: shows the session's account's windows from the books.
+    /// Install or render the status line for Codex, Claude Code and agy.
     ///
-    /// Claude Code runs it with its session's JSON on stdin. It books nothing: a reading is only what the engine's server answers, through `stablehand read` (docs/adr/0007), and the stdin's `rate_limits` are left unread (they are the session's last answer's, of no time of their own). It asks no engine and reaches no network itself, and never waits on one. Set it in `~/.claude/settings.json`:
+    /// Run `stablehand statusline install` once. The bar shows context used (◐), the Git branch (* for changes) and usage windows, then the model version, variant and reasoning effort when supplied. Codex shortens GPT-6.3-Astra to 6.3 Astra. On a narrow screen the resets are countdowns. The branch and account give way first. When space is tight, both quotas share the context's percent unit. `stablehand statusline install --compact` caps the line at 38 columns even over a wide remote terminal.
     ///
-    /// `"statusLine": {"type": "command", "command": "stablehand statusline --then 'bash \"$HOME/.claude/statusline.sh\"'"}`
+    /// Codex and agy show their own session data. agy shows only the Gemini quota and drops the Gemini prefix from the model name. Claude Code shows the session's limits when supplied, otherwise its account's books. None of these snapshots is booked as a reading (docs/adr/0007). The status line reads local data. It asks no engine and reaches no network itself, and never waits on one.
     ///
     /// ## How it finds the account
     ///
     /// `--account`, else `${const:ACCOUNT_VAR}` (`stablehand run` sets it in the session it starts), else from the session's environment, never by running a token command: none with `ANTHROPIC_BASE_URL` set (not an Anthropic subscription) or `CLAUDE_CODE_OAUTH_TOKEN` set (a token tells no account by itself); otherwise the claude-code account bound to this machine whose `--home` is the session's config dir, `$CLAUDE_CONFIG_DIR`, else `~/.claude` (paths compared resolved, symlinks followed). None kept there, or it is off: no account. `--then`'s command is given the account in `${const:ACCOUNT_VAR}` (unset with none), so the person's line can show it and read its books (`stablehand status "${const:ACCOUNT_VAR}"`).
     ///
-    /// ## What it answers
-    ///
-    /// One line for the status bar, `claude-felix · 5h 24% resets in 4h 12m · 7d 41% resets in 6d 6h`, exit 0: the books' latest windows, as `stablehand status` shows them, each with how long until it resets, where it says, and its age past ten minutes (`7d 70% (3h ago)`, `reset` once it has reset since); an account with none booked, its name alone. With no account, no read starts and the line is empty (with `--then`, the person's line alone). With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte, and its stdout and exit are the answer: a person's own status line keeps working.
+    /// Without a verb, one line for the status bar, `claude-felix · 5h 24% resets in 4h 12m · 7d 41% resets in 6d 6h`, exit 0: the books' latest windows, as `stablehand status` shows them, each with how long until it resets, where it says, and its age past ten minutes (`7d 70% (3h ago)`, `reset` once it has reset since); an account with none booked, its name alone. With no account, no read starts and the line is empty (with `--then`, the person's line alone). With `--then <cmd>`, `sh -c <cmd>` is given the same stdin, byte for byte, and its stdout and exit are the answer: a person's own status line keeps working.
     ///
     /// ## What trips you up
     ///
-    /// With no reading or try of the account in the last ten minutes, it starts `stablehand read --now <account>` detached (a process group of its own, no stdin, stdout or stderr) and answers from the books as they are; the next refresh shows the new reading. At most one such read of an account runs at a time: it holds `reading-<account>.lock` beside the register, let go when it ends, however it ends. A `claude setup-token` account's read spends one smallest-model turn of its quota: at most about 6 an hour while its sessions' bars refresh. A refused credential starts none.
+    /// For a native Claude Code login the status line uses the session snapshot or the last recorded windows. It starts no background read because a read on that login costs a model turn. For file and portable logins, with no reading or try of the account in the last ten minutes, it starts `stablehand read --now <account>` detached (a process group of its own, no stdin, stdout or stderr) and answers from the books as they are; the next refresh shows the new reading. At most one such read of an account runs at a time: it holds `reading-<account>.lock` beside the register, let go when it ends, however it ends. A `claude setup-token` account's read spends one smallest-model turn of its quota: at most about 6 an hour while its sessions' bars refresh. A refused credential starts none.
     ///
     /// It never refuses, so the bar always has a line: for an account not kept, one not claude-code's, or a register it cannot open, the line says why (with `--then`, stderr does).
-    #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
+    #[command(next_help_heading = SESSIONS, args_conflicts_with_subcommands = true, verbatim_doc_comment)]
     Statusline {
+        #[command(subcommand)]
+        cmd: Option<StatuslineCmd>,
         /// The claude-code account the session runs on; default `${const:ACCOUNT_VAR}`, which `stablehand run` sets, else the one kept at the session's config dir.
         #[arg(long, verbatim_doc_comment)]
         account: Option<String>,
@@ -153,7 +153,7 @@ pub enum Register {
     ///
     /// ## What trips you up
     ///
-    /// A claude-code account whose login is a `claude setup-token` token spends one smallest-model turn of its quota a reading, and any claude-code account does on a read its usage fails (a 429 among them): at most once an hour, unless `--now`, and each such read says `spent_turn: true`.
+    /// With a native Claude Code login, `read` asks the same one-turn question in the default profile, with tools and settings disabled. The engine handles authentication. A claude-code account whose login is a `claude setup-token` token spends one smallest-model turn of its quota a reading, and any claude-code account does on a read its usage fails (a 429 among them): at most once an hour, unless `--now`, and each such read says `spent_turn: true`.
     ///
     /// An agy account is read by running agy in its home, on its machine only: a portable one is refused (bind it), a home not signed in fails only after agy has waited 60s for a browser sign-in, and an API-key login (agy exits 2) has no account quota to read. After its quota, `agy models` names each group's models; where it fails, the windows are booked with none, and `pick --model` judges the account by every window.
     /// A codex or pi account is read through its engine's own login, bound: on its machine, in its home. A portable one, or one bound to another machine, fails with the fix.
@@ -204,7 +204,7 @@ pub enum Register {
     },
     /// What the next session starts on: the first engine, model and account of the order one more session may start on now.
     ///
-    /// Reads no engine: it judges the books as `stablehand status` shows them (run `stablehand read` first for fresh windows). It walks the order (`stablehand order show`): each engine in turn, and of each its models in turn (the engine's own where the order lists none); at each (engine, model), the engine's accounts usable on this machine (portable, or bound to it), logged in, not off, and no copy of an account on here, judged by the rules below. A copy (`copy_of` in `stablehand account list`: a login of another's identity, a token of a bound login's personal organization) is passed over (`copy`) while the account it is a copy of is not off and bound to this machine, its `why` naming that account: both spend one subscription's windows. With that account off or bound elsewhere, the copy is picked as any account. An engine of the order with no account kept is skipped, and said (`no_account`): nothing starts on a login stablehand does not keep.
+    /// Checks native logins with the engine's status command. It judges usage from the books as `stablehand status` shows them (run `stablehand read` first for fresh windows). It walks the order (`stablehand order show`): each engine in turn, and of each its models in turn (the engine's own where the order lists none); at each (engine, model), the engine's accounts usable on this machine (portable, or bound to it), logged in, not off, and no copy of an account on here, judged by the rules below. A copy (`copy_of` in `stablehand account list`: a login of another's identity, a token of a bound login's personal organization) is passed over (`copy`) while the account it is a copy of is not off and bound to this machine, its `why` naming that account: both spend one subscription's windows. With that account off or bound elsewhere, the copy is picked as any account. An engine of the order with no account kept is skipped, and said (`no_account`): nothing starts on a login stablehand does not keep.
     ///
     /// ## Narrowing the walk
     ///
@@ -291,7 +291,7 @@ pub enum CommandCmd {
     ///
     /// One command per engine, per machine, kept in the register's database (docs/adr/0003); those named replace the ones kept, the rest are left. A command is split into words as `sh` splits it, never run through a shell. Its program is its engine's ({const:PROGRAMS}), or a path ending in it (`/opt/bin/claude`). A fresh store keeps none: each engine starts bare until a person keeps its command.
     ///
-    /// `stablehand command set 'claude-code=claude --dangerously-skip-permissions' 'codex=codex --dangerously-bypass-approvals-and-sandbox'`
+    /// `stablehand command set 'claude-code=claude --dangerously-skip-permissions' 'codex=codex --dangerously-bypass-approvals-and-sandbox' 'agy=agy --dangerously-skip-permissions'`
     ///
     /// ## What it answers
     ///
@@ -354,7 +354,7 @@ pub enum AccountCmd {
     List,
     /// One account, and whether it is logged in.
     ///
-    /// Answers `{"account": {…}, "logged_in": true|false, "days_left": n|null, "warning": "…"|null}`: a bound login is logged in when its home on this machine holds its engine's login file (below), logged in when that was written; a portable one when its `--token-command` prints a token (it is run, and the token shown nowhere); `days_left` counts to `--expires`, and `warning` says from 30 days ahead to make a new token; `login_file` is `{"path", "written_at"}`, the engine's login file in a bound account's home and when it was last written, or null where it holds none or the account is not bound to this machine. The file is only looked at, never written.
+    /// Answers `{"account": {…}, "logged_in": true|false, "days_left": n|null, "warning": "…"|null}`: a bound login is logged in when its home on this machine holds its engine's login file (below) or the engine confirms the native account in its default home. A native login has `login_file: null`. For a file the login time is its last write; a portable one when its `--token-command` prints a token (it is run, and the token shown nowhere); `days_left` counts to `--expires`, and `warning` says from 30 days ahead to make a new token; `login_file` is `{"path", "written_at"}`, the engine's login file in a bound account's home and when it was last written, or null where it holds none or the account is not bound to this machine. The file is only looked at, never written.
     ///
     /// ## Engines
     ///
@@ -378,7 +378,7 @@ pub enum AccountCmd {
     },
     /// Find the bound engine logins already in homes on this machine; with `--add`, register them, one account per subscription.
     ///
-    /// It looks in each engine's own default home under `$HOME` ({const:DEFAULT_HOMES}), and in each `--path`; never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it. A home is a login when it holds its engine's login file (below). A portable token is never found: it is added by hand, `stablehand account add <name> --engine <engine> --token-command <cmd>` (docs/adr/0006), which asks its organization.
+    /// It looks in each engine's own default home under `$HOME` ({const:DEFAULT_HOMES}), and in each `--path`; never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it. A login file (below) takes precedence. In the default profile without one, `claude auth status --json` can confirm a Claude subscription against `~/.claude.json`, and `agy login --status` can confirm a Google login. These native logins have `logged_in_at: null`. The engine keeps its credentials, and `run` uses them in place. A portable token is never found: it is added by hand, `stablehand account add <name> --engine <engine> --token-command <cmd>` (docs/adr/0006), which asks its organization.
     ///
     /// ## One account per subscription
     ///
@@ -416,7 +416,11 @@ impl From<Command> for Request {
         match command {
             Command::Credential { name, json } => Request::Credential { name, json },
             Command::Run(asked) => Request::Run(asked),
-            Command::Statusline { account, then } => Request::Statusline { account, then },
+            Command::Statusline { cmd, account, then } => Request::Statusline {
+                cmd: cmd.map(Into::into),
+                account,
+                then,
+            },
             Command::Register(r) => Request::Register(r.into()),
         }
     }
@@ -501,6 +505,53 @@ impl From<AccountCmd> for sent::AccountCmd {
     }
 }
 
+#[derive(Subcommand)]
+pub enum StatuslineCmd {
+    /// Install the status line for Codex, Claude Code and agy on this machine.
+    ///
+    /// `stablehand statusline install` looks for each program on PATH or an existing settings file. It updates only the status line settings in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`), `$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/settings.json`) and `~/.gemini/antigravity-cli/settings.json`. Codex uses stablehand as a local MCP server. The others call stablehand directly. Restart open sessions to pick up the change.
+    ///
+    /// Answers the engines `installed`, those already `current`, and those `skipped` because neither their program nor settings were found. Running it again leaves current files untouched. Fix any malformed settings before installing.
+    #[command(verbatim_doc_comment)]
+    Install {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+        /// Check without writing. Exit 1 if an installed engine needs an update.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Serve Codex's status line over MCP on stdin and stdout.
+    Codex {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+    },
+    /// Render Claude Code's session JSON on stdin, using the books when the session gives no limits.
+    ClaudeCode {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+    },
+    /// Render agy's session JSON on stdin, showing the Gemini usage windows.
+    Agy {
+        /// Use the phone layout even on wide terminals.
+        #[arg(long)]
+        compact: bool,
+    },
+}
+
+impl From<StatuslineCmd> for sent::StatuslineCmd {
+    fn from(cmd: StatuslineCmd) -> Self {
+        match cmd {
+            StatuslineCmd::Install { compact, check } => Self::Install { compact, check },
+            StatuslineCmd::Codex { compact } => Self::Codex { compact },
+            StatuslineCmd::ClaudeCode { compact } => Self::ClaudeCode { compact },
+            StatuslineCmd::Agy { compact } => Self::Agy { compact },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! A command is data: what clap parses is the `Request` sent as JSON,
@@ -527,6 +578,17 @@ mod tests {
 
     #[test]
     fn each_command_is_one_tagged_object() {
+        assert_eq!(
+            sent(&["statusline"]),
+            json!({"command":"statusline","account":null,"then":null})
+        );
+        assert_eq!(
+            sent(&["statusline", "install", "--compact", "--check"]),
+            json!({"command":"statusline","verb":"install","account":null,"then":null,"compact":true,"check":true})
+        );
+        assert!(
+            Cli::try_parse_from(["stablehand", "statusline", "--then", "true", "install"]).is_err()
+        );
         assert_eq!(
             sent(&["credential", "felix", "--json"]),
             json!({"command": "credential", "name": "felix", "json": true})

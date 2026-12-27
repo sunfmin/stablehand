@@ -1,0 +1,15 @@
+{
+  "by": "truefit 0.1.57",
+  "cases": {
+    "a-signed-in-login": "agree"
+  },
+  "date": "2026-12-27",
+  "digest": "c1b6f0490b10d1cf9b0d953ffbcbe72d7d0109c4a8429e951553a783138a57a3",
+  "inputs": {
+    "tests/contract/fake-native-login": "f9cb470bcdecc1130599a9285711f390137b23f54ba2048dc3b0c47f0752266c",
+    "tests/contract/native-login-shape": "89c4720085d3ce4c4bf152b9a0d799a63941d5d2f21a5c00518bff5ff885e1ea",
+    "truefit.toml [[standin]]": "2c6ce962a0226a6e00b9fdfef4cbdb7bc62165f2a62af1997dbd66edd354c76a"
+  },
+  "target": null,
+  "version": "1.6.4"
+}

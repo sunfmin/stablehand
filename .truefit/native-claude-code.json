@@ -1,0 +1,15 @@
+{
+  "by": "truefit 0.1.57",
+  "cases": {
+    "a-signed-in-login": "agree"
+  },
+  "date": "2026-12-27",
+  "digest": "1e511b22cf66a03c1ba35f4186b2a1e85516909fdd14c8fdc3038b39a28ee8db",
+  "inputs": {
+    "tests/contract/fake-native-login": "f9cb470bcdecc1130599a9285711f390137b23f54ba2048dc3b0c47f0752266c",
+    "tests/contract/native-login-shape": "89c4720085d3ce4c4bf152b9a0d799a63941d5d2f21a5c00518bff5ff885e1ea",
+    "truefit.toml [[standin]]": "2a2614978b53f6ccdc776c7af105f94c48439c87e9fdc3ca16de12983c7b6eb6"
+  },
+  "target": null,
+  "version": "2.1.358 (Claude Code)"
+}
