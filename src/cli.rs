@@ -7,7 +7,7 @@ use stablehand_core::request::{self as sent, Asked, Field, Request, STOP_PERCENT
 
 /// Who keeps the register: the person, or an agent for them.
 const REGISTER: &str = "Keep the register";
-/// Who starts sessions on the accounts: factorium, Guild, a person.
+/// Ringmaster, Guild or a person starts sessions on the accounts.
 const SESSIONS: &str = "Start sessions";
 
 /// A command as clap parses it, its doc comments the manual; sent as the
@@ -378,7 +378,7 @@ pub enum AccountCmd {
     },
     /// Find the bound engine logins already in homes on this machine; with `--add`, register them, one account per subscription.
     ///
-    /// It looks in each engine's own default home under `$HOME` ({const:DEFAULT_HOMES}), and in each `--path`; never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it. A login file (below) takes precedence. In the default profile without one, `claude auth status --json` can confirm a Claude subscription against `~/.claude.json`, and `agy login --status` can confirm a Google login. These native logins have `logged_in_at: null`. The engine keeps its credentials, and `run` uses them in place. A portable token is never found: it is added by hand, `stablehand account add <name> --engine <engine> --token-command <cmd>` (docs/adr/0006), which asks its organization.
+    /// It looks in each engine's own default home under `$HOME` ({const:DEFAULT_HOMES}) and in each `--path`. It skips homes kept by other programs (including `~/.agent-accounts` and `~/.guild/engines`) unless a `--path` names them. A login file (below) takes precedence. In the default profile without one, `claude auth status --json` can confirm a Claude subscription against `~/.claude.json`, and `agy login --status` can confirm a Google login. These native logins have `logged_in_at: null`. The engine keeps its credentials, and `run` uses them in place. A portable token is never found: it is added by hand, `stablehand account add <name> --engine <engine> --token-command <cmd>` (docs/adr/0006), which asks its organization.
     ///
     /// ## One account per subscription
     ///

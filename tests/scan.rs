@@ -43,7 +43,7 @@ fn file(dir: &str, rel: &str, text: &str, at: Option<u64>) {
 
 /// A home tree: several engines; one Claude subscription in ~/.claude and
 /// in a home given by --path; pi and codex on one ChatGPT account; kimi in a
-/// format stablehand does not know; factorium's and Guild's homes, which
+/// format stablehand does not know; homes kept by other programs, which
 /// scan does not look in; and a portable token in optokens, which scan
 /// never reads.
 fn tree(r: &Register) -> (String, String) {
@@ -539,8 +539,8 @@ fn a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_fo
     let home = r.path("home");
     let codex = r#"{"tokens": {"account_id": "CHATGPT-SECRET"}}"#;
     file(&home, ".codex/auth.json", codex, None);
-    // A home of factorium's, kept, holding the same ChatGPT account: read
-    // for the account it is, though scan does not look in it for logins.
+    // Scan reads this registered home's identity even though it skips
+    // the home when looking for new logins.
     let kept = r.path("agent-accounts/chatgpt");
     file(&kept, "auth.json", codex, None);
     let bound = ["--engine", "codex", "--machine", "mini", "--home", &kept];

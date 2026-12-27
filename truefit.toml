@@ -683,8 +683,8 @@ check = ["test only_a_released_build_opens_the_host_store_unasked"]
 # a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_for_it
 [[promise]]
 name = "scan-looks-in-no-home-of-another-program-s"
-says = '''never in a home another program keeps for its own use (factorium's `~/.agent-accounts`, Guild's `~/.guild/engines`) unless a `--path` names it.'''
-source = "src/cli.rs:377"
+says = '''It skips homes kept by other programs (including `~/.agent-accounts` and `~/.guild/engines`) unless a `--path` names them.'''
+source = "src/cli.rs:381"
 check = ["test scan_finds_one_account_per_subscription_and_add_registers_the_new_ones, a_kept_home_tells_its_identity_and_what_is_not_the_same_login_is_not_taken_for_it"]
 
 # tests/scan.rs a_path_that_is_no_directory_is_refused_and_scan_runs_no_optokens

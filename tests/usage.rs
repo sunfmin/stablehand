@@ -1469,7 +1469,7 @@ fn step(
     (engine.into(), model.into(), account.into(), reason.into())
 }
 
-/// The host's order (factorium's kit): claude-code on opus, codex, grok, and
+/// The host prefers claude-code on opus, then codex, grok and
 /// agy on Gemini, then on Claude.
 const KIT: [&str; 6] = [
     "order",

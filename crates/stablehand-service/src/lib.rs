@@ -120,8 +120,7 @@ fn default_homes() -> String {
 }
 
 /// `credential`'s answer: a portable login's token as an `export NAME='value'`
-/// line, the value one shell word whatever it holds (the text of factorium's
-/// secrets file, factorium_harness::secrets_file), or with `json` as
+/// line, the value one shell word whatever it holds, or with `json` as
 /// {"name", "login", "env": {NAME: value}}; a bound login's files as
 /// {"name", "login", "files": [{"path", "as"}]}.
 fn credential(name: &str, json: bool) -> Result<String, Refused> {
