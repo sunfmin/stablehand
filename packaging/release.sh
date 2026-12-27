@@ -132,18 +132,23 @@ check_desc() {
 }
 
 # skill_when: the agent skill's description, or nothing when the repo holds no
-# skill; fails unless it begins with `Use when`.
+# skill. It must begin with `Use when` and fit in 150 characters.
 skill_when() {
     [ -f skills/stablehand/SKILL.md ] || return 0
     when=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
         NR > 1 && sub(/^description: */, "") { print; exit }' skills/stablehand/SKILL.md)
     case "$when" in
-    "Use when"*) echo "$when" ;;
+    "Use when"*) ;;
     *)
         echo "release: skills/stablehand/SKILL.md's description does not begin with 'Use when': '$when'" >&2
         exit 1
         ;;
     esac
+    [ "$(printf '%s' "$when" | LC_ALL=en_US.UTF-8 wc -m)" -le 150 ] || {
+        echo "release: skills/stablehand/SKILL.md's description is longer than 150 characters" >&2
+        exit 1
+    }
+    printf '%s\n' "$when"
 }
 
 # build <release or empty> <outdir>: the universal binary and the formula in

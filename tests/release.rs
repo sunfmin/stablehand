@@ -212,6 +212,36 @@ fn a_skill_whose_description_is_not_use_when_is_refused() {
 }
 
 #[test]
+fn a_skill_description_may_hold_at_most_150_characters() {
+    for n in [150, 151] {
+        let when = format!("Use when {}", "界".repeat(n - "Use when ".len()));
+        let ran = release(
+            "skill-length",
+            &["build", "v1.2.3", "out"],
+            &[],
+            &[("LC_ALL", "C")],
+            |repo| {
+                let skill = repo.join("skills/stablehand/SKILL.md");
+                std::fs::write(skill, format!("---\ndescription: {when}\n---\n")).unwrap();
+            },
+        );
+        if n == 150 {
+            assert_eq!(ran.code, 0, "{}", ran.said);
+            let formula = std::fs::read_to_string(ran.repo.join("out/stablehand.rb")).unwrap();
+            assert!(formula.contains(&format!("# agent-when: {when}\n")));
+        } else {
+            assert_eq!(ran.code, 1, "{}", ran.said);
+            assert!(
+                ran.said.contains("longer than 150 characters"),
+                "{}",
+                ran.said
+            );
+            assert!(!ran.argv.contains("cargo build"), "{}", ran.argv);
+        }
+    }
+}
+
+#[test]
 fn a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds() {
     let (code, said, argv) = cut("http-500", &["500", "500", "completed success"], &[]);
     assert_eq!(code, 0, "{said}");
