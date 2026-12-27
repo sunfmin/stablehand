@@ -1,0 +1,19 @@
+{
+  "tree": "023947acb9ac2655408c482e03acf4b7ecef33e4+d1fba762150c532c",
+  "picker": "claude-code:19169a2d:claude-opus-5-6",
+  "author": "codex:ringmaster-63:gpt-6.3-astra",
+  "none": "No candidate to pick. The removed tests drove only packaging/release.sh's tagging, dispatch, waiting and cleanup, which the change deletes as sendoff does them now; the build and the formula keep their tests",
+  "removed_tests": {
+    "rust": [
+      "tests/release.rs:241: a_run_view_failing_twice_with_http_500_is_polled_again_until_the_run_succeeds",
+      "tests/release.rs:259: a_run_going_at_the_limit_is_cancelled_before_its_tag_and_exits_75_only_for_want_of_a_runner",
+      "tests/release.rs:286: a_run_going_at_the_limit_after_one_that_lacked_a_runner_exits_75_unless_a_job_of_it_failed",
+      "tests/release.rs:318: a_run_whose_dispatch_failed_is_cancelled_before_the_tag_is_taken_away",
+      "tests/release.rs:333: a_cut_fails_unless_the_tap_published_this_version_at_its_sha256_signed",
+      "tests/release.rs:353: only_a_run_github_never_gave_a_runner_is_run_again_on_the_same_tag",
+      "tests/release.rs:401: prepare_builds_and_tags_nothing_and_publish_takes_only_what_it_prepared",
+      "tests/release.rs:451: a_cut_ended_by_term_leaves_its_run_and_tag_both_or_takes_the_tag_away"
+    ]
+  },
+  "added_lines": 0
+}
