@@ -48,13 +48,14 @@ pub enum Command {
     /// - The account's name, never a value, in `{const:ACCOUNT_VAR}`: its status line (`stablehand statusline`) shows that account's windows.
     /// - Its engine's kept command (`stablehand command show`), unless `--bare`: with no command, the kept command starts; a command of the engine's program gets the kept command's arguments right after its program, before its own (`stablehand run claude -p hi` starts `claude --dangerously-skip-permissions -p hi`), and the kept program's path where it names the bare program. When a launcher such as Ringmaster supplies the same permission switch as the kept command, Codex, Claude Code and agy receive it once. A command of another program (`--engine`'s wrapper) gets none. An engine with none kept starts as given, or bare.
     /// - The model: where the command names none, the engine's model flag and the picked model are put after its program (`claude --model opus -p hi`). dsh takes none: its profile names it.
+    /// - With `--role`, the role's text, as `rolesmith prompt <role>` prints it, added to the engine's own instructions: `stablehand run --role tech-lead` starts a tech lead in this directory, on the first engine of the order that takes a role. claude-code and pi are given it by `--append-system-prompt`, grok by `--rules`, codex by `-c developer_instructions=…`; agy, kimi and dsh have no such flag, so the order's walk passes them over.
     /// - The terminal, as stablehand's. stablehand waits for it: its exit code is stablehand's, and a signal that ends it ends stablehand the same way. A signal a process sends stablehand (`kill -TERM`) is passed on to it; the terminal's (^C) reach it themselves.
     ///
-    /// stderr gets one line of what was chosen, `stablehand: claude-code on claude-felix (opus)`, and `, kept command` after it where the kept command was used, never a value. While the child runs, its session is kept in the register, and `stablehand pick` counts it beside `--running`; it is dropped when the child ends, or found dead by its pid.
+    /// stderr gets one line of what was chosen, `stablehand: claude-code on claude-felix (opus)`, `, kept command` after it where the kept command was used and `, as <role>` with `--role`, never a value. While the child runs, its session is kept in the register, and `stablehand pick` counts it beside `--running`; it is dropped when the child ends, or found dead by its pid.
     ///
     /// ## What it refuses
     ///
-    /// Nothing started, `{"error", "code"}` on stdout: none picked (`none_picked`, exit 1, with `pick`'s `until` and `why`); arguments with no command (`stablehand run -- -p hi`: they mean something else to each engine), a command of no engine without `--engine`, engines that differ, `--home` for a bound claude-code account (Claude Code replaces a linked login with a copy when it refreshes it, docs/adr/0002), a `--home` holding a login file that is no link to the account's (`bad_run`, exit 1); an account no session may start on (`no_session`, exit {const:EXIT_USAGE}).
+    /// Nothing started, `{"error", "code"}` on stdout: none picked (`none_picked`, exit 1, with `pick`'s `until` and `why`); arguments with no command (`stablehand run -- -p hi`: they mean something else to each engine), a command of no engine without `--engine`, engines that differ, a `--role` rolesmith does not print or no engine asked for takes, `--home` for a bound claude-code account (Claude Code replaces a linked login with a copy when it refreshes it, docs/adr/0002), a `--home` holding a login file that is no link to the account's (`bad_run`, exit 1); an account no session may start on (`no_session`, exit {const:EXIT_USAGE}).
     #[command(next_help_heading = SESSIONS, verbatim_doc_comment)]
     Run(Asked),
     /// Install or render the status line for Codex, Claude Code and agy.
@@ -623,7 +624,7 @@ mod tests {
         assert_eq!(
             sent(&["run", "--bare", "claude", "-p", "hi"]),
             json!({"command": "run", "engine": null, "account": null, "model": null,
-                   "home": null, "bare": true, "line": ["claude", "-p", "hi"]})
+                   "role": null, "home": null, "bare": true, "line": ["claude", "-p", "hi"]})
         );
     }
 

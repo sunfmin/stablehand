@@ -68,3 +68,5 @@
   started by `stablehand run` is kept in the register while it runs, and
   counted by a pick.
 - **Off**: an account the person switched off; nothing is picked on it.
+- **Role**: what an agent of one kind of work must know, kept by rolesmith;
+  `stablehand run --role` adds its text to a session's own instructions.

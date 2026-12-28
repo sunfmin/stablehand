@@ -145,6 +145,9 @@ pub struct Asked {
     /// Start on this model only, by the id its engine starts it with.
     #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new(), verbatim_doc_comment)]
     pub model: Option<String>,
+    /// The rolesmith role the session works under (`tech-lead`, or `felix/tech-lead`; `rolesmith list` lists them): claude-code, codex, pi and grok take one.
+    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new(), verbatim_doc_comment)]
+    pub role: Option<String>,
     /// The engine's home: its home variable set to it, a bound account's login files linked into it; made if missing.
     #[arg(long, verbatim_doc_comment)]
     pub home: Option<String>,

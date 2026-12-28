@@ -13,3 +13,4 @@
 "docs/adr/0007-a-reading-is-only-the-server-s.md" = "adr"
 "docs/adr/0008-the-usage-endpoint-s-contract-is-one-call-an-hour.md" = "adr"
 "docs/adr/0010-sendoff-releases-stablehand.md" = "adr"
+"docs/adr/0011-run-starts-a-session-under-a-role.md" = "adr"

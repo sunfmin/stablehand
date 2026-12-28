@@ -20,7 +20,7 @@ pub enum Code {
     BadOrder,
     /// `pick` has nothing to walk: no order is kept and no `--engine` named, or `--model` names no model of the order and no `--engine` is named. Set one: `stablehand order set claude-code@opus codex`.
     NoOrder,
-    /// `run` given arguments with no command, a command no engine's without `--engine`, a command, `--engine` and `--account` of different engines, two models, `--model` for an engine that takes none (dsh), `--home` for a bound claude-code account (docs/adr/0002), or a `--home` holding a login file that is no link to the account's.
+    /// `run` given arguments with no command, a command no engine's without `--engine`, a command, `--engine` and `--account` of different engines, two models, `--model` or `--role` for an engine that takes none (dsh), a `--role` rolesmith has not, `--home` for a bound claude-code account (docs/adr/0002), or a `--home` holding a login file that is no link to the account's.
     BadRun,
     /// `command set` given no `<engine>=<command>`, an engine stablehand does not know, a command `sh` cannot split, one whose program is not its engine's (`claude` for claude-code, or a path ending in it), or one naming a model.
     BadCommand,

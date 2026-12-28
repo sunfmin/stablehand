@@ -1,0 +1,12 @@
+#!/bin/sh
+# A stand-in of `rolesmith prompt <role>`, as `stablehand run --role` calls
+# it: the text of `tech-lead`, its quotes and line end among it; any other
+# role is refused on stderr, exit 1.
+echo "rolesmith $*" >>"${FAKE_ARGV_LOG:-/dev/null}"
+case "$1 ${2#felix/}" in
+"prompt tech-lead") printf 'You are "the" lead.\nHand it out.\n' ;;
+*)
+    echo "rolesmith: no source has a role $2 on main" >&2
+    exit 1
+    ;;
+esac

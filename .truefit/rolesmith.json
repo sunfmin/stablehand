@@ -1,0 +1,16 @@
+{
+  "by": "truefit 0.1.59",
+  "cases": {
+    "a-role-no-source-has": "agree",
+    "a-role-s-text": "agree"
+  },
+  "date": "2026-12-28",
+  "digest": "e26c45493bca14ab40b2c40c3717c3f21400bd49c6cbe80f3716416692a5fdd7",
+  "inputs": {
+    "tests/contract/fake-rolesmith": "3913f35d4216d1116152379a72f11023391f54fa6cb1aac259bed2dea9218082",
+    "tests/contract/role-shape": "791a51333f490cdacb57bba96bc18a3262940824a0e5e5eb917e0a1520009d92",
+    "truefit.toml [[standin]]": "f0b2315006eaf5d51a73e74a00a2523f14d1ac75b512fd19e074c311b838f23a"
+  },
+  "target": null,
+  "version": "rolesmith 0.1.156"
+}

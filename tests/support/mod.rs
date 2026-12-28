@@ -59,6 +59,7 @@ impl Register {
         // A portable claude-code token is asked its organization as it is
         // added: the stand-in answers it, never the real endpoint.
         link("contract/fake-curl", "curl").unwrap();
+        link("contract/fake-rolesmith", "rolesmith").unwrap();
         for engine in ["claude", "codex"] {
             link("engines/fake-engine", engine).unwrap();
         }

@@ -857,9 +857,9 @@ check = ["test ungrouped_windows_know_no_model_and_every_one_decides, pick_of_a_
 # (stderr is the one line; no token on it)
 [[promise]]
 name = "run-says-its-choice-in-one-line-never-a-value"
-says = '''stderr gets one line of what was chosen, `stablehand: claude-code on claude-felix (opus)`, and `, kept command` after it where the kept command was used, never a value.'''
-source = "src/cli.rs:53"
-check = ["test a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s"]
+says = '''stderr gets one line of what was chosen, `stablehand: claude-code on claude-felix (opus)`, `, kept command` after it where the kept command was used and `, as <role>` with `--role`, never a value.'''
+source = "src/cli.rs:54"
+check = ["test a_command_starts_on_its_engine_s_pick_alone_then_its_kept_command_before_the_person_s", "test a_role_reaches_each_engine_its_own_way_and_passes_over_one_with_none"]
 
 [[promise]]
 name = "read-at-most-once-an-hour-unless-now"
@@ -1017,3 +1017,23 @@ name = "claude-read-turn-is-reported"
 says = '''each such read says `spent_turn: true`.'''
 source = "src/cli.rs:156"
 check = ["test a_setup_token_refused_usage_is_read_by_one_small_turn_and_its_usage_not_asked_again, usage_failing_otherwise_is_read_by_the_question_for_that_read_only, native_logins_are_bound_to_the_default_home_and_the_confirmed_subscription"]
+
+# The role `stablehand run --role` starts a session under
+# (crates/stablehand-service/src/run.rs): both sides answer through
+# role-shape, the exit and whether the text or the reason is there.
+[[standin]]
+name = "rolesmith"
+run = ["tests/contract/role-shape", "fake-rolesmith"]
+real = ["tests/contract/role-shape", "rolesmith"]
+needs = "rolesmith with the source felix (https://github.com/sunfmin/lore)"
+ready = ["rolesmith", "show", "felix/tech-lead"]
+version = ["rolesmith", "--version"]
+no_faults = { why = "it reads its own clones on this machine, no server; a role it refuses is a case", sha256 = "3913f35d4216d1116152379a72f11023391f54fa6cb1aac259bed2dea9218082" }
+
+[[standin.case]]
+name = "a-role-s-text"
+args = ["prompt", "felix/tech-lead"]
+
+[[standin.case]]
+name = "a-role-no-source-has"
+args = ["prompt", "no-such-role"]

@@ -1,0 +1,10 @@
+{
+  "tree": "ce4cb927e91d830dcacdf50f9b3acef9824268cd+91ccf6fdce3f164a",
+  "lines": 60,
+  "serves": "Felix 2026-12-28: a tech lead in any directory by one short line, stablehand run --role (ADR 0011)",
+  "considered": "Reusing bounded::run_saying (done), the model_flags table, and a shell wrapper around rolesmith prompt, which cannot know the picked engine",
+  "reviewer": "ringmaster-99-codex",
+  "author": "claude-stablehand-role",
+  "cut": "taking_a_role and its second vector; the mutable line and splice; the role refusals into the existing refusal test; role-shape resolving the fake",
+  "answer": "Made the first two; kept the last two, test-only: the role refusals log rolesmith's own call, which the existing test's nothing-ran check forbids, and role-shape names both programs alike"
+}

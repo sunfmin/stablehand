@@ -23,7 +23,7 @@ fi
 if [ -n "$FAKE_LOGIN_FILE" ]; then
     line="$line login->$(readlink "$FAKE_LOGIN_FILE")"
 fi
-echo "$line" >>"${FAKE_ARGV_LOG:?}"
+printf '%s\n' "$line" >>"${FAKE_ARGV_LOG:?}"
 [ -n "$FAKE_PID_FILE" ] && echo $$ >"$FAKE_PID_FILE"
 if [ -n "$FAKE_SIGNAL_PARENT" ]; then
     kill -"$FAKE_SIGNAL_PARENT" "$PPID"

@@ -1,0 +1,12 @@
+#!/bin/sh
+# What `stablehand run --role` reads of `rolesmith prompt <role>`: its exit,
+# and whether the text, or the reason, is there. `$1` is the program.
+program=$1
+shift
+[ "$program" = fake-rolesmith ] && program="$(dirname "$0")/fake-rolesmith"
+err=$(mktemp)
+out=$("$program" "$@" 2>"$err")
+echo "exit: $?"
+[ -n "$out" ] && echo "says the role"
+[ -s "$err" ] && echo "says why not"
+rm -f "$err"

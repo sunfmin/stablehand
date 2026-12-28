@@ -60,6 +60,22 @@ pub fn programs() -> String {
     each.join(", ")
 }
 
+/// The arguments that start a session of `engine` under a role, `text`, added
+/// to its own instructions; none: its command line has no way to.
+pub fn role_args(engine: Engine, text: &str) -> Option<[String; 2]> {
+    let (flag, value) = match engine {
+        Engine::ClaudeCode | Engine::Pi => ("--append-system-prompt", text.to_string()),
+        Engine::Grok => ("--rules", text.to_string()),
+        // Its value is TOML, whose strings are written as JSON's.
+        Engine::Codex => (
+            "-c",
+            format!("developer_instructions={}", serde_json::json!(text)),
+        ),
+        Engine::Kimi | Engine::Agy | Engine::Dsh => return None,
+    };
+    Some([flag.to_string(), value])
+}
+
 /// The model `args` name by one of `engine`'s model flags (`--model opus`,
 /// `--model=opus`, `-m opus`), where they do.
 pub fn named_model(engine: Engine, args: &[String]) -> Option<String> {

@@ -170,6 +170,52 @@ fn what_it_refuses_starts_nothing() {
 }
 
 #[test]
+fn a_role_reaches_each_engine_its_own_way_and_passes_over_one_with_none() {
+    let r = kept()("run-role");
+    r.ok(&["order", "set", "kimi", "claude-code@opus", "codex"]);
+    let role = ["--role", "tech-lead"];
+    // kimi, first in the order, has no way to take one.
+    assert_eq!(run(&r, &role, &[]).0, 0);
+    let text = "You are \"the\" lead.\nHand it out.\n";
+    let want = format!("claude --append-system-prompt {text} --model opus ");
+    assert!(r.argv().contains(&want), "{}", r.argv());
+    assert!(
+        r.stderr()
+            .ends_with("stablehand: claude-code on claude-felix (opus), as tech-lead\n"),
+        "{}",
+        r.stderr()
+    );
+    // codex reads it as a TOML string, on one line.
+    let given = [&role[..], &["codex", "exec", "hi"]].concat();
+    assert_eq!(run(&r, &given, &[]).0, 0);
+    let want =
+        r#"codex -c developer_instructions="You are \"the\" lead.\nHand it out.\n" exec hi "#;
+    assert!(started(&r).starts_with(want), "{}", started(&r));
+
+    let before = r.argv().lines().filter(|l| l.starts_with("c")).count();
+    r.ok(&["order", "set", "kimi"]);
+    for (args, part) in [
+        (
+            &["--role", "baker", "claude"][..],
+            "no source has a role baker",
+        ),
+        (&["--role", "tech-lead", "kimi"], "kimi takes no role"),
+        (
+            &["--role", "tech-lead"],
+            "no engine of the order takes a role",
+        ),
+    ] {
+        let (exit, out) = run(&r, args, &[]);
+        assert!(
+            exit == 1 && out.contains("bad_run") && out.contains(part),
+            "{out}"
+        );
+    }
+    let after = r.argv().lines().filter(|l| l.starts_with("c")).count();
+    assert_eq!(after, before, "a refused run started something");
+}
+
+#[test]
 fn home_links_a_bound_login_into_it_but_not_claude_code_s() {
     let r = kept()("run-home");
     let dir = r.path("sessions/one");

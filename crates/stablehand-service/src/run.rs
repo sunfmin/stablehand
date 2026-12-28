@@ -4,6 +4,7 @@
 //! child's own. While it runs its session is kept in the register, so a
 //! pick counts it (docs/adr/0002).
 use crate::account::{Account, Engine};
+use crate::bounded::{self, Ran};
 use crate::command;
 use crate::login::{self, Credential, Link};
 use crate::refusal::{Code, Refused};
@@ -12,8 +13,9 @@ use crate::usage;
 use serde_json::{Value, json};
 use stablehand_core::request::Asked;
 use std::path::Path;
-use std::process::{Command, ExitCode, ExitStatus};
+use std::process::{Command, ExitCode, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicI32, Ordering};
+use std::time::Duration;
 
 fn bad(text: impl Into<String>) -> Refused {
     Refused::new(Code::BadRun, text)
@@ -50,12 +52,31 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
             e.name()
         )));
     }
+    let mut engines: Vec<Engine> = engine.into_iter().collect();
+    let role = match &asked.role {
+        Some(role) => {
+            if engine.is_none() {
+                engines.extend(store.order()?.iter().map(|rank| rank.engine));
+            }
+            engines.retain(|e| command::role_args(*e, "").is_some());
+            if engines.is_empty() {
+                let none = engine.map_or("no engine of the order takes a role".into(), |e| {
+                    format!("{} takes no role on its command line", e.name())
+                });
+                return Err(bad(format!(
+                    "{none}: name one that does, `--engine claude-code`, codex, pi or grok"
+                )));
+            }
+            Some((role, role_text(role)?))
+        }
+        None => None,
+    };
     let mut accounts = match account {
         Some(a) => vec![a],
         None => store.list()?,
     };
     let ask = usage::Ask {
-        engines: engine.into_iter().collect(),
+        engines,
         model,
         running: Vec::new(),
         machine: None,
@@ -80,6 +101,10 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
     let kept = kept.map(|(_, words)| words).unwrap_or_default();
     let (line, used) = command::line(engine, &asked.command, &kept, added);
     let mut child = Command::new(&line[0]);
+    let under = role.map_or(String::new(), |(role, text)| {
+        child.args(command::role_args(engine, &text).into_iter().flatten());
+        format!(", as {role}")
+    });
     child.args(&line[1..]);
     hand_login(
         &mut child,
@@ -90,7 +115,11 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
     child.env(crate::statusline::ACCOUNT_VAR, &a.name);
     let said = model.map_or(String::new(), |m| format!(" ({m})"));
     let kept = if used { ", kept command" } else { "" };
-    eprintln!("stablehand: {} on {}{said}{kept}", engine.name(), a.name);
+    eprintln!(
+        "stablehand: {} on {}{said}{kept}{under}",
+        engine.name(),
+        a.name
+    );
     // Held from before the child starts until its pid is known, so each is
     // either stablehand's own (nothing started) or the child's.
     let unheld = hold_signals();
@@ -121,6 +150,26 @@ pub fn run(asked: Asked, now: u64) -> Result<ExitCode, Refused> {
         );
     }
     Ok(passed_on(status?))
+}
+
+/// The text of `role`, as `rolesmith prompt` prints it.
+fn role_text(role: &str) -> Result<String, Refused> {
+    let mut prompt = Command::new("rolesmith");
+    prompt.args(["prompt", role]).stdin(Stdio::null());
+    // It may fetch a skill of another repository first.
+    match bounded::run_saying(prompt, Duration::from_secs(60)) {
+        Ok((Ran::Exited(Some(0), text), _)) => Ok(String::from_utf8_lossy(&text).into_owned()),
+        Ok((Ran::Exited(..), why)) => Err(bad(format!(
+            "--role {role}: {}: `rolesmith list` lists the roles",
+            String::from_utf8_lossy(&why).trim()
+        ))),
+        Ok((Ran::RanPast, _)) => Err(bad(format!(
+            "--role {role}: `rolesmith prompt {role}` ran past 60 s: run it by hand to see why"
+        ))),
+        Err(e) => Err(bad(format!(
+            "--role {role}: rolesmith did not start: {e}: `brew install sunfmin/tap/rolesmith`"
+        ))),
+    }
 }
 
 /// Pick's none, as a refusal: its `until` and `why` with the `error` and
